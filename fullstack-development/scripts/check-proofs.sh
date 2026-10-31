@@ -5,9 +5,10 @@
 #   that follow it, before the next criterion or blank line: "Prova: `<command>` → <expectation>".
 #   "Prova: manual — <script>" is accepted only in homologation files (name containing "homolog" or a line
 #   "Tipo: homologação") or with --allow-manual; in a homologation file the criterion must also be listed
-#   under a "Não exercitado" mention in the same file.
-#   --run  executes each proof command (bash -c, current directory) and fails on an unexpected exit status:
-#          0 by default, or the number when the expectation says "exit N". Only run specs the user approved.
+#   under (after) the first "Não exercitado" mention in the same file, on a line other than the criterion.
+#   --run  executes each proof command (bash -c, current directory, stdin closed, 120 s limit when timeout
+#          exists) and fails on an unexpected exit status: 0 by default, or the number when the text after
+#          the command says "exit N". Only run specs the user approved.
 # Exit: 0 all criteria proven, 1 a criterion lacks proof or a proof failed, 2 usage error.
 
 set -u
@@ -34,6 +35,16 @@ crit=""
 crit_line=0
 proof=""
 
+# Succeeds when the current criterion text also appears in the file after the first "Não exercitado" mention
+listed_as_unexercised() {
+  local key marker
+  key=$(printf '%s' "$crit" | cut -c1-40)
+  marker=$(grep -niE 'n[ãa]o exercitado' "$file" | head -n 1 | cut -d: -f1)
+  [ -n "$marker" ] || return 1
+  tail -n +"$marker" "$file" | grep -nF -- "$key" |
+    awk -F: -v cl="$crit_line" -v m="$marker" '{ if (m + $1 - 1 != cl) found = 1 } END { exit !found }'
+}
+
 # Evaluates the criterion collected so far (called when the next one starts and at the end of the file)
 finish() {
   [ -n "$crit" ] || return 0
@@ -43,8 +54,8 @@ finish() {
   elif printf '%s' "$proof" | grep -qiE '^Prova:[[:space:]]*manual'; then
     if [ "$homolog" -eq 0 ] && [ "$allow_manual" -eq 0 ]; then
       echo "PROVA MANUAL fora de homologação (linha $crit_line): $crit"; status=1
-    elif [ "$homolog" -eq 1 ] && ! grep -qiE 'n[ãa]o exercitado' "$file"; then
-      echo "PROVA MANUAL sem lista 'Não exercitado' (linha $crit_line): $crit"; status=1
+    elif [ "$homolog" -eq 1 ] && ! listed_as_unexercised; then
+      echo "PROVA MANUAL fora da lista 'Não exercitado' (linha $crit_line): $crit"; status=1
     fi
   elif [ "$run" -eq 1 ]; then
     cmd=$(printf '%s' "$proof" | sed -n 's/^Prova:[[:space:]]*`\([^`]*\)`.*/\1/p')
@@ -52,9 +63,15 @@ finish() {
       echo "SEM COMANDO entre crases (linha $crit_line): $crit"; status=1
     else
       want=0
-      exp=$(printf '%s' "$proof" | grep -oiE 'exit [1-9][0-9]*' | head -n 1 | awk '{print $2}')
+      # Only the text after the closing backtick states the expectation
+      tail_text=$(printf '%s' "$proof" | sed -n 's/^Prova:[[:space:]]*`[^`]*`\(.*\)$/\1/p')
+      exp=$(printf '%s' "$tail_text" | grep -oiE 'exit [1-9][0-9]*' | head -n 1 | awk '{print $2}')
       [ -n "$exp" ] && want="$exp"
-      bash -c "$cmd" >/dev/null 2>&1; got=$?
+      if command -v timeout >/dev/null 2>&1; then
+        timeout 120 bash -c "$cmd" >/dev/null 2>&1 </dev/null; got=$?
+      else
+        bash -c "$cmd" >/dev/null 2>&1 </dev/null; got=$?
+      fi
       if [ "$got" -ne "$want" ]; then
         echo "PROVA FALHOU (linha $crit_line, exit $got, esperado $want): $crit"; status=1
       fi
@@ -64,7 +81,7 @@ finish() {
 }
 
 n=0
-while IFS= read -r line; do
+while IFS= read -r line || [ -n "$line" ]; do
   n=$((n + 1))
   if printf '%s' "$line" | grep -qE '^[[:space:]]*-[[:space:]]\[[ xX]\]'; then
     finish

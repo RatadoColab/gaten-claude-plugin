@@ -22,14 +22,16 @@ active_plans() {
   done
 }
 
-# Counts assertion-like calls in text read from stdin (occurrences, not lines)
+# Counts assertion-like calls in text read from stdin (occurrences, not lines): assertX( and assert.X(,
+# bare "assert expr" (pytest), expect(, shouldX(, verify(, require.X( and t.Error/t.Fatal( calls
 count_assertions() {
-  grep -oiE '(assert[a-z_]*|expect|should[a-z]*|verify|require\.[a-z]+|t\.(Error|Fatal)[a-z]*)[[:space:]]*\(' | wc -l | tr -d ' '
+  grep -oiE '(^|[^a-z_])(assert[a-z_.]*[[:space:]]*\(|assert[[:space:]]+[^=[:space:]]|expect[[:space:]]*\(|should[a-z_]*[[:space:]]*\(|verify[[:space:]]*\(|require\.[a-z]+[[:space:]]*\(|t\.(Error|Fatal)[a-z]*[[:space:]]*\()' | wc -l | tr -d ' '
 }
 
-# Counts markers that neutralize a test (skip, ignore, disable, pending) in text read from stdin
+# Counts markers that neutralize a test (skip, ignore, disable, pending) in text read from stdin;
+# the leading boundary keeps "exit(" from matching "xit("
 count_skips() {
-  grep -oiE '(markTestSkipped|@skip|skipif|t\.Skip|it\.skip|xit\(|xdescribe|#\[ignore\]|@Ignore|@Disabled|pytest\.mark\.skip)' | wc -l | tr -d ' '
+  grep -oiE '(^|[^a-z_])(xit\(|xdescribe|xtest\(|markTest(Skipped|Incomplete)|@skip|@unittest\.skip|[a-z]+\.skip\(|[a-z]+\.skipTest\(|skipif|pytest\.skip|t\.Skip[a-z]*|#\[ignore\]|@Ignore|@Disabled|pending\()' | wc -l | tr -d ' '
 }
 
 # Returns success when the given path looks like a test file (PHP, Go, Python, JS/TS, Kotlin, Dart)
@@ -50,7 +52,8 @@ is_test_file() {
 authorized_globs() {
   local plan="$1"
   [ -f "$plan" ] || return 0
-  grep -iE '^\|[[:space:]]*Enfraquecer or[aá]culo[[:space:]]*\|' "$plan" |
+  # "or.{1,2}culo" matches the accented word in both UTF-8 and byte (C) locales
+  grep -iE '^\|[[:space:]]*Enfraquecer or.{1,2}culo[[:space:]]*\|' "$plan" |
     sed 's/ — motivo:.*//' |
     cut -d'|' -f3 |
     grep -o '`[^`]*`' |

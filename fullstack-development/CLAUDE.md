@@ -179,7 +179,6 @@ Processos de desenvolvimento em fases, com estado em disco (`.pipelines/<slug>/`
 - **`PreToolUse` em `Write|Edit` foi reaberto** (ver Decisões de Design). A decisão original avaliou o evento para orientar planejamento; aqui a finalidade é **bloquear** uma classe específica de alteração, e para bloquear chegar depois da geração é irrelevante porque o conteúdo gerado não é aplicado. A objeção "exige estado" deixou de valer: o pipeline mantém estado durável em `.pipelines/<slug>/PLAN.md`, que é o que o hook consulta. O escopo é estreito: só teste existente, só com pipeline ativo, só quando enfraquece o oráculo, só fora da autorização.
 - **`pipeline-router` é a segunda skill registrada** (a primeira é `fullstack-router`), para manter o disparo por linguagem natural. `description` curta que exige "pipeline PTP/Simple" ou "retomar/encerrar pipeline", e exclui CI/CD (o termo "pipeline" também nomeia a trilha DevOps). Evals: `router-pipeline-ptp` (positivo) e `router-neg-pipeline-cicd` (negativo). Nos testes de 2026-10-31 os próprios comandos já foram acionados por linguagem natural sem o router.
 
-**Não verificado:** se hooks de plugin alcançam chamadas feitas dentro de subagentes (relevante porque o modo autônomo do PTP pode delegar); tratar a guarda como inativa em subagentes até haver teste.
 
 ## Decisões de Design
 

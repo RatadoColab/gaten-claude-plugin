@@ -116,3 +116,13 @@ para retomada sem reinvestigação, dono e critério de "pronto".
   A infraestrutura de hooks do plugin passou a existir com o router (`hooks/hooks.json`).
 - **Ação:** definir o que seria validado e em qual evento.
 - **Critério de pronto:** hook implementado ou ideia descartada com justificativa.
+
+---
+
+## Verificar se os hooks de pipeline alcançam chamadas feitas dentro de subagentes
+
+- **Registrado em:** 2026-10-31
+- **Dono:** sem dono
+- **Contexto:** `hooks/pipeline-oracle-guard.sh` (`PreToolUse`) e `hooks/pipeline-fast-check.sh` (`PostToolUse`) valem na sessão principal. Não foi verificado se um `Write`/`Edit` feito por subagente (o modo autônomo do PTP pode delegar, conforme a tabela de delegação do `RUNBOOK.md`) dispara os hooks do plugin. Até verificar, tratar a guarda como inativa em subagentes; a varredura `scripts/check-assertions.sh` no fechamento de fase continua valendo.
+- **Ação:** montar um pipeline de teste com teste existente, delegar a um subagente a remoção de uma assertiva e observar se a guarda nega.
+- **Critério de pronto:** resultado registrado no `CLAUDE.md` (seção Pipelines) como fato verificado, ou a delegação marcada como vedada no `pipelines/ptp.md` se a guarda não alcançar subagentes.

@@ -13,12 +13,16 @@ path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null
 [ -n "$path" ] || exit 0
 [ -f "$path" ] || exit 0
 
-# Extension filter first: only code files are checked; pipeline files and docs exit immediately
+# Extension filter first: pipeline files and docs exit immediately; only code files get the local check,
+# while any test file (including .ts/.tsx/.jsx) still reaches the assertion backstop below
 case "$path" in
   */.pipelines/*) exit 0 ;;
-  *.php|*.py|*.js|*.mjs|*.cjs|*.go|*.dart|*.kt|*.kts) ;;
-  *) exit 0 ;;
 esac
+code=0
+case "$path" in
+  *.php|*.py|*.js|*.mjs|*.cjs|*.go|*.dart|*.kt|*.kts) code=1 ;;
+esac
+if [ "$code" -eq 0 ] && ! is_test_file "$path"; then exit 0; fi
 
 root=$(find_root)
 plans=$(active_plans "$root")
@@ -70,9 +74,9 @@ esac
 # Backstop for test files: assertion count against the phase baseline
 base="$pdir/baseline/assertions.txt"
 if is_test_file "$path" && [ -f "$base" ]; then
-  line=$(grep -F -- "$rel " "$base" | head -n 1)
-  if [ -n "$line" ]; then
-    base_assert=$(printf '%s' "$line" | awk '{print $(NF-1)}')
+  # Exact path match at the start of the line (a path may be a suffix of another one)
+  base_assert=$(awk -v p="$rel" 'index($0, p " ") == 1 { n = split($0, a, " "); print a[n-1]; exit }' "$base")
+  if [ -n "$base_assert" ]; then
     cur_assert=$(count_assertions < "$path")
     if [ "$cur_assert" -lt "$base_assert" ]; then
       note="pipeline $slug: $rel tem $cur_assert assertivas; a linha de base da fase registra $base_assert."
