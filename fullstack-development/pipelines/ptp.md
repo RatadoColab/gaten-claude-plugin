@@ -139,7 +139,7 @@ Só agora, com as specs revisadas, definir com o usuário:
 
 ### 4.7 Portão
 
-O usuário aprova o conjunto: `PLAN.md`, specs revisadas, `RUNBOOK.md`, modo, exceções e autorizações. Registrar no `PLAN.md` `Portão: aprovado em AAAA-MM-DD` e atualizar o `PROGRESS.md` para a Etapa 2 (Retomada com a primeira fase).
+O usuário aprova o conjunto: `PLAN.md`, specs revisadas, `RUNBOOK.md`, modo, exceções e autorizações. Registrar no `PLAN.md` `Portão: aprovado em AAAA-MM-DD`. Forma exata, em uma linha do cabeçalho, com dois-pontos logo após `Portão` (ex.: `Portão: aprovado em 2026-10-31`); a variante legada `Portão aprovado em:` é apenas tolerada pelos scripts de verificação; usar sempre a forma exata. Atualizar o `PROGRESS.md` para a Etapa 2 (Retomada com a primeira fase).
 
 ## 5. Versionamento dos arquivos do pipeline
 

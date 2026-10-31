@@ -56,7 +56,7 @@ Não altera código, e dúvidas vão por `AskUserQuestion`. Termina no portão.
 4. **Checagem de escalada** (seção 1): se estourar o perfil, propor o PTP antes de seguir.
 5. **Revisão da spec (opcional):** `/fullstack-development:review-spec`, se o usuário aceitar. Decisões como `D<n>`.
 6. **Modo e autorização.** Modo global `assistido` ou `autônomo` (seção 5). Tabela `Autorizado | Limite` cobrindo: commits locais; remoções de código nomeadas (única forma de conciliar o autônomo com a regra "nunca remover sem confirmação"; cada uso vira `D<n>`); operação do ambiente de teste; escrita em ambiente externo. `push`, merge e bump de versão só por pedido explícito em qualquer modo, nunca no autônomo. O que não estiver na tabela exige decisão do usuário (assistido) ou é bloqueio (autônomo).
-7. **Portão:** o usuário aprova spec, modo e autorizações. Registrar no `PLAN.md` `Portão: aprovado em AAAA-MM-DD` e `Base: <hash>` (HEAD atual da branch de trabalho) e atualizar o `PROGRESS.md` para a Etapa 2.
+7. **Portão:** o usuário aprova spec, modo e autorizações. Registrar no `PLAN.md` `Portão: aprovado em AAAA-MM-DD`. Forma exata, em uma linha do cabeçalho, com dois-pontos logo após `Portão` (ex.: `Portão: aprovado em 2026-10-31`); a variante legada `Portão aprovado em:` é apenas tolerada pelos scripts de verificação; usar sempre a forma exata. Registrar também `Base: <hash>` (HEAD atual da branch de trabalho) e atualizar o `PROGRESS.md` para a Etapa 2.
 
 ## 4. Versionamento dos arquivos do pipeline
 
