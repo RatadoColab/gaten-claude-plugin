@@ -21,8 +21,9 @@ Se os argumentos vierem vazios, usar como argumento o pedido do usuário que aci
    | Argumento que parece um slug, mas não existe | avisar e listar os slugs existentes |
    | `PLAN.md` com `Portão: pendente` | **Etapa 1 — continuação** |
    | `PLAN.md` com `Portão: aprovado em AAAA-MM-DD` (opcionalmente seguido da fase) | **Etapa 2 — execução ou retomada** (seção 5). Ler `Modo:` do `PLAN.md` e seguir 5.3 (assistido) ou 5.4 (autônomo) |
-   | Execução autônoma pedida sem tabela de autorização gravada no `PLAN.md` | voltar à Etapa 1, seção 3 item 6, antes de executar. Ampliar a tabela depois do portão só por emenda datada registrada no `PLAN.md` |
+   | Execução autônoma pedida sem tabela de autorização gravada no `PLAN.md` | voltar à Etapa 1, seção 3 item 6, antes de executar. Ampliar a tabela depois do portão só por registro datado no `PLAN.md` |
    | Pedido de encerramento | **fechamento e arquivamento** (seção 7) |
    | Argumento vazio **e** nenhum pedido na conversa | listar os slugs em `.pipelines/` (ignorando `history/`), indicando o pipeline (`Pipeline:` no cabeçalho do `PLAN.md`) e a etapa de cada um, e perguntar o que fazer |
 
-3. Responder em português brasileiro e seguir o `CLAUDE.md` global e o do projeto.
+3. Diretório do plugin, necessário aos scripts de verificação citados no pipeline (`scripts/check-proofs.sh`, `scripts/check-assertions.sh`): `${CLAUDE_PLUGIN_ROOT}`. Chamá-los com `bash "<esse diretório>/scripts/<script>"` a partir da raiz do projeto.
+4. Responder em português brasileiro e seguir o `CLAUDE.md` global e o do projeto.

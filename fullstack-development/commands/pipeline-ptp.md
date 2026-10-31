@@ -25,4 +25,5 @@ Se os argumentos vierem vazios, usar como argumento o pedido do usuário que aci
    | Pedido de encerramento | **fechamento e arquivamento** (seção 9), movendo para `.pipelines/history/<AAAA-MM-DD>-<slug>/` |
    | Argumento vazio **e** nenhum pedido na conversa | listar os slugs em `.pipelines/` (ignorando `history/`), com o pipeline (`Pipeline:`) e a etapa de cada um, e perguntar o que fazer |
 
-3. Responder em português brasileiro e seguir o `CLAUDE.md` global e o do projeto.
+3. Diretório do plugin, necessário aos scripts de verificação citados no pipeline (`scripts/check-proofs.sh`, `scripts/check-assertions.sh`): `${CLAUDE_PLUGIN_ROOT}`. Chamá-los com `bash "<esse diretório>/scripts/<script>"` a partir da raiz do projeto.
+4. Responder em português brasileiro e seguir o `CLAUDE.md` global e o do projeto.

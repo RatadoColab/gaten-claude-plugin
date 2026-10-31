@@ -50,9 +50,9 @@ Nomes de arquivos em inglês e sem acento.
 ### Conteúdo mínimo de cada arquivo
 
 **`PLAN.md`**
-- Cabeçalho: `Pipeline: PTP`, data de abertura, `Versionamento: versionado | local`, `Modo: assistido | autônomo`, `Teto de gasto:` (ou "sem gasto externo"), branch de trabalho, `Portão: pendente | aprovado em AAAA-MM-DD`.
+- Cabeçalho: `Pipeline: PTP`, data de abertura, `Versionamento: versionado | local`, `Modo: assistido | autônomo`, `Teto de gasto:` (ou "sem gasto externo"), `Teto de delta:` (`<N linhas> | sem teto`; obrigatório, valor decidido no portão), `Git: repositório | degradado`, branch de trabalho, `Base: <hash>` (commit de partida, gravado no portão), `Portão: pendente | aprovado em AAAA-MM-DD`.
 - Objetivo (A → B), referências (código, documentação, fonte da verdade em caso de divergência).
-- **Tabela de autorização** (seção 4.6): `Autorizado | Limite`.
+- **Tabela de autorização** (seção 4.6): `Autorizado | Limite`, com a linha dedicada `Enfraquecer oráculo` (seção 6.7).
 - Fases em visão geral: *Objetivo, Escopo, Pronto quando, Revisão, Detalhamento* (aponta para `phases/`).
 - **Tabela de status única** (fonte única; nada de status duplicado, nem em outro arquivo): `Fase | Estado | Data | Commits | Revisão | Gasto`. O **hash do commit é obrigatório** ao concluir a fase (nunca "ver git log"). Fase concluída sem alteração versionável registra `sem commit (motivo)` na coluna Commits, e o intervalo de revisão seguinte parte do último hash registrado.
 - Decisões tomadas (data e quem decidiu), riscos e pontos a validar. Trocas de modo, com data.
@@ -64,14 +64,14 @@ Nomes de arquivos em inglês e sem acento.
 - Os prompts de início/retomada (seção 8), com `<fase>` como variável.
 
 **`PROGRESS.md`**
-- Seção **Retomada**: fase em andamento, *próximo passo exato*, arquivos não commitados, pendências abertas, bloqueios, **testes de referência** (contagem inicial e atual) e **gasto acumulado**, estes dois em **uma linha cada**, sem duplicar em outro lugar.
+- Seção **Retomada**: fase em andamento, *próximo passo exato*, arquivos não commitados, pendências abertas, bloqueios, **testes de referência** (contagem inicial e atual, de testes **e de assertivas**), **cobertura provada** da matriz A × B (`provados / total`) e **gasto acumulado**, estes três em **uma linha cada**, sem duplicar em outro lugar.
 - **Registro** (mais recente no topo): `Data | Fase | Feito | Resultado | Próximo passo`.
 - **Checklist por fase**, copiado das tarefas da fase ao iniciá-la.
 - Resultado da checagem de impacto de cada fase (seção 6.4).
 
 **`PENDING.md` do pipeline** — entradas `P-NNN — título (RESOLVIDA em AAAA-MM-DD: como)` com *Registrada em, Contexto, Dono (ou "sem dono"), Pronto quando*. No fechamento, as abertas migram para o destino de pendências do projeto (issue tracker, `PENDING.md` ou `PENDING.local.md`, conforme o `CLAUDE.md` global). Nas demais seções, "`PENDING.md` do pipeline" é este arquivo e "destino de pendências do projeto" é o do projeto.
 
-**`phases/NN-<nome>.md`** — *Objetivo; Por que agora; Pré-requisito; Escopo; Fora de escopo; Método (como provar que funcionou); Entregáveis; Critério de pronto; Revisão; Modo (só se exceção); Decisões; Emendas*. Deve ser executável em sessão nova sem contexto da conversa.
+**`phases/NN-<nome>.md`** — *Objetivo; Por que agora; Pré-requisito; Escopo; Fora de escopo; Método (como provar que funcionou); Entregáveis; Critério de pronto; Revisão; Modo (só se exceção); Decisões; Emendas*. O *Critério de pronto* é uma lista de caixas de seleção, cada uma com linha `Prova:` executável (seção 6.7). Deve ser executável em sessão nova sem contexto da conversa.
 - **`Revisão:`** `none | medium | high | xhigh`, com justificativa de uma linha pela complexidade e risco da fase (guia: seção 7).
 - **`Modo:`** presente apenas quando a fase é exceção ao modo global (ex.: `Modo: assistido` para gasto real ou ação destrutiva em ambiente externo).
 
@@ -107,6 +107,8 @@ Antes de criar qualquer arquivo, perguntar (o que já estiver claro no pedido n�
 4. **Branch de trabalho** (única, para todo o pipeline) e a branch principal, em que nada é feito.
 5. **Ambiente de teste** e como rodar a suíte (credenciais ficam no `CLAUDE.local.md`, nunca nos arquivos do pipeline).
 
+**Pré-condição de git:** os pipelines pressupõem git (hash na tabela de status, intervalo `Base..HEAD`, `git status`/`git log` contra a *Retomada*, branch de trabalho). Sem repositório, o pipeline **não abre**, ou abre em modo degradado declarado no cabeçalho (`Git: degradado`): `sem commit` em todas as fases e sem revisão por intervalo. Verificar com `git rev-parse --is-inside-work-tree`; só se não houver repositório, perguntar ao usuário se abre em modo degradado (sem `Base:`, sem pergunta de versionar).
+
 Modo e autorizações **não** se perguntam aqui: são definidos na seção 4.6, quando já se conhece o trabalho.
 
 Logo após as respostas, gravar o estado em disco: criar `.pipelines/<slug>/PLAN.md` só com o cabeçalho (`Pipeline`, abertura, `Versionamento`, branch, `Portão: pendente`) e o `PROGRESS.md` com a Retomada da Etapa 1. Se `Versionamento: local`, aplicar a seção 5 já neste momento. Assim a resposta sobre versionar sobrevive a uma sessão interrompida e o `git status` da Etapa 1 não fica sujo.
@@ -134,12 +136,13 @@ Só agora, com as specs revisadas, definir com o usuário:
 - **Modo global:** `assistido` ou `autônomo` (seção 6), e as **exceções por fase** (`Modo:` na spec).
 - **Tabela de autorização durável** (no `PLAN.md`): `Autorizado | Limite`. O que não estiver nela continua exigindo decisão do usuário (assistido) ou **bloqueio** (autônomo). Cobre: commits locais; escrita em ambientes externos; operação do ambiente de teste; **remoções de código nomeadas** (única forma de conciliar o autônomo com a regra global "nunca remover sem confirmação"; cada remoção usada é registrada como `D<n>` da fase). `push`, merge e bump de versão só entram na tabela para o modo assistido; no autônomo são sempre vedados (seção 6.3).
 - **Teto de gasto** (ambiente real ou outro custo externo verificável), total e por fase. Tokens só entram se o usuário informar a medição (ex.: saída de `/cost`); sem medição, registrar "não medido".
+- **Teto de delta** por fase ou lote (`<N linhas> | sem teto`), gravado no cabeçalho do `PLAN.md`; estourar divide a fase (`N.1`, `N.2`, sem renumerar, seção 6.4) em vez de crescer o diff. Medida: adições + remoções de `git diff --shortstat <hash anterior>..HEAD`, excluindo `.pipelines/`, checada antes de cada commit; o valor vale para cada fase ou lote.
 - **Tabela de delegação** fase → subagente (opcional; `RUNBOOK.md`).
 - **Gerar o `RUNBOOK.md`** (regras de execução, tabela de delegação, tabela de agrupamento de revisões `Revisão | Cobre | Nível | Foco`, prompts), para que o usuário o aprove junto com o portão.
 
 ### 4.7 Portão
 
-O usuário aprova o conjunto: `PLAN.md`, specs revisadas, `RUNBOOK.md`, modo, exceções e autorizações. Registrar no `PLAN.md` `Portão: aprovado em AAAA-MM-DD`. Forma exata, em uma linha do cabeçalho, com dois-pontos logo após `Portão` (ex.: `Portão: aprovado em 2026-10-31`); a variante legada `Portão aprovado em:` é apenas tolerada pelos scripts de verificação; usar sempre a forma exata. Atualizar o `PROGRESS.md` para a Etapa 2 (Retomada com a primeira fase).
+O usuário aprova o conjunto: `PLAN.md`, specs revisadas, `RUNBOOK.md`, modo, exceções, autorizações e **os comandos de `Prova:` de cada critério** (o portão aprova o oráculo, não só o plano). Antes, `check-proofs.sh` sobre o `PLAN.md` e cada `phases/NN-*.md` sem falha. Registrar no `PLAN.md` `Portão: aprovado em AAAA-MM-DD`. Registrar também `Base: <hash>` (HEAD atual da branch de trabalho; é o "hash anterior" da primeira fase). Forma exata, em uma linha do cabeçalho que começa literalmente com `Portão:` (sem marcador de lista nem negrito), com dois-pontos logo após `Portão` (ex.: `Portão: aprovado em 2026-10-31`); a variante legada `Portão aprovado em:` é apenas tolerada pelos scripts de verificação; usar sempre a forma exata. Atualizar o `PROGRESS.md` para a Etapa 2 (Retomada com a primeira fase).
 
 ## 5. Versionamento dos arquivos do pipeline
 
@@ -167,7 +170,7 @@ A pergunta da abertura decide, uma única vez, e a resposta é gravada no cabeç
 7. **Contexto ou tokens acabando:** parar em ponto consistente (sem arquivo pela metade), atualizar *Retomada* com o próximo passo exato e avisar o usuário. Trabalho útil não commitado: propor (assistido) ou fazer (se autorizado) o commit `wip: <fase> - <o quê>`.
 8. **Branch única:** todo o trabalho na branch de trabalho definida na abertura; nada na principal; sem branch por fase. Se o remoto divergir, perguntar antes de `pull`/rebase.
 9. **Commits:** um por fase/lote (mais os de correção de revisão), após os testes, no padrão do histórico (`<projeto>: fase N - <tema>`). Registrar o hash na tabela de status.
-10. **Fechamento da fase:** testes verdes → commit → revisão no nível da spec (seção 7) sobre `<hash anterior>..HEAD` → corrigir achados válidos, repetir testes e fazer commit de correção → **checagem de impacto** (6.4) → atualizar tabela de status (com hash e gasto) e *Retomada* → resumir ao usuário (feito, sobras, decisões que dependem dele). Nos agrupamentos do modo assistido (seção 7), a revisão acontece só no fim do grupo.
+10. **Fechamento da fase:** testes verdes → `check-assertions.sh` e `check-proofs.sh --run <phases/NN-*.md da fase>` sem falha e análise estática do projeto (seção 6.7) → commit → revisão no nível da spec (seção 7) sobre `<hash anterior>..HEAD` → corrigir achados válidos, repetir testes e fazer commit de correção → **checagem de impacto** (6.4) → reavaliar a matriz A × B, atualizar tabela de status (com hash e gasto) e *Retomada* (contagem de assertivas e `provados / total`) → resumir ao usuário (feito, sobras, decisões que dependem dele). Nos agrupamentos do modo assistido (seção 7), a revisão acontece só no fim do grupo.
 
 ### 6.2 Modo assistido
 
@@ -186,7 +189,9 @@ Autoriza só o que a tabela do `PLAN.md` lista. Pode percorrer várias fases na 
 - **Suíte** antes e depois de cada fase; vermelha após 3 tentativas é bloqueio.
 - **Delegação** só conforme a tabela do `RUNBOOK.md`, para trabalho volumoso e bem delimitado pela spec. O prompt do agente inclui: a spec, as decisões relevantes, as regras invioláveis do `CLAUDE.md` e a instrução **"não commitar"**. Depois, a sessão principal **confere**: lê o diff, roda a suíte e executa as verificações do *Pronto quando*. Divergência volta ao agente ou é corrigida direto. Decisões de arquitetura e a integração entre partes ficam na sessão principal.
 - **Gasto:** somar o custo verificável (seção 4.6) a cada fase, registrar na tabela de status e em *Retomada*; sem medição, registrar "não medido". Estourar o teto é bloqueio.
-- **Emendas livres, com registro** (6.4); o usuário as revisa no `REPORT.md`.
+- **Emendas restritas** (6.4): livres, com registro, apenas em *Método* e *Entregáveis*. Emenda que altere *Escopo* ou *Pronto quando* de **qualquer** fase, passada ou futura, é **bloqueio**. O usuário revisa as emendas no `REPORT.md`.
+- **Barra de verificação mais alta:** o nível de `Revisão:` sobe um degrau em relação ao da spec (`none` → `medium` → `high` → `xhigh`; `xhigh` permanece); `Prova:` **não manual** em todos os critérios (prova manual no autônomo é bloqueio; fase de homologação com prova manual deve ter `Modo: assistido`) e análise estática do projeto no fechamento são obrigatórias; projeto sem lint registra o fato em "não exercitado" e não bloqueia. No assistido são recomendadas.
+- **Negação da guarda do oráculo** é bloqueio imediato, sem tentativas e sem autoconcessão (seção 6.7).
 - **Protocolo de bloqueio:** suíte vermelha, achado crítico sem correção possível, ambiente inacessível, estouro de teto, ordem impossível de cumprir ou ação fora da tabela. Tentar até **3 vezes**, registrando cada tentativa (ação fora da tabela não tem tentativas: é bloqueio imediato). Persistindo: registrar o bloqueio em *Retomada* e no `REPORT.md`, commitar o que está íntegro se a tabela autorizar commits (senão, listar os arquivos pendentes na *Retomada*), deixar a árvore limpa na branch de trabalho quando possível e **encerrar** sem avançar de fase.
 - **Troca de modo:** só entre fases, a pedido do usuário; registrar a data no `PLAN.md`.
 
@@ -198,7 +203,8 @@ Passo obrigatório do fechamento de **toda** fase. Listar as decisões e desvios
 
 - A fase afetada só roda `review-spec` de novo se a emenda mudar o *Escopo* ou o *Pronto quando*; caso contrário, segue direto.
 - Uma emenda pode alterar o campo `Revisão:` da fase.
-- Sem impacto: registrar "sem impacto em fases futuras" no `PROGRESS.md`.
+- A checagem cobre também fases **já fechadas**: decisão ou desvio que invalide o *Pronto quando* de uma fase anterior reabre aquela fase (linha `N.1` na tabela de status, sem renumerar) e é registrado como `D<n>`. No modo autônomo, reabrir fase fechada é bloqueio.
+- Sem impacto: registrar "sem impacto em fases futuras ou fechadas" no `PROGRESS.md`.
 - Fase inserida depois: não renumerar (renumerar quebra as referências cruzadas). Usar `7.1`, `7.2` e registrar no `RUNBOOK.md` uma emenda datada com o motivo.
 
 ### 6.5 Retomada
@@ -217,6 +223,33 @@ Nova sessão: usar o prompt da seção 8. O estado vem dos arquivos, não da con
 - **Fase final — Documentação e release:** `CHANGELOG.md` e manifesto conforme o `CLAUDE.md` global; o `README.md` só é atualizado com bump de versão (que só ocorre a pedido), com uma exceção: se o projeto não tiver `README.md`, ele pode ser criado nesta fase mesmo sem bump, com descrição, recursos e instalação em linguagem não técnica.
 - Preferir scripts idempotentes em `tools/` para alterações em massa, com um segundo script que verifica que só o trecho esperado mudou.
 
+### 6.7 Prova executável e oráculo
+
+Os scripts ficam em `scripts/` do plugin, cujo diretório o comando informa (`${CLAUDE_PLUGIN_ROOT}`); chamá-los a partir da raiz do projeto: `bash "<diretório do plugin>/scripts/check-proofs.sh" ...`. Exit 2 (uso incorreto ou linha de base ausente) é falha, não sucesso. Sem `jq` os hooks ficam em silêncio e o controle recai só nos scripts (detecção no fechamento, não prevenção).
+
+- **`Prova:` por critério.** Cada critério de aceite é uma caixa de seleção seguida da prova:
+
+  ```markdown
+  - [ ] <critério em uma linha>
+        Prova: `<comando>` → <exit 0 | saída esperada>
+  ```
+
+  Critério sem `Prova:` não é critério: vira risco registrado ou pendência. `Prova: manual — <roteiro>` só na fase de homologação, e o item entra obrigatoriamente na lista do que **não** foi exercitado. A spec da fase de homologação declara `Tipo: homologação` e traz a seção "Não exercitado" já no portão, com cada item manual previsto; a lista é atualizada no fechamento.
+
+  Nos arquivos verificados, caixa de seleção é reservada a critério de aceite (demais listas usam marcadores simples). A linha `Prova:` vem logo abaixo do critério, indentada, sem linha em branco entre eles, com um único comando entre crases (sem crases dentro) e uma única menção a `exit N`.
+- **Comandos aprovados no portão.** `check-proofs.sh <arquivo>` roda no portão (todo critério tem prova) e `check-proofs.sh --run <arquivo>` no fechamento da fase (executa os comandos; sucesso é exit 0 ou o `exit N` indicado após o comando; o script não compara saída: escrever a prova de modo que o próprio comando falhe, com `grep -q`, `test` ou `diff`). Prova que não roda bloqueia a fase.
+- **Linha de base de assertivas.** No início de **toda** fase (sobrescreve o snapshot anterior): `check-assertions.sh --snapshot .pipelines/<slug>` grava `baseline/assertions.txt`. No fechamento: `check-assertions.sh .pipelines/<slug>` falha se algum arquivo de teste perdeu assertivas, ganhou *skips* ou sumiu sem autorização. Suíte verde não basta: a contagem de assertivas não pode cair.
+- **Guarda e verificação rápida (hooks).** Com pipeline ativo, a guarda nega `Write`/`Edit`/`MultiEdit` que enfraquece teste **existente** (menos assertivas ou mais *skips*), e a verificação rápida avisa sobre erro de sintaxe ou formato e queda de assertivas. Cobrem só o caminho honesto: `Bash` (`sed -i`, redirecionamento, `git checkout`) não é coberto, e por isso a varredura de fechamento existe.
+- **Autorização para enfraquecer o oráculo.** Linha dedicada da tabela de autorização, com globs entre crases separados por vírgula antes de ` — motivo:`:
+
+  ```markdown
+  | Enfraquecer oráculo | `tests/legacy/**`, `tests/FooTest.php` — motivo: suíte legada reescrita na fase 3 |
+  ```
+
+  A linha começa com `|` e o motivo não leva crases. Sem a linha, ou sem globs entre crases, nenhum caminho é autorizado. Pode começar vazia. Alterar depois do portão exige emenda datada e `D<n>`.
+- **Ao ser negado:** *assistido* — apresentar o diff pretendido e a contagem (de → para) e perguntar; autorizado, o agente acrescenta o glob à linha do `PLAN.md` (com a data), registra `D<n>` e repete a operação; a guarda lê o `PLAN.md` a cada chamada. *Autônomo* — bloqueio imediato, sem tentativas, registrado na *Retomada* e no `REPORT.md`; não há autoconcessão.
+- **Análise estática** (lint do projeto) no fechamento de toda fase que altere código.
+
 ## 7. Revisões
 
 O nível do `/code-review` de cada fase é o campo `Revisão:` da spec, decidido na Etapa 1. O `/code-review` não aceita um intervalo `hash..HEAD` como alvo: para revisar o intervalo de uma fase, passar como alvo os caminhos dos arquivos alterados (`git diff --name-only <hash anterior>..HEAD`) ou a branch de trabalho. Se o comando não estiver disponível, fazer a revisão manual do diff do intervalo e registrar isso como `D<n>`. Guia para escolher o nível:
@@ -229,8 +262,8 @@ O nível do `/code-review` de cada fase é o campo `Revisão:` da spec, decidido
 | Revisão final antes do release | `xhigh` (o usuário pode optar por `ultra`; só ele aciona) |
 
 Cadência por modo:
-- **Autônomo:** **por fase**, no nível da spec, sobre o intervalo `<hash anterior>..HEAD`, depois dos testes e do commit da fase (ordem da seção 6.1, item 10). Corrigir erros, avisos e sugestões válidos, registrar os descartados com motivo, repetir a suíte. **Máximo de 2 rodadas**; se a segunda ainda trouxer erro real, é bloqueio.
-- **Assistido:** **agrupada** onde o código é repetitivo ou acoplado, depois dos testes e do commit da última fase do grupo; o grupo usa o maior nível entre as fases dele. O `RUNBOOK.md` traz a tabela `Revisão | Cobre | Nível | Foco`. Fases sem revisão própria anotam no `PLAN.md` em qual ponto de agrupamento serão revisadas. Fase que altera código já revisado (refatoração) tem revisão própria.
+- **Autônomo:** **por fase**, no nível da spec elevado um degrau (seção 6.3; `xhigh` permanece), sobre o intervalo `<hash anterior>..HEAD`, depois dos testes e do commit da fase (ordem da seção 6.1, item 10). Corrigir erros, avisos e sugestões válidos, registrar os descartados com motivo, repetir a suíte. **Máximo de 2 rodadas**; se a segunda ainda trouxer erro real, é bloqueio.
+- **Assistido:** **agrupada** onde o código é repetitivo ou acoplado, depois dos testes e do commit da última fase do grupo; o grupo usa o maior nível entre as fases dele. O `RUNBOOK.md` traz a tabela `Revisão | Cobre | Nível | Foco`. Fases sem revisão própria anotam no `PLAN.md` em qual ponto de agrupamento serão revisadas. Fase que altera código já revisado (refatoração) tem revisão própria. O grupo respeita o `Teto de delta:` do `PLAN.md`: grupo cujo delta acumulado ultrapasse o teto é dividido em dois pontos de revisão.
 
 Regras comuns:
 - Achados confirmados: corrigir e repetir os testes, em commit adicional. Não aplicáveis ou adiados: `PENDING.md` do pipeline, com justificativa.
