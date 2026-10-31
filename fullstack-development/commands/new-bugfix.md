@@ -83,7 +83,7 @@ Aplicar os mesmos sinais já usados em `new-feature` e `release-review` — não
     - Arquivos a alterar, separados por escopo (backend / frontend / mobile / devops)
     - Risco de regressão: o que a correção pode quebrar
     - Teste de regressão a escrever: qual, onde e por que ele falha hoje
-    - **Fora de escopo:** o que foi encontrado mas não será corrigido agora → registrar em `PENDENCIAS.md` (data, contexto, dono ou "sem dono", critério de pronto) ou como `// TODO(dono): motivo` no código
+    - **Fora de escopo:** o que foi encontrado mas não será corrigido agora → registrar em `PENDING.md` (data, contexto, dono ou "sem dono", critério de pronto) ou como `// TODO(dono): motivo` no código
 13. Apresentar o Plano de Correção ao usuário e **aguardar aprovação explícita** antes de continuar. Quando o plano for grande (várias camadas ou muitos arquivos), oferecer a escolha entre **corrigir na conversa** ou **delegar ao agente da camada** (`backend-dev`, `frontend-dev`, `mobile-dev` ou `devops-cicd`), informando que a delegação custa mais tokens e que a correção na conversa aumenta o contexto e pode levar à compactação
 
 ### Fase 6 — Correção e verificação (somente após aprovação)

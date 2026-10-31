@@ -131,7 +131,7 @@ Depois da causa raiz identificada, escolher a amplitude da correção:
   modelado, uma responsabilidade no lugar errado). Preferir quando o mesmo padrão já apareceu
   em mais de um ponto, ou quando a correção mínima seria um remendo sobre um design frágil
 - **Registrar o que ficou de fora:** se a correção estrutural for maior que o escopo do bugfix,
-  aplicar a mínima **e** registrar a dívida em `PENDENCIAS.md` (data, contexto, dono ou "sem
+  aplicar a mínima **e** registrar a dívida em `PENDING.md` (data, contexto, dono ou "sem
   dono", critério de pronto) ou como `// TODO(dono): motivo` no código
 
 Apresentar o trade-off explicitamente e recomendar uma opção — a escolha final é do responsável.
