@@ -29,13 +29,17 @@ cc --plugin-dir .
 .claude-plugin/plugin.json     ← manifesto (nome: fullstack-development)
 agents/                        ← 6 agentes: spec-dev, security-reviewer, backend-dev, frontend-dev, devops-cicd, mobile-dev
 skills/
-  fullstack-router/            ← única skill registrada (nível único); índice das demais 51
+  fullstack-router/            ← skill registrada (nível único); índice das demais 51
+  pipeline-router/             ← segunda skill registrada: encaminha "use o pipeline PTP/Simple" para os comandos (ver Pipelines)
   base/                        ← 1 skill base por agente (inclui mobile-base)
   domains/                     ← 23 skills de domínio (glpi-10, glpi-11 e glpi-12 têm 4 sub-skills cada; mobile tem 3)
   languages/                   ← 11 skills de linguagem
-commands/                      ← 4 slash commands
-hooks/                         ← SessionStart (detecta stack), PreToolUse/Read (libera leitura de skills); prompt-skills.sh é opcional e não registrado
+commands/                      ← 6 slash commands (inclui pipeline-ptp e pipeline-simple)
+pipelines/                     ← definições dos pipelines PTP e Simple, lidas por caminho pelos comandos (ver Pipelines)
+hooks/                         ← SessionStart (detecta stack), PreToolUse/Read (libera leitura de skills e pipelines), PreToolUse/PostToolUse em Write|Edit|MultiEdit (só com pipeline ativo); prompt-skills.sh é opcional e não registrado
 scripts/validate-router.sh     ← confere a tabela do router contra os SKILL.md em disco
+scripts/check-assertions.sh    ← varredura de fechamento de fase: assertivas e skips dos testes contra a linha de base
+scripts/check-proofs.sh        ← confere que todo critério de aceite tem linha `Prova:`
 evals/                         ← casos de `claude plugin eval` para medir o disparo do router
 ```
 
@@ -159,17 +163,35 @@ Versão-alvo de cada skill que acompanha um ecossistema externo. Atualizadas na 
 | `domains/security` (+ `devsecops`, `api-rest`) | **OWASP Top 10:2025** | SSRF absorvido em A01, supply chain promovida a A03, A10 nova; senhas no NIST SP 800-63B-4; rate limit em `RateLimit`/`RateLimit-Policy` |
 | `languages/nodejs` / `languages/golang` | Node **26.x** / Go **1.27.x** | inalteradas desde a 0.6.0 |
 
+## Pipelines (PTP e Simple)
+
+Processos de desenvolvimento em fases, com estado em disco (`.pipelines/<slug>/` no projeto). Comandos: `/fullstack-development:pipeline-ptp` (trabalho grande, 3+ sessões) e `/fullstack-development:pipeline-simple` (1–2 sessões). Cada comando lê **inteiro** o arquivo correspondente em `pipelines/` (`ptp.md`, `simple.md`; `ptp-rationale.md` é só consulta). Os arquivos de `pipelines/` não são skills: ficam fora da tabela do router e do `validate-router.sh`, e são lidos por caminho (o hook `PreToolUse/Read` aprova `skills/*.md` e `pipelines/*.md`).
+
+**Enforcement (só com pipeline ativo, isto é, `PLAN.md` com `Portão: aprovado em AAAA-MM-DD` fora de `.pipelines/history/`; sem pipeline ativo os hooks saem em silêncio):**
+- `hooks/pipeline-oracle-guard.sh` (`PreToolUse`): nega edição de arquivo de teste **existente** que reduz assertivas ou aumenta marcadores de skip, salvo caminho autorizado na linha `Enfraquecer oráculo` do `PLAN.md`. Cobre só `Write`/`Edit`/`MultiEdit`; `Bash` (`sed -i`, redirecionamento, `git checkout`) é risco residual aceito, compensado pela varredura de `scripts/check-assertions.sh` no fechamento de cada fase.
+- `hooks/pipeline-fast-check.sh` (`PostToolUse`): checagem local rápida (`php -l`, `ast.parse` do Python, `node --check`, `gofmt -l`, `dart format`, `ktlint`, quando existirem) do arquivo editado; avisa uma vez por arquivo, em texto factual.
+- `scripts/check-proofs.sh`: critério de aceite sem `Prova:` é falha; `--run` executa os comandos de prova.
+- `hooks/pipeline-common.sh` concentra detecção de pipeline ativo, contadores e padrões de arquivo de teste (PHP, Go, Python, JS/TS, Kotlin, Dart).
+
+**Divergências declaradas das convenções acima:**
+- **`Skill`, `AskUserQuestion` e `Agent` em `allowed-tools`** dos dois comandos de pipeline: a Etapa 1 é sempre assistida e pergunta por `AskUserQuestion`; o pipeline invoca `/code-review` e `/security-review` por `Skill` de forma explícita; `Agent` serve à delegação do modo autônomo. Vale só para esses dois comandos; `new-feature` e `new-bugfix` seguem sem `Skill`.
+- **Hooks de pipeline exigem `jq`** (extrair `content`/`old_string` de JSON multilinha com `sed` não é confiável). Sem `jq` os dois hooks saem em silêncio e o controle recai sobre `check-assertions.sh` e `check-proofs.sh`, que não dependem dele: há detecção no fechamento, não prevenção.
+- **`PreToolUse` em `Write|Edit` foi reaberto** (ver Decisões de Design). A decisão original avaliou o evento para orientar planejamento; aqui a finalidade é **bloquear** uma classe específica de alteração, e para bloquear chegar depois da geração é irrelevante porque o conteúdo gerado não é aplicado. A objeção "exige estado" deixou de valer: o pipeline mantém estado durável em `.pipelines/<slug>/PLAN.md`, que é o que o hook consulta. O escopo é estreito: só teste existente, só com pipeline ativo, só quando enfraquece o oráculo, só fora da autorização.
+- **`pipeline-router` é a segunda skill registrada** (a primeira é `fullstack-router`), para manter o disparo por linguagem natural. `description` curta que exige "pipeline PTP/Simple" ou "retomar/encerrar pipeline", e exclui CI/CD (o termo "pipeline" também nomeia a trilha DevOps). Evals: `router-pipeline-ptp` (positivo) e `router-neg-pipeline-cicd` (negativo). Nos testes de 2026-10-31 os próprios comandos já foram acionados por linguagem natural sem o router.
+
+**Não verificado:** se hooks de plugin alcançam chamadas feitas dentro de subagentes (relevante porque o modo autônomo do PTP pode delegar); tratar a guarda como inativa em subagentes até haver teste.
+
 ## Decisões de Design
 
 - Skills organizadas em subdirs (`base/`, `domains/`, `languages/`) para separação clara por responsabilidade
 - Commands em `commands/` (formato legado, mas intencional para slash commands diretos)
 - **A estrutura aninhada (`base/`, `domains/`, `languages/`) não é registrada como skills — de propósito.** O Claude Code varre `skills/<nome>/SKILL.md` num único nível; registrar as 51 custaria ~8 mil tokens de descrições em todo turno. Por isso só o router fica no nível único e as demais são carregadas por caminho. Não achatar a estrutura nem preencher `skills` no `plugin.json`.
-- **Hooks em bash puro, sem `jq`:** os hooks usam bash/grep/sed/find e só aproveitam `jq` quando existe (opcional), para funcionar em Linux, macOS e Git Bash (Windows) sem dependências. O texto injetado é factual (não imperativo) — a documentação alerta que imperativo pode ser tratado como prompt injection.
+- **Hooks em bash puro, sem `jq`:** os hooks usam bash/grep/sed/find e só aproveitam `jq` quando existe (opcional), para funcionar em Linux, macOS e Git Bash (Windows) sem dependências. *Exceção: os hooks de pipeline exigem `jq` e degradam para silêncio (ver seção Pipelines).* O texto injetado é factual (não imperativo) — a documentação alerta que imperativo pode ser tratado como prompt injection.
 - **`UserPromptSubmit` (`hooks/prompt-skills.sh`) não está registrado:** em 2026-10-17, com o hook ativo, o modelo não passou a ler mais skills nos prompts de teste (ver `PENDING.md`). O script fica como opção; para ativar, acrescentar o evento em `hooks/hooks.json`.
 - **Agentes só por pedido explícito:** especificação, plano e implementação ocorrem na conversa principal, com as skills carregadas uma única vez. A revisão independente é opcional, feita por um único `spec-dev` (somente leitura, `sonnet`) que cobre todas as trilhas ativas com checklist por trilha; compensa em specs grandes, com 3 ou mais trilhas, ou em temas críticos (autenticação, pagamento, dados sensíveis), onde o contexto limpo vale o custo. Não existe opção documentada para desabilitar agentes por completo; a `description` curta reduz o auto-disparo, não o elimina.
 - **Revisão de código × segurança:** `/release-review` é revisão **pré-release** (uma vez por release, sobre o intervalo desde a última tag), complementar ao `/code-review` nativo — foca em conformidade com as skills, coerência entre camadas e prontidão de release, e encerra sugerindo o `security-reviewer`. O revisor independente é **só de segurança**: um revisor de código genérico seria redundante com o nativo (diff, `--fix`, `ultra`).
 - **Descartados:** `skills:` no frontmatter de agentes (injetaria o corpo completo das skills), `maxTurns` em revisores (pode truncar a revisão sem aviso) e limitar a revisão a arquivos citados (cria lacunas em revisões de segurança). O teto de saída dos agentes vale para prosa e duplicação, nunca para o número de achados.
-- **`PreToolUse` em `Write|Edit` foi avaliado e descartado:** chega depois de o conteúdo ser gerado, não ajuda o planejamento e exige estado.
+- **`PreToolUse` em `Write|Edit` foi avaliado e descartado:** chega depois de o conteúdo ser gerado, não ajuda o planejamento e exige estado. *Reaberto apenas para a guarda do oráculo dos pipelines, com a justificativa da seção Pipelines.*
 - Skills com conteúdo mínimo — intencionalmente para expansão posterior
 - `javascript` cobre a sintaxe da linguagem (backend e frontend); `nodejs` cobre exclusivamente o runtime — ver assimetria dedicada abaixo
 
