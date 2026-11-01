@@ -48,14 +48,15 @@ is_test_file() {
 }
 
 # Prints the globs authorized to weaken the oracle, one per line, read from the PLAN.md authorization row;
-# only backtick-quoted globs before " — motivo:" count, so a row without backticks authorizes nothing
+# only backtick-quoted globs before " — motivo:" count, so a row without backticks authorizes nothing.
+# Everything after the label cell is scanned, so tables with extra columns (| item | sim | glob |) work too
 authorized_globs() {
   local plan="$1"
   [ -f "$plan" ] || return 0
   # "or.{1,2}culo" matches the accented word in both UTF-8 and byte (C) locales
   grep -iE '^\|[[:space:]]*Enfraquecer or.{1,2}culo[[:space:]]*\|' "$plan" |
     sed 's/ — motivo:.*//' |
-    cut -d'|' -f3 |
+    sed -E 's/^\|[^|]*\|//' |
     grep -o '`[^`]*`' |
     tr -d '`'
 }

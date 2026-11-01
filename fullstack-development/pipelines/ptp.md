@@ -246,7 +246,7 @@ Os scripts ficam em `scripts/` do plugin, cujo diretório o comando informa (`${
   | Enfraquecer oráculo | `tests/legacy/**`, `tests/FooTest.php` — motivo: suíte legada reescrita na fase 3 |
   ```
 
-  A linha começa com `|` e o motivo não leva crases. Sem a linha, ou sem globs entre crases, nenhum caminho é autorizado. Pode começar vazia. Alterar depois do portão exige emenda datada e `D<n>`.
+  A linha começa com `|`, o motivo não leva crases e colunas extras antes dos globs são toleradas. Sem a linha, ou sem globs entre crases, nenhum caminho é autorizado. Pode começar vazia. Alterar depois do portão exige emenda datada e `D<n>`.
 - **Ao ser negado:** *assistido* — apresentar o diff pretendido e a contagem (de → para) e perguntar; autorizado, o agente acrescenta o glob à linha do `PLAN.md` (com a data), registra `D<n>` e repete a operação; a guarda lê o `PLAN.md` a cada chamada. *Autônomo* — bloqueio imediato, sem tentativas, registrado na *Retomada* e no `REPORT.md`; não há autoconcessão.
 - **Análise estática** (lint do projeto) no fechamento de toda fase que altere código.
 
