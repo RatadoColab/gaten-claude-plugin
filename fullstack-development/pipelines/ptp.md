@@ -136,7 +136,7 @@ Só agora, com as specs revisadas, definir com o usuário:
 - **Modo global:** `assistido` ou `autônomo` (seção 6), e as **exceções por fase** (`Modo:` na spec).
 - **Tabela de autorização durável** (no `PLAN.md`): `Autorizado | Limite`. O que não estiver nela continua exigindo decisão do usuário (assistido) ou **bloqueio** (autônomo). Cobre: commits locais; escrita em ambientes externos; operação do ambiente de teste; **remoções de código nomeadas** (única forma de conciliar o autônomo com a regra global "nunca remover sem confirmação"; cada remoção usada é registrada como `D<n>` da fase). `push`, merge e bump de versão só entram na tabela para o modo assistido; no autônomo são sempre vedados (seção 6.3).
 - **Teto de gasto** (ambiente real ou outro custo externo verificável), total e por fase. Tokens só entram se o usuário informar a medição (ex.: saída de `/cost`); sem medição, registrar "não medido".
-- **Teto de delta** por fase ou lote (`<N linhas> | sem teto`), gravado no cabeçalho do `PLAN.md`; estourar divide a fase (`N.1`, `N.2`, sem renumerar, seção 6.4) em vez de crescer o diff. Medida: adições + remoções de `git diff --shortstat <hash anterior>..HEAD`, excluindo `.pipelines/`, checada antes de cada commit; o valor vale para cada fase ou lote.
+- **Teto de delta** por fase ou lote (`<N linhas> | sem teto`), gravado no cabeçalho do `PLAN.md`; estourar divide a fase (`N.1`, `N.2`, sem renumerar, seção 6.4) em vez de crescer o diff. Medida no momento de commitar, sobre o trabalho da fase em curso (desde o último commit de fase): `git add -A -- . ':!.pipelines'` seguido de `git diff --cached --shortstat` (a contagem inclui arquivos novos); o valor vale para cada fase ou lote. Em modo `Git: degradado` o teto é `sem teto` e o delta é conferido por leitura.
 - **Tabela de delegação** fase → subagente (opcional; `RUNBOOK.md`).
 - **Gerar o `RUNBOOK.md`** (regras de execução, tabela de delegação, tabela de agrupamento de revisões `Revisão | Cobre | Nível | Foco`, prompts), para que o usuário o aprove junto com o portão.
 
@@ -236,7 +236,7 @@ Os scripts ficam em `scripts/` do plugin, cujo diretório o comando informa (`${
 
   Critério sem `Prova:` não é critério: vira risco registrado ou pendência. `Prova: manual — <roteiro>` só na fase de homologação, e o item entra obrigatoriamente na lista do que **não** foi exercitado. A spec da fase de homologação declara `Tipo: homologação` e traz a seção "Não exercitado" já no portão, com cada item manual previsto; a lista é atualizada no fechamento.
 
-  Nos arquivos verificados, caixa de seleção é reservada a critério de aceite (demais listas usam marcadores simples). A linha `Prova:` vem logo abaixo do critério, indentada, sem linha em branco entre eles, com um único comando entre crases (sem crases dentro) e uma única menção a `exit N`.
+  Nos arquivos verificados, caixa de seleção é reservada a critério de aceite (demais listas usam marcadores simples). A linha `Prova:` vem logo abaixo do critério, indentada, sem linha em branco entre eles, com um único comando entre crases (sem crases dentro) e uma única menção a `exit N`. A linha `Tipo: homologação` começa literalmente com `Tipo:` (sem marcador de lista nem negrito) e, na seção "Não exercitado", o texto de cada critério manual é repetido (ao menos os 40 primeiros caracteres).
 - **Comandos aprovados no portão.** `check-proofs.sh <arquivo>` roda no portão (todo critério tem prova) e `check-proofs.sh --run <arquivo>` no fechamento da fase (executa os comandos; sucesso é exit 0 ou o `exit N` indicado após o comando; o script não compara saída: escrever a prova de modo que o próprio comando falhe, com `grep -q`, `test` ou `diff`). Prova que não roda bloqueia a fase.
 - **Linha de base de assertivas.** No início de **toda** fase (sobrescreve o snapshot anterior): `check-assertions.sh --snapshot .pipelines/<slug>` grava `baseline/assertions.txt`. No fechamento: `check-assertions.sh .pipelines/<slug>` falha se algum arquivo de teste perdeu assertivas, ganhou *skips* ou sumiu sem autorização. Suíte verde não basta: a contagem de assertivas não pode cair.
 - **Guarda e verificação rápida (hooks).** Com pipeline ativo, a guarda nega `Write`/`Edit`/`MultiEdit` que enfraquece teste **existente** (menos assertivas ou mais *skips*), e a verificação rápida avisa sobre erro de sintaxe ou formato e queda de assertivas. Cobrem só o caminho honesto: `Bash` (`sed -i`, redirecionamento, `git checkout`) não é coberto, e por isso a varredura de fechamento existe.
@@ -249,6 +249,7 @@ Os scripts ficam em `scripts/` do plugin, cujo diretório o comando informa (`${
   A linha começa com `|`, o motivo não leva crases e colunas extras antes dos globs são toleradas. Sem a linha, ou sem globs entre crases, nenhum caminho é autorizado. Pode começar vazia. Alterar depois do portão exige emenda datada e `D<n>`.
 - **Ao ser negado:** *assistido* — apresentar o diff pretendido e a contagem (de → para) e perguntar; autorizado, o agente acrescenta o glob à linha do `PLAN.md` (com a data), registra `D<n>` e repete a operação; a guarda lê o `PLAN.md` a cada chamada. *Autônomo* — bloqueio imediato, sem tentativas, registrado na *Retomada* e no `REPORT.md`; não há autoconcessão.
 - **Análise estática** (lint do projeto) no fechamento de toda fase que altere código.
+- **Estado efêmero:** `baseline/fast-check.state` pertence ao hook de verificação rápida; não commitar nem arquivar.
 
 ## 7. Revisões
 
@@ -305,7 +306,7 @@ opção mais recomendada e registre como D<n>. Siga o ciclo e o protocolo de blo
 2. `CHANGELOG.md`/`README.md` atualizados conforme o `CLAUDE.md` global (README só com bump, ou criado se não existir, seção 6.6).
 3. Pendências abertas migradas para o destino de pendências do projeto (issue tracker, `PENDING.md` ou `PENDING.local.md`, conforme o `CLAUDE.md` global). O `PENDING.md` do pipeline não pode ficar com itens em aberto ao ser arquivado.
 4. **`REPORT.md` escrito** (seção 3) e conferido: sem status duplicado entre arquivos, hashes presentes na tabela do `PLAN.md`.
-5. `PLAN.md` com estado final e `PROGRESS.md` com "concluído" e a data.
+5. `PLAN.md` com estado final (trocar a linha do cabeçalho para `Portão: concluído em AAAA-MM-DD`, o que desliga a guarda e a verificação rápida do pipeline) e `PROGRESS.md` com "concluído" e a data.
 6. **Arquivar** (somente após o usuário confirmar a conclusão):
    - Destino: `.pipelines/history/<AAAA-MM-DD>-<slug>/`, com a data de conclusão. Se o destino já existir, perguntar antes de qualquer ação.
    - Mover a pasta inteira `.pipelines/<slug>/` (PLAN, RUNBOOK, PROGRESS, PENDING, REPORT, `phases/`, `notes/`); nada é apagado sem confirmação, e a única alteração de conteúdo é a linha `Arquivado em` no `PLAN.md`.

@@ -27,7 +27,7 @@ file="${1:-}"
 # Homologation files may use manual proofs
 homolog=0
 case "$(basename "$file")" in *homolog*) homolog=1 ;; esac
-grep -qiE '^Tipo:[[:space:]]*homologa' "$file" && homolog=1
+grep -qiE '^[[:space:]>*-]*Tipo[*:[:space:]]+homologa' "$file" && homolog=1
 
 status=0
 total=0

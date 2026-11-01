@@ -119,10 +119,20 @@ para retomada sem reinvestigação, dono e critério de "pronto".
 
 ---
 
-## Verificar se os hooks de pipeline alcançam chamadas feitas dentro de subagentes
+## Verificar se os hooks de pipeline alcançam chamadas feitas dentro de subagentes (RESOLVIDA em 2026-10-31: a guarda nega `Edit` dentro de subagente; ver seção Pipelines do `CLAUDE.md` do plugin)
 
 - **Registrado em:** 2026-10-31
 - **Dono:** sem dono
 - **Contexto:** `hooks/pipeline-oracle-guard.sh` (`PreToolUse`) e `hooks/pipeline-fast-check.sh` (`PostToolUse`) valem na sessão principal. Não foi verificado se um `Write`/`Edit` feito por subagente (o modo autônomo do PTP pode delegar, conforme a tabela de delegação do `RUNBOOK.md`) dispara os hooks do plugin. Até verificar, tratar a guarda como inativa em subagentes; a varredura `scripts/check-assertions.sh` no fechamento de fase continua valendo.
 - **Ação:** montar um pipeline de teste com teste existente, delegar a um subagente a remoção de uma assertiva e observar se a guarda nega.
 - **Critério de pronto:** resultado registrado no `CLAUDE.md` (seção Pipelines) como fato verificado, ou a delegação marcada como vedada no `pipelines/ptp.md` se a guarda não alcançar subagentes.
+
+---
+
+## Pequenas melhorias de coerência dos pipelines PTP e Simple (achados de revisão)
+
+- **Registrado em:** 2026-10-31
+- **Dono:** sem dono
+- **Contexto:** a revisão final dos pipelines (skill-reviewer, 2026-10-31) deixou quatro itens de baixa prioridade, avaliados e não aplicados: (1) o Simple liga a indicação de `PENDING.md`/`PENDING.local.md` ao usuário, mas o `ptp.md` apenas remete ao `CLAUDE.md` global; (2) o PTP aceita `push`/merge/bump na tabela de autorização do modo assistido e o Simple só por pedido explícito, diferença provavelmente não intencional; (3) o `fullstack-router` não tem ponteiro para os comandos de pipeline (os testes de 2026-10-31 mostram que os comandos já são acionados sem ele); (4) a descoberta do Simple conta só testes, e a escalada Simple → PTP não cita os campos que o PTP exige (`Teto de gasto`, `RUNBOOK.md`, `phases/`) nem o destino de `baseline/` e `Base:`.
+- **Ação:** alinhar (1) e (2) nos dois textos; decidir se (3) vale uma linha no índice; completar (4) na seção de escalada do `simple.md`.
+- **Critério de pronto:** os quatro itens decididos e, quando aplicados, descritos no `CHANGELOG.md` apenas se mudarem o comportamento percebido.

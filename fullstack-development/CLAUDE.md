@@ -179,6 +179,8 @@ Processos de desenvolvimento em fases, com estado em disco (`.pipelines/<slug>/`
 - **`PreToolUse` em `Write|Edit` foi reaberto** (ver Decisões de Design). A decisão original avaliou o evento para orientar planejamento; aqui a finalidade é **bloquear** uma classe específica de alteração, e para bloquear chegar depois da geração é irrelevante porque o conteúdo gerado não é aplicado. A objeção "exige estado" deixou de valer: o pipeline mantém estado durável em `.pipelines/<slug>/PLAN.md`, que é o que o hook consulta. O escopo é estreito: só teste existente, só com pipeline ativo, só quando enfraquece o oráculo, só fora da autorização.
 - **`pipeline-router` é a segunda skill registrada** (a primeira é `fullstack-router`), para manter o disparo por linguagem natural. `description` curta que exige "pipeline PTP/Simple" ou "retomar/encerrar pipeline", e exclui CI/CD (o termo "pipeline" também nomeia a trilha DevOps). Evals: `router-pipeline-ptp` (positivo) e `router-neg-pipeline-cicd` (negativo). Nos testes de 2026-10-31 os próprios comandos já foram acionados por linguagem natural sem o router.
 
+**Verificado em 2026-10-31** (sessões `claude -p --plugin-dir`): a guarda nega o `Edit` que remove uma assertiva de teste existente, na sessão principal e também dentro de subagente (`Agent`); com a linha `Enfraquecer oráculo` listando o caminho (inclusive em tabela de 3 colunas) a edição passa; a verificação rápida devolve o erro de `php -l` ao agente.
+
 
 ## Decisões de Design
 

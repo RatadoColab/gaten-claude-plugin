@@ -11,7 +11,7 @@ Argumentos recebidos: `$ARGUMENTS`
 Se os argumentos vierem vazios, usar como argumento o pedido do usuário que acionou o comando (objetivo, slug, fase ou pedido de encerramento).
 
 1. Ler **inteiro** o arquivo `${CLAUDE_PLUGIN_ROOT}/pipelines/simple.md` antes de qualquer outra ação; ele define as etapas, estrutura, fases, revisões e arquivamento e prevalece sobre fluxos genéricos (`/new-feature`, `/new-bugfix`) enquanto o pipeline estiver ativo.
-2. Decidir o modo pelo argumento e pelo estado do projeto:
+2. Decidir o modo pelo argumento e pelo estado do projeto. O argumento pode vir como frase em linguagem natural (ex.: "retome o pipeline api-v3, fase 2"): extrair slug, fase e objetivo antes de aplicar a tabela; é slug o nome que existe em `.pipelines/` (inclusive só em `history/`).
 
    | Situação | Ação |
    |---|---|
@@ -22,6 +22,7 @@ Se os argumentos vierem vazios, usar como argumento o pedido do usuário que aci
    | `PLAN.md` com `Portão: pendente` | **Etapa 1 — continuação** |
    | `PLAN.md` com `Portão: aprovado em AAAA-MM-DD` (opcionalmente seguido da fase) | **Etapa 2 — execução ou retomada** (seção 5). Ler `Modo:` do `PLAN.md` e seguir 5.3 (assistido) ou 5.4 (autônomo) |
    | Execução autônoma pedida sem tabela de autorização gravada no `PLAN.md` | voltar à Etapa 1, seção 3 item 6, antes de executar. Ampliar a tabela depois do portão só por registro datado no `PLAN.md` |
+   | `PLAN.md` com `Portão: concluído em AAAA-MM-DD` | pipeline concluído e ainda não arquivado: oferecer o arquivamento (seção 7, item de arquivar) em vez de executar fases |
    | Pedido de encerramento | **fechamento e arquivamento** (seção 7) |
    | Argumento vazio **e** nenhum pedido na conversa | listar os slugs em `.pipelines/` (ignorando `history/`), indicando o pipeline (`Pipeline:` no cabeçalho do `PLAN.md`) e a etapa de cada um, e perguntar o que fazer |
 
