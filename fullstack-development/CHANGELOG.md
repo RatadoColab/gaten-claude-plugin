@@ -7,6 +7,33 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Pipelines de desenvolvimento em fases:** o plugin passa a trazer dois processos de trabalho, com
+  aprovação do usuário antes da execução. Um é completo, para migrações, refatorações amplas e
+  funcionalidades de várias sessões. O outro é compacto, para demandas de uma ou duas sessões. O
+  andamento fica guardado e pode ser retomado em outra sessão. A execução pode ser acompanhada pelo
+  usuário ou autônoma, dentro dos limites que ele autorizou. Os pipelines podem ser acionados por
+  comando ou por pedido em linguagem natural, como "use o pipeline Simple".
+- **Critérios de aceite com prova executável:** cada critério passa a vir acompanhado do comando que o
+  comprova, e o usuário aprova esses comandos antes de a execução começar. Um verificador aponta
+  critérios sem prova e, se pedido, roda as provas.
+- **Proteção dos testes existentes:** enquanto um pipeline está ativo, o plugin impede que um teste
+  existente seja enfraquecido (menos verificações ou testes desativados) sem autorização expressa do
+  usuário para aquele arquivo. Fortalecer ou criar testes continua livre.
+- **Varredura de fim de fase:** confere se algum teste perdeu verificações, ganhou testes desativados ou
+  desapareceu desde o início da fase.
+- **Aviso imediato de erro de código:** ao salvar um arquivo, o plugin faz uma checagem rápida de
+  sintaxe e avisa na hora, uma vez por arquivo, até o problema ser corrigido.
+- **Limite de tamanho por fase:** cada pipeline pode declarar um teto de linhas alteradas; ao estourar, a
+  fase é dividida em duas.
+- **Dependência opcional:** a proteção dos testes e o aviso de erro de código usam a ferramenta `jq`; sem
+  ela, ficam desligados e o restante dos pipelines segue funcionando.
+
+### Alterado
+
+- **Leitura sem pedido de permissão** passa a valer também para as definições dos pipelines do plugin.
+
 ## [0.8.0] - 2026-10-18
 
 ### Adicionado

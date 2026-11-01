@@ -23,8 +23,8 @@ listed=$(grep -oE '\| [a-z]+/[a-zA-Z0-9<>/_-]+/SKILL\.md \|?$' "$router" \
       esac
     done | sort -u)
 
-# SKILL.md files on disk, excluding the router itself
-actual=$(cd "$skills_dir" && find . -name SKILL.md -not -path './fullstack-router/*' \
+# SKILL.md files on disk, excluding the routers themselves (knowledge router and pipeline router)
+actual=$(cd "$skills_dir" && find . -name SKILL.md -not -path './fullstack-router/*' -not -path './pipeline-router/*' \
   | sed 's|^\./||' | sort -u)
 
 missing_on_disk=$(comm -23 <(echo "$listed") <(echo "$actual"))
