@@ -1,7 +1,8 @@
 # Python — Padrões e Idiomas
 
-Catálogo de construções idiomáticas no baseline **Python 3.14**. Para os recursos por versão e a
-linha do tempo das mudanças, ver **`python314-features.md`**.
+Catálogo de construções idiomáticas para **Python 3.14–3.15**. Para os recursos por versão e a
+linha do tempo das mudanças, ver **`python314-features.md`** e **`python315-features.md`**. Os
+trechos marcados **(3.15)** exigem versão-alvo 3.15 confirmada.
 
 ---
 
@@ -155,7 +156,8 @@ config = tomllib.loads('[app]\ndebug = false\nmax_connections = 10\n')
 config["app"]["max_connections"]   # 10
 ```
 
-> `tomllib` é somente leitura. Para escrever TOML, usar o pacote externo `tomli-w`.
+> `tomllib` é somente leitura. Para escrever TOML, usar o pacote externo `tomli-w`. No 3.15 ele lê
+> TOML 1.1 (tabelas inline multilinha); arquivo que usar essa sintaxe não abre no 3.14.
 
 ---
 
@@ -227,6 +229,66 @@ sum(len(line) for line in file)                         # generator — não mat
 | Comprehension × `map`/`filter` | Preferir comprehension em transformações simples |
 | Generator × lista | Generator para iteração única / grandes volumes; lista para acesso aleatório e `len()` |
 | `any(...)` / `all(...)` com generator | Curto-circuita — não construir a lista antes |
+
+### Unpacking em comprehensions (3.15, PEP 798)
+
+```python
+flat = [*xs for xs in groups]             # em 3.14: [x for xs in groups for x in xs]
+tags = {*post.tags for post in posts}     # em 3.14: {t for post in posts for t in post.tags}
+merged = {**layer for layer in layers}    # merge de dicts em ordem; o último vence
+```
+
+Para concatenar poucos iteráveis fora de comprehension, continuar com `itertools.chain.from_iterable`
+ou `[*a, *b]`.
+
+---
+
+## Valores Sentinela
+
+Usar sentinela quando `None` é um valor válido e é preciso distinguir "não informado".
+
+```python
+MISSING = sentinel("MISSING")                    # 3.15 — repr legível, tipável, sobrevive a pickle
+
+def update(user: User, *, email: str | None | MISSING = MISSING) -> None:
+    if email is not MISSING:                     # None significa "apagar o e-mail"
+        user.email = email
+```
+
+Em 3.14, a forma tipável equivalente é um `enum` de um membro:
+
+```python
+from enum import Enum
+from typing import Final
+
+class _Missing(Enum):
+    MISSING = "MISSING"
+MISSING: Final = _Missing.MISSING                # anotar como `str | None | _Missing`
+```
+
+---
+
+## Imports Lazy (3.15, PEP 810)
+
+Adiar o carregamento de dependências pesadas sem mover o `import` para dentro da função.
+
+```python
+lazy import pandas as pd                 # só carrega quando `pd` for usado
+lazy from heavy.reports import render
+
+def export(rows: list[Row]) -> bytes:
+    return render(pd.DataFrame(rows))    # carregamento acontece aqui
+```
+
+| Situação | Escolha |
+|---|---|
+| Dependência pesada usada só em alguns caminhos (CLI, comando raro) | `lazy import` |
+| Import usado só em anotações | `lazy import` (3.15) no lugar de `if TYPE_CHECKING:` |
+| Código que também roda em 3.14 | `__lazy_modules__ = ["pandas"]` + `import` normal |
+| Import com efeito colateral (registro, `monkey-patch`, config de logging) | Import eager normal |
+| Falha de import precisa abortar o startup | Import eager normal (lazy só falha no uso) |
+
+`lazy` não é aceito dentro de função, classe ou `try` — é sempre no topo do módulo.
 
 ---
 

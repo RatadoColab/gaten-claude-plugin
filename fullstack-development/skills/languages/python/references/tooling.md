@@ -1,7 +1,8 @@
 # Python — Ferramentas e Ambiente
 
-Toolchain recomendada para projetos Python **3.14** em set/2026. Tudo configurado num único
-`pyproject.toml`.
+Toolchain recomendada para projetos Python **3.14–3.15** em nov/2026. Tudo configurado num único
+`pyproject.toml`. Versões mínimas para o 3.15: **uv 0.13**, **Ruff 0.17**, **mypy 2.4**,
+**Pydantic 2.14**.
 
 ---
 
@@ -11,7 +12,8 @@ Toolchain recomendada para projetos Python **3.14** em set/2026. Tudo configurad
 
 ```bash
 uv init meu-projeto              # scaffold com pyproject.toml + .python-version
-uv python install 3.14          # instala o interpretador (3.14t para o build free-threaded)
+uv python install 3.15          # instala o interpretador (3.15t para o build free-threaded)
+uv python upgrade 3.15           # atualiza para o patch mais recente (ex.: 3.15.0 → 3.15.2)
 uv add "pydantic>=2.12" httpx    # adiciona dep e atualiza uv.lock
 uv add --dev pytest ruff mypy    # dependências de desenvolvimento
 uv sync                          # cria/atualiza o .venv a partir do lock
@@ -38,15 +40,27 @@ uv run ruff check --fix .        # lint com autofix
 uv run ruff format .             # formatação (compatível com o estilo do black)
 ```
 
+`target-version` deve ser o **piso** do projeto (o menor `requires-python`), nunca a versão mais
+nova instalada. Com `py315`, o Ruff passa a sugerir `lazy import`, `frozendict` etc., que quebram no
+3.14. Sem `target-version` nem `requires-python`, o padrão do Ruff 0.17 é `py311`.
+
+Regras de imports lazy (Ruff 0.17, alvo 3.15):
+
+| Regra | Efeito |
+|---|---|
+| `TID254` (`lazy-import-mismatch`) | Impõe as listas `require-lazy` / `ban-lazy` de `[tool.ruff.lint.flake8-tidy-imports]` |
+| `TID255` (`lazy-import-immediately-resolved`) | Acusa `lazy import` usado já no escopo do módulo, sem ganho nenhum |
+| `TC001`–`TC003` | Em 3.15+, recomendam `lazy import` no lugar de blocos `TYPE_CHECKING` |
+
 ---
 
 ## Type checking
 
 | Ferramenta | Nota |
 |---|---|
-| `mypy --strict` | Baseline recomendado para código de produção |
+| `mypy --strict` | Baseline recomendado para código de produção; **≥ 2.4** para checar recursos do 3.15 |
 | `pyright` | Mais rápido, inferência mais agressiva; base do Pylance no VS Code |
-| `ty` (Astral) | Type checker novo, em preview — acompanhar, ainda não adotar como único gate |
+| `ty` (Astral) | Já suporta `TypedDict closed/extra_items` e `TypeForm`, mas segue em 0.0.x — acompanhar, ainda não adotar como único gate |
 
 ```bash
 uv run mypy src
@@ -101,6 +115,10 @@ branch = true
 `target-version = "py314"` faz o `ruff` reescrever para os idiomas mais novos (ex.: `Optional[X]` →
 `X | None`, `TypeVar` legado → sintaxe PEP 695 via regra `UP`).
 
+**Projeto 3.15-only:** trocar `requires-python = ">=3.15.2"`, `target-version = "py315"`,
+`python_version = "3.15"`, `.python-version` para `3.15` e `pydantic>=2.14`. Projeto que suporta as
+duas linhas mantém o piso 3.14 acima e testa a matriz em CI (ver `testing.md`).
+
 ---
 
 ## pre-commit
@@ -135,14 +153,17 @@ uv run pre-commit install
 | `python -m pdb -p PID` | Anexa o debugger a um processo em execução (PEP 768) |
 | `python -X importtime=2 app.py` | Perfil de tempo de import, agora marcando módulos em cache |
 | `python -m json data.json` | Formata/valida JSON (substitui `python -m json.tool`) |
+| `python -m profiling.sampling run --flamegraph app.py` | Profiler por amostragem com flamegraph (3.15, PEP 799) |
+| `python -m profiling.sampling attach --mode cpu PID` | Perfila processo vivo sem reiniciar (3.15); `--live` abre TUI |
+| `python -X lazy_imports=all app.py` | Força todos os imports a lazy, para medir o ganho de startup (3.15) |
 
 ---
 
 ## Docker
 
 ```dockerfile
-FROM python:3.14-slim AS base
-COPY --from=ghcr.io/astral-sh/uv:0.9.2 /uv /usr/local/bin/uv   # fixar a versão, não `latest`
+FROM python:3.14-slim AS base                                   # ou python:3.15-slim com alvo 3.15
+COPY --from=ghcr.io/astral-sh/uv:0.13.0 /uv /usr/local/bin/uv  # fixar a versão, não `latest`
 
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
@@ -153,8 +174,10 @@ RUN uv sync --frozen --no-dev
 CMD ["uv", "run", "python", "-m", "meu_pacote"]
 ```
 
-Para o build free-threaded, trocar a base por `python:3.14t-slim` (ou `python:3.14-slim` + `uv python
-install 3.14t`). Medir a penalidade single-thread antes de adotar.
+Para o build free-threaded, usar `python:3.14-slim`/`python:3.15-slim` + `uv python install 3.15t`
+(ou a tag `t` da imagem, se publicada para a versão). Medir a penalidade single-thread antes de
+adotar. Desde o 3.15, compilar dependências nativas preservando as flags de frame pointer de
+`sysconfig` (PEP 831).
 
 ---
 

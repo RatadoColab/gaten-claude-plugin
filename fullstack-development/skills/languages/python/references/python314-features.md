@@ -1,9 +1,10 @@
 # Python — Novidades 3.11 → 3.14
 
 Recursos introduzidos entre a linha antiga (3.11) e o baseline atual (3.14), com exemplos de uso.
-Organizado pela versão de introdução — todos disponíveis no 3.14.
+Organizado pela versão de introdução — todos disponíveis no 3.14 e no 3.15.
 
-Para o que **quebra** ao subir de 3.11, ver a seção final **"O que muda ao subir de 3.11"**.
+Para o que **quebra** ao subir de 3.11, ver **`migration-311-to-314.md`**. Recursos do 3.15 em
+**`python315-features.md`**.
 
 ---
 
@@ -35,8 +36,8 @@ f-strings passam a aceitar reúso de aspas, aninhamento arbitrário, quebras de 
 names = {"ana": 3, "bob": 5}
 msg = f"total: {sum(names[k] for k in names if k != "bob")}"   # aspas iguais aninhadas — ok
 report = f"{
-    valor:.2f
-} reais"                                                        # multilinha dentro do campo
+    valor:.2f} reais"                                           # multilinha dentro do campo
+                                                                # (a quebra não pode cair no format spec)
 ```
 
 > Continua valendo a regra de sempre usar f-string para interpolação de saída — **exceto** ao montar
@@ -93,7 +94,7 @@ get_annotations(func, format=Format.STRING)      # devolve as anotações como t
 ```
 
 Bibliotecas que introspeccionam anotações precisam de versões recentes: **Pydantic ≥ 2.12**,
-`typing_extensions` atual. Ver a seção "O que muda ao subir de 3.11".
+`typing_extensions` atual. Ver **`migration-311-to-314.md`**.
 
 ---
 
@@ -167,7 +168,9 @@ try:
 except TimeoutError, ConnectionRefusedError:      # antes: except (TimeoutError, ConnectionRefusedError)
     retry()
 
-except* ValueError, KeyError:                     # também vale para except*
+try:
+    run_batch()
+except* ValueError, KeyError:                     # também vale para except* (num try próprio)
     ...
 ```
 
@@ -286,39 +289,7 @@ Nenhuma mudança de código é necessária para colher esses ganhos.
 
 ## O que muda ao subir de 3.11
 
-Checklist agrupado por severidade. Fonte: `whatsnew/3.14`, seções *Porting* e *Removed*.
-
-### Comportamento em runtime
-
-- **Anotações lazy (PEP 649):** qualquer código que leia `__annotations__` cru, ou que dependa da
-  anotação ser avaliada no momento da definição, muda de comportamento. Migrar para
-  `annotationlib.get_annotations()` / `typing.get_type_hints()`. Testar Pydantic, dataclasses e
-  `attrs` — usar **Pydantic ≥ 2.12**.
-- **`multiprocessing` / `ProcessPoolExecutor`:** método de start padrão no Unix passou de `fork` para
-  `forkserver` (exceto macOS, que já era `spawn`). Código que dependia de herança implícita de estado
-  do processo pai via `fork` precisa passar o estado explicitamente ou fixar
-  `multiprocessing.set_start_method("fork")` cientes do risco.
-- **`int()` não delega mais a `__trunc__()`:** classes conversíveis para `int` devem implementar
-  `__int__()` ou `__index__()`.
-- **`NotImplemented` em contexto booleano** agora levanta `TypeError` (era `DeprecationWarning`).
-- `asyncio.get_event_loop()` sem loop em execução emite `DeprecationWarning` ao criar um novo —
-  migrar para `asyncio.run()` / `asyncio.get_running_loop()`.
-
-### Depreciações a resolver
-
-- `collections.abc.ByteString` — **removido**. Usar `collections.abc.Buffer` ou `bytes | bytearray`.
-- `typing.ByteString` — removido.
-- `from __future__ import annotations`: não é erro, mas revisar se ainda é necessário; se o alvo
-  mínimo for 3.14, remover.
-- Vários utilitários já obsoletos saíram de `argparse`, `ast`, `asyncio`, `email`, `importlib.abc`,
-  `itertools`, `pathlib`, `pkgutil`, `pty`, `sqlite3`, `urllib` — rodar a suíte com
-  `-W error::DeprecationWarning` antes de migrar.
-
-### Extensões C
-
-- Build free-threaded (`python3.14t`) exige que extensões C sejam recompiladas e declarem
-  `Py_GIL_DISABLED`. Muitas wheels nativas ainda não publicam variante free-threaded — ver
-  **`concurrency.md`**.
+Checklist de migração por severidade em **`migration-311-to-314.md`**.
 
 ---
 

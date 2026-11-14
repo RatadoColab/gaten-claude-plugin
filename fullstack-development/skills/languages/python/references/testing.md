@@ -1,6 +1,6 @@
 # Python — Testes com pytest
 
-Boas práticas para testes automatizados no baseline Python 3.14 com pytest.
+Boas práticas para testes automatizados em Python 3.14–3.15 com pytest.
 
 ---
 
@@ -311,15 +311,36 @@ filterwarnings = [
 
 ## Execução sob o build free-threaded
 
-Para validar que o código é thread-safe no build sem GIL (`python3.14t`), rodar a suíte com o plugin
-`pytest-run-parallel`, que executa cada teste concorrentemente em várias threads:
+Para validar que o código é thread-safe no build sem GIL (`python3.14t` / `python3.15t`), rodar a
+suíte com o plugin `pytest-run-parallel`, que executa cada teste concorrentemente em várias threads:
 
 ```bash
-uv run --python 3.14t pytest --parallel-threads=4
+uv run --python 3.15t pytest --parallel-threads=4
 ```
 
 Testes que compartilham estado mutável de módulo entre casos tendem a falhar aqui — é o sinal
 esperado. Ver **`concurrency.md`** para o contexto de free-threading.
+
+---
+
+## Matriz 3.14 + 3.15
+
+Projeto ou biblioteca que suporta as duas linhas deve rodar a suíte em ambas:
+
+```bash
+uv run --python 3.14 pytest
+uv run --python 3.15 pytest
+```
+
+Pontos que costumam divergir entre as duas:
+
+- **Encoding:** teste que grava/lê arquivo sem `encoding=` passa no 3.15 (UTF-8 padrão) e falha no
+  3.14 em locale não UTF-8. Rodar o 3.14 com `-X warn_default_encoding` para expor esses pontos.
+- **`unittest.assertWarns()`:** no 3.15 deixou de engolir warnings que não casam. Com
+  `filterwarnings = ["error"]`, isso pode virar falha.
+- **Recursos só do 3.15:** `lazy import` e unpacking em comprehension quebram a coleta no 3.14 com
+  `SyntaxError`; `frozendict`/`sentinel` dão `NameError` na importação se usados no escopo de módulo,
+  ou só quando o trecho executa. Qualquer um deles indica recurso acima do piso declarado.
 
 ---
 

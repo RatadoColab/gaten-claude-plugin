@@ -1,13 +1,34 @@
 ---
 name: python
-description: This skill should be used when writing, reviewing, refactoring, or migrating Python code. Covers Python 3.14 as the baseline (3.12+ features usable), PEP 8 conventions, the modern type system (PEP 695 generics, PEP 649 lazy annotations, Protocol, TypedDict, TypeIs, Pydantic v2), async and parallelism (asyncio, free-threading, subinterpreters), t-strings, project structure with uv, and testing with pytest. Use when the user asks to "write Python code", "review Python", "create a Python class", "implement async", "add type hints", "write pytest tests", "use match/case", "configure pyproject.toml", "upgrade to Python 3.14", "migrate to Python 3.14", "use t-strings", "use free-threaded Python", or "use PEP 695 generics".
+description: This skill should be used when writing, reviewing, refactoring, or migrating Python 3.14/3.15 code. It determines the target version (pyproject `requires-python`, `.python-version`, existing syntax; otherwise ask) before generating code. Covers PEP 8, modern typing (PEP 695/649, Protocol, TypedDict, Pydantic v2), asyncio, free-threading, t-strings, lazy imports, uv/ruff and pytest. Use when the user asks to "write Python code", "review Python", "create a Python class", "implement async", "add type hints", "write pytest tests", "configure pyproject.toml", "migrate to Python 3.15", "upgrade Python 3.14 to 3.15", "what breaks in Python 3.15", "use t-strings", "use lazy imports", "use frozendict", or "use free-threaded Python".
 ---
 
-# Python — Convenções e Boas Práticas (3.14.x)
+# Python — Convenções e Boas Práticas (3.14–3.15)
 
-Diretrizes para código Python moderno, idiomático e de fácil manutenção, com **Python 3.14** como
-baseline. Recursos de 3.12–3.13 podem ser usados livremente; o que é específico de cada versão está
-catalogado em `references/python314-features.md`.
+Diretrizes para código Python moderno, idiomático e de fácil manutenção, nas versões **3.14** e
+**3.15**. O corpo cobre o que é comum às duas (incluindo os recursos de 3.12–3.13); o que é exclusivo
+de cada versão está em `references/`.
+
+---
+
+## Detecção de Versão-Alvo
+
+Antes de gerar ou revisar código, determinar a versão-alvo nesta ordem:
+
+1. **`pyproject.toml`**: `requires-python` (ex.: `">=3.15"`), `[tool.ruff] target-version` e
+   `[tool.mypy] python_version`.
+2. **Ambiente**: `.python-version`, saída de `python -V` / `uv python find`, imagem base no
+   `Dockerfile`/`Containerfile`, matriz de CI.
+3. **Sintaxe já presente no código**: `lazy import` ou `[*x for ...]` ⇒ ≥ 3.15 (também
+   `frozendict(`/`sentinel(` sem import de pacote homônimo do PyPI); `t"..."`, `except A, B:` ou
+   `annotationlib` ⇒ ≥ 3.14.
+4. **Sem indício em nenhuma direção**: perguntar ao usuário ("Python 3.14 ou 3.15?") antes de gerar
+   código.
+
+A versão-alvo é o **piso** declarado (`requires-python = ">=3.14"` com `.python-version` 3.15 ⇒
+alvo 3.14). Com a versão-alvo confirmada, usar livremente os recursos até ela. Sem confirmação, restringir-se ao
+subconjunto comum a 3.14–3.15. Projeto com piso < 3.14 (`requires-python = ">=3.12"`): não usar
+t-strings, `except A, B:` nem depender de anotações lazy.
 
 ---
 
@@ -30,16 +51,20 @@ Limitar linhas a **88 caracteres** (padrão do `ruff format`). Usar 4 espaços �
 
 ## Runtime e Versões
 
-| Linha | Lançada | Status (set/2026) | Notas |
+| Linha | Lançada | Status (nov/2026) | Notas |
 |---|---|---|---|
-| **3.14** | out/2025 | atual — bugfix | free-threading (PEP 779) e subinterpretadores (PEP 734) suportados; t-strings; anotações lazy |
-| 3.13 | out/2024 | bugfix (fim ~out/2026) | `TypeIs`, defaults de TypeVar, `ReadOnly`; JIT experimental |
+| **3.15** | out/2026 | atual — bugfix | lazy imports, `frozendict`, `sentinel`, UTF-8 padrão; usar **≥ 3.15.2** |
+| **3.14** | out/2025 | bugfix | free-threading (PEP 779) e subinterpretadores (PEP 734) suportados; t-strings; anotações lazy |
+| 3.13 | out/2024 | security-only | `TypeIs`, defaults de TypeVar, `ReadOnly` |
 | 3.12 | out/2023 | security-only | piso realista para bibliotecas; PEP 695, `@override`, f-strings sem restrição |
-| 3.11 | out/2022 | security-only (EOL out/2027) | versão-alvo anterior desta skill |
+| 3.11 | out/2022 | security-only (EOL out/2027) | legado — só com indício explícito no projeto |
+
+3.10 chegou ao EOL em out/2026: projeto nele precisa migrar (passando pelos deltas 3.10→3.11 do
+`whatsnew/3.11` e depois por `references/migration-311-to-314.md`).
 
 Fixar a versão em `.python-version` (lido por `uv` e por CI) **e** em `requires-python` no
-`pyproject.toml`. Instalar interpretadores com `uv python install 3.14` (`3.14t` para o build
-free-threaded). Não gerar código preso a 3.11 sem indício explícito no projeto de que esse é o alvo.
+`pyproject.toml`. Instalar interpretadores com `uv python install 3.15` (`3.15t` para o build
+free-threaded). Biblioteca que suporta as duas linhas: testar a matriz 3.14 + 3.15 em CI.
 
 ---
 
@@ -81,7 +106,7 @@ Referência completa — PEP 695, PEP 649, `TypeIs`, Protocol, TypedDict, datacl
 
 ---
 
-## Novidades 3.11 → 3.14
+## Novidades 3.12 → 3.15
 
 | Recurso | Desde | Resumo |
 |---|---|---|
@@ -97,9 +122,17 @@ Referência completa — PEP 695, PEP 649, `TypeIs`, Protocol, TypedDict, datacl
 | Subinterpretadores (PEP 734) | 3.14 | `concurrent.interpreters` — paralelismo de CPU sem IPC |
 | `compression.zstd` (PEP 784) | 3.14 | Zstandard na stdlib; `tarfile`/`zipfile`/`shutil` |
 | Debug e introspecção remotos | 3.14 | `python -m pdb -p PID`, `python -m asyncio ps\|pstree PID` |
+| `lazy import` (PEP 810) | 3.15 | Carrega no primeiro uso |
+| `frozendict` (PEP 814) | 3.15 | Mapeamento imutável e hashable; não é `dict` |
+| `sentinel` (PEP 661) | 3.15 | Valor "ausente" tipável |
+| `[*xs for xs in ...]` (PEP 798) | 3.15 | Unpacking em comprehensions |
+| UTF-8 padrão (PEP 686) | 3.15 | `open()` sem `encoding` usa UTF-8 |
+| `profiling.sampling` (PEP 799) | 3.15 | Profiler por amostragem de processo vivo |
+| `TypedDict(closed=True)`, `TypeForm` | 3.15 | PEP 728 / PEP 747 |
 
-Exemplos de cada recurso e o **checklist de migração a partir do 3.11** em
-**`references/python314-features.md`**.
+Exemplos em **`references/python314-features.md`** (até 3.14) e **`references/python315-features.md`**.
+Checklists de migração: **`references/migration-311-to-314.md`** e
+**`references/migration-314-to-315.md`**.
 
 ---
 
@@ -127,6 +160,7 @@ Setup completo (uv, ruff, pre-commit, Docker) em **`references/tooling.md`**.
 | Padrão | Regra | Exemplo compacto |
 |---|---|---|
 | Context managers | `with` para todo recurso; múltiplos num só `with (...)` | `with open(p, encoding="utf-8") as f:` |
+| Encoding explícito | Sempre `encoding="utf-8"` (ou `"locale"`) — no 3.15 UTF-8 já é o padrão, mas o explícito é portável | `Path(p).read_text(encoding="utf-8")` |
 | Comprehensions | Preferir a `map`/`filter` em transformações simples; vale para dict e set | `{w: len(w) for w in words}` |
 | Generator expressions | Evitam materializar a lista inteira | `sum(len(line) for line in file)` |
 | f-strings | Para interpolação de saída — **exceto** SQL/HTML com dado externo (usar t-string) | `f"Pi ≈ {value:.2f}"` |
@@ -181,6 +215,12 @@ except ValueError as exc:
 | `print()` para logging | `import logging; logger.info(...)` |
 | Variáveis globais mutáveis | Injeção de dependência / encapsulamento |
 | Ignorar type hints em código novo | Anotar parâmetros e retornos de funções públicas |
+| `isinstance(x, dict)` para aceitar qualquer mapeamento | `isinstance(x, Mapping)` — aceita `frozendict` (3.15) |
+| `_MISSING = object()` | `sentinel("MISSING")` (3.15); em 3.14, enum de um membro |
+| `import` dentro de função para adiar startup | `lazy import` (3.15); com alvo 3.14, manter o import local |
+| `if TYPE_CHECKING:` só para evitar import caro | `lazy import` (3.15) |
+| `MappingProxyType` como constante | `frozendict` (3.15) |
+| `asyncio.set_event_loop_policy(...)` | `asyncio.run(main(), loop_factory=...)` — removido no 3.16 |
 
 ---
 
@@ -189,11 +229,12 @@ except ValueError as exc:
 | Ferramenta | Uso |
 |---|---|
 | `uv` | Pacotes, venv e versão do Python — substitui pip/pyenv/pipx; `uv.lock` versionado, `uv sync --frozen` em CI |
-| `ruff` | Lint + formatação num binário — substitui black/isort/flake8/pyupgrade |
-| `mypy --strict` | Type checking em CI (alternativas: `pyright`; `ty` da Astral em preview) |
+| `ruff` | Lint + formatação num binário — substitui black/isort/flake8/pyupgrade; `target-version` igual ao **piso** do projeto |
+| `mypy --strict` | Type checking em CI; ≥ 2.4 para o 3.15 (alternativas: `pyright`; `ty` da Astral ainda 0.0.x) |
 | `pytest` | Testes — ver `references/testing.md` |
 | `python -m asyncio ps\|pstree PID` | Introspecção de tasks de um processo async vivo (3.14) |
 | `python -m pdb -p PID` | Anexar debugger a processo em execução (3.14) |
+| `python -m profiling.sampling attach PID` | Profiling por amostragem de processo vivo, com flamegraph (3.15) |
 
 Configuração de referência (`pyproject.toml`, pre-commit, Docker) em **`references/tooling.md`**.
 
@@ -206,7 +247,10 @@ Consultar conforme necessário — carregados sob demanda:
 | Arquivo | Conteúdo |
 |---|---|
 | **`references/type-hints.md`** | PEP 695, PEP 649, `@override`, `TypeIs`, Protocol, TypedDict, dataclasses, Pydantic v2 |
-| **`references/python314-features.md`** | Novidades 3.11 → 3.14 em detalhe + o que muda ao subir de 3.11 |
+| **`references/python314-features.md`** | Novidades 3.12 → 3.14 em detalhe |
+| **`references/python315-features.md`** | Novidades do 3.15: lazy imports, `frozendict`, `sentinel`, UTF-8, profiling, tipos, `abi3t` |
+| **`references/migration-311-to-314.md`** | Checklist do que quebra ao subir de 3.11 para 3.14 |
+| **`references/migration-314-to-315.md`** | Checklist do que quebra ao subir de 3.14 para 3.15 + calendário de remoções 3.16/3.17 |
 | **`references/patterns.md`** | match/case, ExceptionGroup/except*, tomllib, Self, walrus, comprehensions, context managers |
 | **`references/concurrency.md`** | asyncio (TaskGroup, timeout, Queue), free-threading (PEP 779), subinterpretadores (PEP 734) |
 | **`references/testing.md`** | pytest, fixtures, parametrize, mocking, cobertura, execução free-threaded |

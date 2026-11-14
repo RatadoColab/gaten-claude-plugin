@@ -1,7 +1,7 @@
 # Python — Concorrência e Paralelismo
 
-Guia de concorrência no baseline **Python 3.14**: asyncio para I/O, e as duas novidades de paralelismo
-de CPU — free-threading (PEP 779) e subinterpretadores (PEP 734).
+Guia de concorrência para **Python 3.14–3.15**: asyncio para I/O, e as duas opções de paralelismo
+de CPU introduzidas no 3.14 — free-threading (PEP 779) e subinterpretadores (PEP 734).
 
 ---
 
@@ -166,11 +166,27 @@ async def run() -> None:
 | `Queue.shutdown()` / `QueueShutDown` | 3.13 | Encerramento de fila sem sentinela |
 | `create_task(coro, **kw)` | 3.14 | `name`/`context` deixam de ser especiais; `**kw` é repassado ao task factory |
 | `python -m asyncio ps PID` / `pstree PID` | 3.14 | Inspecionar tasks e a árvore de `await` de um processo vivo, sem instrumentar o código; `pstree` detecta ciclos |
+| `python -m profiling.sampling dump --async-aware PID` | 3.15 | Snapshot das pilhas de tasks asyncio de um processo vivo |
 
 ```python
 loop = asyncio.get_running_loop()
 loop.set_task_factory(asyncio.eager_task_factory)
 ```
+
+### Escolha do event loop (políticas depreciadas desde o 3.14)
+
+O sistema de políticas (`asyncio.set_event_loop_policy()`, `get_event_loop_policy()` e as classes
+`*EventLoopPolicy`) foi depreciado no 3.14 e sai no 3.16. Para usar um loop alternativo (uvloop,
+`SelectorEventLoop` no Windows), passar a fábrica ao `asyncio.run` (3.12+):
+
+```python
+import uvloop
+
+asyncio.run(main(), loop_factory=uvloop.new_event_loop)   # em vez de set_event_loop_policy(...)
+```
+
+`asyncio.iscoroutinefunction()` também está depreciado desde o 3.14 (sai no 3.16): usar
+`inspect.iscoroutinefunction()`.
 
 ---
 
@@ -184,20 +200,20 @@ async def crunch(data: bytes) -> Result:
     return await loop.run_in_executor(process_pool, heavy_parse, data)  # ProcessPoolExecutor
 ```
 
-No Python 3.14, o `ProcessPoolExecutor` usa `forkserver` por padrão no Unix (exceto macOS) — ver
-`python314-features.md`, seção de migração.
+Desde o Python 3.14, o `ProcessPoolExecutor` usa `forkserver` por padrão no Unix (exceto macOS) —
+ver `migration-311-to-314.md`.
 
 ---
 
-## Free-threading (PEP 779, 3.14)
+## Free-threading (PEP 779, 3.14+)
 
-O build sem GIL (`python3.14t`) passou a ser **oficialmente suportado** no 3.14. Nele, threads Python
-executam bytecode em paralelo de verdade — `threading` vira uma opção real para CPU-bound, com memória
-compartilhada e sem custo de serialização.
+O build sem GIL (`python3.14t` / `python3.15t`) é **oficialmente suportado** desde o 3.14. Nele,
+threads Python executam bytecode em paralelo de verdade — `threading` vira uma opção real para
+CPU-bound, com memória compartilhada e sem custo de serialização.
 
 ```bash
-uv python install 3.14t          # instala o build free-threaded
-uv run --python 3.14t app.py
+uv python install 3.15t          # instala o build free-threaded (ou 3.14t)
+uv run --python 3.15t app.py
 ```
 
 ```python
@@ -205,18 +221,23 @@ import sys
 sys._is_gil_enabled()            # False no build free-threaded
 ```
 
-**Ainda é adoção antecipada — em set/2026:**
+**Ainda é adoção antecipada — em nov/2026:**
 
-- Build **separado**; o `python3.14` padrão continua com GIL.
+- Build **separado e opt-in**; o `python3.14`/`python3.15` padrão continua com GIL. Os instaladores
+  oficiais do macOS do 3.15 já trazem o build `t` junto.
 - Penalidade em código single-thread: ~5–10%.
-- Cobertura de wheels nativas parcial (~metade dos pacotes mais baixados que publicam wheel binária
-  já publicam a variante free-threaded; o resto compila do source ou não suporta).
-- Extensões C precisam ser recompiladas com `Py_GIL_DISABLED` e auditadas para thread-safety.
+- Cobertura de wheels nativas ainda parcial — conferir cada dependência nativa no build `t`, não só
+  no padrão.
+- Extensões C precisam ser recompiladas com `Py_GIL_DISABLED` e auditadas para thread-safety. No 3.15
+  o stable ABI free-threaded **`abi3t`** (PEP 803) permite uma única wheel para várias versões do
+  build `t` (meson-python, scikit-build-core, Maturin).
+- No 3.15 o build `t` usa `mimalloc` como alocador padrão.
 - Código Python puro que antes contava com a atomicidade implícita do GIL (ex.: `dict`/`list`
-  compartilhados sem lock) passa a precisar de `threading.Lock` explícito.
+  compartilhados sem lock) passa a precisar de `threading.Lock` explícito. Estado de configuração
+  compartilhado e somente leitura pode usar `frozendict` (3.15), imutável por construção.
 
-Recomendação: **testar a suíte contra `3.14t` já**; **não** torná-lo o runtime de produção padrão
-antes de o ecossistema do projeto estar coberto.
+Recomendação: **testar a suíte contra o build `t` já**; **não** torná-lo o runtime de produção
+padrão antes de o ecossistema do projeto estar coberto.
 
 ---
 

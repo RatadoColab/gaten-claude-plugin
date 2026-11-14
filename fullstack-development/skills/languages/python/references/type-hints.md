@@ -1,7 +1,8 @@
 # Python — Sistema de Tipos e Type Hints
 
-Guia de anotações de tipo no baseline **Python 3.14**, com exemplos práticos. Para a linha do tempo
-das mudanças (PEP 695, PEP 649, `TypeIs`), ver **`python314-features.md`**.
+Guia de anotações de tipo para **Python 3.14–3.15**, com exemplos práticos. Para a linha do tempo
+das mudanças (PEP 695, PEP 649, `TypeIs`), ver **`python314-features.md`**. Recursos exclusivos do
+3.15 estão na seção **"Tipos no 3.15"**; usar só com alvo 3.15 confirmado.
 
 ---
 
@@ -285,7 +286,8 @@ class Point:
 
 ## Pydantic v2
 
-Usar **Pydantic ≥ 2.12** no Python 3.14 (versões anteriores não lidam com anotações lazy da PEP 649).
+Usar **Pydantic ≥ 2.12** no Python 3.14 (versões anteriores não lidam com anotações lazy da PEP 649)
+e **≥ 2.14** no 3.15 (primeira linha com wheels cp315 do `pydantic-core`).
 
 ```python
 from pydantic import BaseModel, field_validator, model_validator, Field
@@ -344,6 +346,75 @@ class Config:
 PositiveInt = Annotated[int, Field(gt=0)]
 NonEmptyStr = Annotated[str, Field(min_length=1)]
 ```
+
+---
+
+## Tipos no 3.15
+
+Só com versão-alvo 3.15 confirmada. Requer mypy ≥ 2.4 (ou Pyright/ty atuais).
+
+### `TypedDict` fechado e com itens extras (PEP 728)
+
+```python
+from collections.abc import Mapping
+from typing import TypedDict
+
+class Point(TypedDict, closed=True):        # chave não declarada é erro
+    x: int
+    y: int
+
+class Headers(TypedDict, extra_items=str):  # chaves extras permitidas, valor sempre str
+    content_type: str
+
+def total(values: Mapping[str, int]) -> int: ...
+total(Point(x=1, y=2))                       # ok só porque Point é closed (sem chaves ocultas)
+```
+
+Sem `closed=True`, um `TypedDict` pode carregar chaves extras não declaradas (via subtipo
+estrutural), então o type checker não o aceita como `Mapping[str, int]`. `closed` fecha essa porta;
+`extra_items` declara o tipo das chaves a mais. É a forma tipada de "payload estrito" sem recorrer a
+Pydantic.
+
+### `TypeForm` (PEP 747)
+
+Anota parâmetro que recebe uma **expressão de tipo**, não uma instância: fábricas, validadores
+genéricos, `cast` próprio.
+
+```python
+from typing import Any, TypeForm
+
+def parse_as[T](tp: TypeForm[T], raw: Any) -> T: ...
+
+parse_as(int | None, data)       # T inferido como int | None
+parse_as(list[str], data)        # T inferido como list[str]
+```
+
+`type[T]` só aceita classes; `TypeForm[T]` aceita uniões, `Literal`, genéricos parametrizados etc.
+
+### `sentinel` e `frozendict` como tipos
+
+```python
+MISSING = sentinel("MISSING")
+
+def lookup(key: str, default: str | MISSING = MISSING) -> str:
+    if default is MISSING:
+        raise KeyError(key)
+    return default
+
+FROZEN_DEFAULTS: frozendict[str, int] = frozendict(retries=3, timeout=30)
+```
+
+O type checker estreita `default` para `str` depois do `is MISSING`. Em 3.14, a alternativa tipável
+é um `enum` de um único membro.
+
+### Outros
+
+- `@typing.disjoint_base` (PEP 800): marca classes cujo layout impede herança múltipla com outra
+  base disjunta. Uso principal é em stubs de extensões C, raramente em código de aplicação.
+- `TypeVarTuple` aceita `bound=`, `covariant=`, `contravariant=` e `infer_variance=`.
+- `slice[int, int, int]`: `slice` passa a ser genérico.
+- Removidos: `NamedTuple("P", x=int)` (forma com kwargs), `TypedDict("TD")` sem campos,
+  `typing.no_type_check_decorator`. Ver **`migration-314-to-315.md`**.
 
 ---
 

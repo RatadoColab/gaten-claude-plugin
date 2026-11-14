@@ -31,6 +31,23 @@ para retomada sem reinvestigação, dono e critério de "pronto".
 
 ---
 
+## Checagem rápida de `.py` acusa falso erro em projeto 3.15 quando o host roda 3.14
+
+- **Registrado em:** 2026-11-14
+- **Dono:** sem dono
+- **Contexto:** `fullstack-development/hooks/pipeline-fast-check.sh` (função `run_check`, caso
+  `*.py`) valida o arquivo com `ast.parse` do `python3` do host. A skill `languages/python` passou a
+  cobrir o 3.15 (`lazy import`, unpacking em comprehension, PEP 810/798). Num host com 3.14 (ex.:
+  3.14.4 desta máquina), arquivos 3.15 válidos dão `SyntaxError` e o hook avisa erro inexistente
+  durante pipelines ativos. Só ocorre com pipeline ativo e é aviso, não bloqueio.
+- **Ação sugerida:** preferir o interpretador do projeto: `.venv/bin/python` ou `uv run python`
+  quando houver `pyproject.toml`/`.python-version`, e cair para `python3` só na ausência deles. Outra
+  opção é silenciar quando a versão do host for menor que o piso de `requires-python`.
+- **Critério de pronto:** em projeto com `requires-python = ">=3.15"` e host 3.14, editar um `.py`
+  com `lazy import` não gera aviso; um erro de sintaxe real continua sendo acusado.
+
+---
+
 ## Aumentar o disparo do `fullstack-router` na conversa principal
 
 - **Registrado em:** 2026-10-17

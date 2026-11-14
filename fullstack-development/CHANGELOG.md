@@ -44,9 +44,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Dependência opcional:** a proteção dos testes e o aviso de erro de código usam a ferramenta `jq`; sem
   ela, ficam desligados e o restante dos pipelines segue funcionando.
 
+- **Suporte ao Python 3.15:** a orientação de Python passa a cobrir as versões 3.14 e 3.15. Antes de
+  escrever código, identifica qual das duas o projeto usa e, na dúvida, pergunta. Inclui as novidades
+  do 3.15 (imports adiados, dicionário imutável, valor sentinela, UTF-8 como padrão, novo profiler) e
+  um guia do que muda ao atualizar de 3.14 para 3.15.
+
 ### Alterado
 
 - **Leitura sem pedido de permissão** passa a valer também para as definições dos pipelines do plugin.
+- **Ferramentas Python atualizadas:** versões mínimas de uv, Ruff, mypy e Pydantic para o 3.15,
+  situação atual de cada versão do Python e cuidados com o build sem GIL.
 
 ## [0.8.0] - 2026-10-18
 
