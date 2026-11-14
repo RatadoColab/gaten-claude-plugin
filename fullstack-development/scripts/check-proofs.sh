@@ -8,10 +8,14 @@
 #   under (after) the first "Não exercitado" mention in the same file, on a line other than the criterion.
 #   --run  executes each proof command (bash -c, current directory, stdin closed, 120 s limit when timeout
 #          exists) and fails on an unexpected exit status: 0 by default, or the number when the text after
-#          the command says "exit N". Only run specs the user approved.
+#          the command says "exit N". A slow proof declares its own limit after the command with
+#          "limite: N s" (capped at 1800 s). Only run specs the user approved.
 # Exit: 0 all criteria proven, 1 a criterion lacks proof or a proof failed, 2 usage error.
 
 set -u
+
+# Upper bound for a per-proof "limite: N s" declaration (seconds)
+max_limit=1800
 
 run=0; allow_manual=0
 while [ $# -gt 0 ]; do
@@ -67,8 +71,13 @@ finish() {
       tail_text=$(printf '%s' "$proof" | sed -n 's/^Prova:[[:space:]]*`[^`]*`\(.*\)$/\1/p')
       exp=$(printf '%s' "$tail_text" | grep -oiE 'exit [1-9][0-9]*' | head -n 1 | awk '{print $2}')
       [ -n "$exp" ] && want="$exp"
+      # Optional per-proof time limit ("limite: N s"), capped at max_limit; default stays 120 s
+      limit=120
+      lim=$(printf '%s' "$tail_text" | grep -oiE 'limite:[[:space:]]*[0-9]+[[:space:]]*s' | head -n 1 | grep -oE '[0-9]+')
+      [ -n "$lim" ] && limit="$lim"
+      [ "$limit" -gt "$max_limit" ] && limit="$max_limit"
       if command -v timeout >/dev/null 2>&1; then
-        timeout 120 bash -c "$cmd" >/dev/null 2>&1 </dev/null; got=$?
+        timeout "$limit" bash -c "$cmd" >/dev/null 2>&1 </dev/null; got=$?
       else
         bash -c "$cmd" >/dev/null 2>&1 </dev/null; got=$?
       fi
