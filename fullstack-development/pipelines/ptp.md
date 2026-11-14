@@ -69,7 +69,7 @@ Nomes de arquivos em inglês e sem acento.
 - **Checklist por fase**, copiado das tarefas da fase ao iniciá-la.
 - Resultado da checagem de impacto de cada fase (seção 6.4).
 
-**`PENDING.md` do pipeline** — entradas `P-NNN — título (RESOLVIDA em AAAA-MM-DD: como)` com *Registrada em, Contexto, Dono (ou "sem dono"), Pronto quando*. No fechamento, as abertas migram para o destino de pendências do projeto (issue tracker, `PENDING.md` ou `PENDING.local.md`, conforme o `CLAUDE.md` global). Nas demais seções, "`PENDING.md` do pipeline" é este arquivo e "destino de pendências do projeto" é o do projeto.
+**`PENDING.md` do pipeline** — entradas `P-NNN — título (RESOLVIDA em AAAA-MM-DD: como)` com *Registrada em, Contexto, Dono (ou "sem dono"), Pronto quando*. No fechamento, as abertas migram para o destino de pendências do projeto (issue tracker ou `docs/pending/`, conforme o `CLAUDE.md` global). Nas demais seções, "`PENDING.md` do pipeline" é este arquivo e "destino de pendências do projeto" é o do projeto.
 
 **`phases/NN-<nome>.md`** — *Objetivo; Por que agora; Pré-requisito; Escopo; Fora de escopo; Premissas verificadas; Requisitos não funcionais; Método (como provar que funcionou); Entregáveis (cada um com seus casos de falha); Critério de pronto; Revisão; Modo (só se exceção); Decisões; Emendas*. O *Critério de pronto* é uma lista de caixas de seleção, cada uma com linha `Prova:` executável (seção 6.7). Deve ser executável em sessão nova sem contexto da conversa.
 - **`Premissas verificadas`:** tabela `Fato | Fonte | Data`. A fonte é `arquivo:linha` ou o comando rodado no ambiente real. Fato sobre sistema externo sem fonte não entra como premissa: vira risco registrado no `PLAN.md`. Fase sem premissa externa declara a linha `Nenhuma premissa externa — motivo: <texto>`. O `check-premises.sh` confere a presença e o preenchimento (seção 4.5); a qualidade da fonte é conferida no `review-spec`.
@@ -168,7 +168,7 @@ A pergunta da abertura decide, uma única vez, e a resposta é gravada no cabeç
   - O ponteiro para `.pipelines/` vai no **`CLAUDE.local.md`**, não no `CLAUDE.md`.
   - Commits só do código do módulo, `CHANGELOG.md` e `README.md`; fases sem alteração de código não geram commit (registrar `sem commit (motivo)`, seção 3).
   - Em revisões (`/code-review`, `/release-review`), informar que `.pipelines/` é local por decisão do usuário; não propor commitá-la nem "corrigir o ignore".
-  - O sufixo `.local.md` fica restrito a `CLAUDE.local.md` e `PENDING.local.md`.
+  - O sufixo `.local.md` fica restrito a `CLAUDE.local.md`.
 
 ## 6. Etapa 2 — Execução
 
@@ -338,7 +338,7 @@ opção mais recomendada e registre como D<n>. Siga o ciclo e o protocolo de blo
 
 1. Todas as fases com *Pronto quando* cumprido e revisão final feita.
 2. `CHANGELOG.md`/`README.md` atualizados conforme o `CLAUDE.md` global (README só com bump, ou criado se não existir, seção 6.6).
-3. Pendências abertas migradas para o destino de pendências do projeto (issue tracker, `PENDING.md` ou `PENDING.local.md`, conforme o `CLAUDE.md` global; `PENDING.local.md` quando o usuário indicar, o que convém sugerir se `Versionamento: local`). O `PENDING.md` do pipeline não pode ficar com itens em aberto ao ser arquivado. Havendo pendência já na revisão final, o destino de pendências do projeto pode ser criado ali, para o registro não se perder se o pipeline for interrompido.
+3. Pendências abertas migradas para o destino de pendências do projeto (issue tracker ou `docs/pending/`, conforme o `CLAUDE.md` global: um arquivo por pendência em `open/` e linha no índice `docs/pending/PENDING.md`). O `PENDING.md` do pipeline não pode ficar com itens em aberto ao ser arquivado. Havendo pendência já na revisão final, o destino de pendências do projeto pode ser criado ali, para o registro não se perder se o pipeline for interrompido.
 4. **`REPORT.md` escrito** (seção 3) e conferido: sem status duplicado entre arquivos, hashes presentes na tabela do `PLAN.md`.
 5. `PLAN.md` com estado final (trocar a linha do cabeçalho para `Portão: concluído em AAAA-MM-DD`, o que desliga a guarda e a verificação rápida do pipeline) e `PROGRESS.md` com "concluído" e a data.
 6. **Arquivar** (somente após o usuário confirmar a conclusão):

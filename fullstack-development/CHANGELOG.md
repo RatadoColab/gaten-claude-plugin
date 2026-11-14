@@ -9,6 +9,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Pendências em um arquivo por item:** o registro de pendências deixa de ser um arquivo único e passa a ter
+  uma pasta própria, com um índice curto das abertas e as resolvidas arquivadas por ano. Isso mantém a
+  leitura rápida para pessoas e para o assistente. Os fluxos de correção de bugs e de fechamento dos
+  pipelines passam a registrar as pendências nesse formato.
 - **Pipelines de desenvolvimento em fases:** o plugin passa a trazer dois processos de trabalho, com
   aprovação do usuário antes da execução. Um é completo, para migrações, refatorações amplas e
   funcionalidades de várias sessões. O outro é compacto, para demandas de uma ou duas sessões. O

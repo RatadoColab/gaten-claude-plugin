@@ -14,7 +14,7 @@ O `.gitignore` é versionado: expõe nomes internos e foi o que levou revisões 
 
 ## Por que não usar sufixo `.local.md` em cada arquivo
 
-Alternativa descartada: exige padrão global de exclusão e não cobre `tools/`, `baseline/` e `notes/`. O sufixo `.local.md` fica restrito a `CLAUDE.local.md` e `PENDING.local.md`.
+Alternativa descartada: exige padrão global de exclusão e não cobre `tools/`, `baseline/` e `notes/`. O sufixo `.local.md` fica restrito a `CLAUDE.local.md`.
 
 ## Lições incorporadas
 

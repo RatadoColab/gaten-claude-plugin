@@ -161,7 +161,7 @@ Versão-alvo de cada skill que acompanha um ecossistema externo. Atualizadas na 
 |---|---|---|
 | `languages/python` | **3.14–3.15** (era 3.14 fixo; atualizada em nov/2026) | §"Detecção de Versão-Alvo" (`requires-python` → `.python-version`/ambiente → sintaxe → pergunta; sem confirmação, só o subconjunto comum); recursos por versão em `references/python31{4,5}-features.md` + guias `migration-311-to-314.md` e `migration-314-to-315.md`; `from __future__ import annotations` é anti-pattern (PEP 649) |
 | `languages/php` | **8.3–8.5** (era 8.3 fixo) | §"Detecção de Versão-Alvo" (`composer.json` → ambiente → sintaxe → pergunta, sem default); recursos por versão em `references/php8{4,5}-features.md` + guias de migração |
-| `languages/vue` | **3.5.x** (era ~3.3) | linha "Versões de referência" no `SKILL.md`; Vue 3.6 / Vapor Mode só como nota de horizonte (RC, não usar em produção) — ver `PENDING.md` |
+| `languages/vue` | **3.5.x** (era ~3.3) | linha "Versões de referência" no `SKILL.md`; Vue 3.6 / Vapor Mode só como nota de horizonte (RC, não usar em produção) — ver `docs/pending/PENDING.md` |
 | `domains/security` (+ `devsecops`, `api-rest`) | **OWASP Top 10:2025** | SSRF absorvido em A01, supply chain promovida a A03, A10 nova; senhas no NIST SP 800-63B-4; rate limit em `RateLimit`/`RateLimit-Policy` |
 | `languages/nodejs` / `languages/golang` | Node **26.x** / Go **1.27.x** | inalteradas desde a 0.6.0 |
 
@@ -191,7 +191,7 @@ Processos de desenvolvimento em fases, com estado em disco (`.pipelines/<slug>/`
 - Commands em `commands/` (formato legado, mas intencional para slash commands diretos)
 - **A estrutura aninhada (`base/`, `domains/`, `languages/`) não é registrada como skills — de propósito.** O Claude Code varre `skills/<nome>/SKILL.md` num único nível; registrar as 51 custaria ~8 mil tokens de descrições em todo turno. Por isso só o router fica no nível único e as demais são carregadas por caminho. Não achatar a estrutura nem preencher `skills` no `plugin.json`.
 - **Hooks em bash puro, sem `jq`:** os hooks usam bash/grep/sed/find e só aproveitam `jq` quando existe (opcional), para funcionar em Linux, macOS e Git Bash (Windows) sem dependências. *Exceção: os hooks de pipeline exigem `jq` e degradam para silêncio (ver seção Pipelines).* O texto injetado é factual (não imperativo) — a documentação alerta que imperativo pode ser tratado como prompt injection.
-- **`UserPromptSubmit` (`hooks/prompt-skills.sh`) não está registrado:** em 2026-10-17, com o hook ativo, o modelo não passou a ler mais skills nos prompts de teste (ver `PENDING.md`). O script fica como opção; para ativar, acrescentar o evento em `hooks/hooks.json`.
+- **`UserPromptSubmit` (`hooks/prompt-skills.sh`) não está registrado:** em 2026-10-17, com o hook ativo, o modelo não passou a ler mais skills nos prompts de teste (ver `docs/pending/PENDING.md`). O script fica como opção; para ativar, acrescentar o evento em `hooks/hooks.json`.
 - **Agentes só por pedido explícito:** especificação, plano e implementação ocorrem na conversa principal, com as skills carregadas uma única vez. A revisão independente é opcional, feita por um único `spec-dev` (somente leitura, `sonnet`) que cobre todas as trilhas ativas com checklist por trilha; compensa em specs grandes, com 3 ou mais trilhas, ou em temas críticos (autenticação, pagamento, dados sensíveis), onde o contexto limpo vale o custo. Não existe opção documentada para desabilitar agentes por completo; a `description` curta reduz o auto-disparo, não o elimina.
 - **Revisão de código × segurança:** `/release-review` é revisão **pré-release** (uma vez por release, sobre o intervalo desde a última tag), complementar ao `/code-review` nativo — foca em conformidade com as skills, coerência entre camadas e prontidão de release, e encerra sugerindo o `security-reviewer`. O revisor independente é **só de segurança**: um revisor de código genérico seria redundante com o nativo (diff, `--fix`, `ultra`).
 - **Descartados:** `skills:` no frontmatter de agentes (injetaria o corpo completo das skills), `maxTurns` em revisores (pode truncar a revisão sem aviso) e limitar a revisão a arquivos citados (cria lacunas em revisões de segurança). O teto de saída dos agentes vale para prosa e duplicação, nunca para o número de achados.
@@ -212,4 +212,4 @@ Para conter o consumo de tokens (o corpo do SKILL.md é sempre carregado quando 
 - André Proto <andre.proto@gmail.com>
 - Aparecido Hermogenes Leite <soulrunna@gmail.com>
 
-Pendências abertas: ver `PENDING.md` na raiz do repositório.
+Pendências abertas: ver `docs/pending/PENDING.md` (diretório fora do git).

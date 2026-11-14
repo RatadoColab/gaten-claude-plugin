@@ -76,5 +76,5 @@ correspondentes (`android-architecture`, `flutter`, `vue`).
 - Colocar o teste de regressão junto à suíte existente do módulo corrigido, não num diretório à
   parte de "bugs"
 - Se o projeto não tem suíte para aquele módulo, criar a estrutura mínima seguindo a convenção do
-  restante do repositório — e registrar em `PENDING.md` a lacuna de cobertura mais ampla, se
+  restante do repositório — e registrar em `docs/pending/` a lacuna de cobertura mais ampla, se
   ela exceder o escopo do bugfix

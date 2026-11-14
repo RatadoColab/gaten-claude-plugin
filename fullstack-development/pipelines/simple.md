@@ -22,7 +22,7 @@ As regras gerais do `~/.claude/CLAUDE.md` continuam valendo. Este arquivo preval
 .pipelines/history/<AAAA-MM-DD>-<slug>/   pipelines concluídos (seção 7)
 ```
 
-`history` é nome reservado. Pendências não têm arquivo próprio: vão direto ao destino definido no `CLAUDE.md` global (issue tracker, se em uso; senão `PENDING.md`, ou `PENDING.local.md` quando o usuário indicar, o que convém sugerir se `Versionamento: local`), chamado aqui de "destino de pendências do projeto". Segredos nunca entram nesses arquivos (ficam no `CLAUDE.local.md`).
+`history` é nome reservado. Pendências não têm arquivo próprio: vão direto ao destino definido no `CLAUDE.md` global (issue tracker, se em uso; senão `docs/pending/`, um arquivo por pendência e índice em `docs/pending/PENDING.md`), chamado aqui de "destino de pendências do projeto". Segredos nunca entram nesses arquivos (ficam no `CLAUDE.local.md`).
 
 **`PLAN.md`**
 - Cabeçalho: `Pipeline: Simple`, data de abertura, `Versionamento: versionado | local`, `Modo: assistido | autônomo`, branch de trabalho, comando de testes, `Teto de delta: <N linhas> | sem teto` (obrigatório, valor decidido no portão), `Git: repositório | degradado`, `Base: <hash>` (commit de partida, gravado no portão), `Portão: pendente | aprovado em AAAA-MM-DD`.
