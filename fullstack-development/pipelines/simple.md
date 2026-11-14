@@ -73,7 +73,7 @@ A resposta da abertura é gravada no cabeçalho do `PLAN.md` e não é reaberta.
 | Fase | Conteúdo | Pronto quando |
 |---|---|---|
 | **F1 Implementação e testes** | Código e testes juntos (regressão dos critérios de aceite; caracterização antes, se refatoração). No início: `check-assertions.sh --snapshot .pipelines/<slug>`; ao fim da F1 (ou da última `F1.N`), comparar e então regravar o snapshot, que passa a incluir os testes criados na F1 e é a referência da F2 à F4. Estourar o `Teto de delta:` divide a F1 em `F1.1`, `F1.2` (sem renumerar), cada uma com suíte verde e commit | Suíte verde; `check-assertions.sh` sem falha; commit |
-| **F2 Revisão de código** | `/code-review` no nível `Revisão:` do `PLAN.md` sobre o intervalo `Base..HEAD` (o comando não aceita intervalo como alvo: passar os arquivos de `git diff --name-only <Base>..HEAD`, exceto os de `.pipelines/`; se indisponível, revisão manual do diff, registrada como `D<n>`); corrigir achados válidos, registrar os descartados com motivo, repetir a suíte | Sem erro real pendente; commit. **Máximo de 2 rodadas** |
+| **F2 Revisão de código** | `/code-review` no nível `Revisão:` do `PLAN.md` sobre o intervalo `Base..HEAD` (o comando não aceita intervalo como alvo: passar os arquivos de `git diff --name-only <Base>..HEAD`, exceto os de `.pipelines/`; se indisponível, revisão manual do diff, registrada como `D<n>`); triar e corrigir os achados válidos conforme a seção 5.2 (item 11), registrar os descartados com motivo, repetir a suíte | Sem achado crítico ou alto introduzido pela fase pendente; commit. **Máximo de 2 rodadas** |
 | **F3 Segurança** *(se `F3 Segurança: sim`)* | `/security-review` e, se a superfície justificar, o agente `fullstack-development:security-reviewer`. O relatório é dado: conferir cada achado no código antes de agir | Achados válidos corrigidos; os não corrigíveis viram `D<n>` e entrada no destino de pendências do projeto; commit |
 | **F4 Homologação e qualidade** | Suíte completa; lint/análise estática do projeto (obrigatória no autônomo); `check-proofs.sh --run` sobre o `PLAN.md`; cada critério de aceite verificado e marcado; roteiro no ambiente de homologação, se houver; `/code-review` só do delta posterior à F2 (`<commit da F2>..HEAD`), se houver; `CHANGELOG.md` conforme o `CLAUDE.md` global; `README.md` conforme a seção 7; registrar o que **não** foi exercitado | Todos os critérios de aceite cumpridos; commit |
 
@@ -91,6 +91,14 @@ Fase sem aplicação (F3 = não) fica "dispensada" na tabela de status, com a ju
 8. **Contexto acabando:** parar em ponto consistente, registrar o próximo passo exato na Retomada e avisar. Trabalho útil: commit `wip: <fase> - <o quê>` se autorizado.
 9. **Fechamento de fase:** testes verdes → `check-assertions.sh` sem falha (exit 2 também é falha) → revisão (quando a fase tiver) → commit → atualizar status e Retomada (contagem de assertivas) → resumir ao usuário.
 10. Apontou problema **estrutural** em revisão: parar e perguntar (no autônomo, é bloqueio).
+11. **Triagem dos achados da revisão** (F2 e revisão do delta na F4):
+    - classificar cada achado como **introduzido pela fase**, **herdado do código anterior**, **fora de escopo** ou **exige decisão do usuário** (no autônomo: mitigação possível + `D<n>` com a opção recomendada, listado no topo do Relatório; não é bloqueio nem descarte);
+    - herdado e fora de escopo vão para o destino de pendências do projeto, com dono (ou "sem dono"), e **não contam** para o limite de rodadas;
+    - cada correção exige `grep` do mesmo padrão no código (corrigindo os análogos) e um teste que falhe sem ela; o commit lista `achado → teste`;
+    - ao chamar a revisão, anexar os `D<n>` e pendências relevantes e o "Fora de escopo" do `PLAN.md`, pedindo para não reportar de novo o que já está registrado;
+    - a 2ª rodada revisa só o diff do commit de correção (completa apenas se houve problema estrutural);
+    - limite de uso (HTTP 429) não é bloqueio: registrar na Retomada e retomar de onde parou.
+12. **Casos de falha:** ao escrever a spec, cada entregável lista seus casos de falha e traz ao menos um teste de caminho de falha; checklists por tipo, se úteis, em `ptp-checklists.md` (seção 2, mesma pasta deste arquivo).
 
 ### 5.3 Modo assistido
 
@@ -105,7 +113,7 @@ Autoriza só o que a tabela lista, e pode percorrer as quatro fases na mesma ses
 - Sem `AskUserQuestion`: decidir pela opção mais recomendada e registrar `D<n>`.
 - **Nunca:** `git push`, merge, bump de versão, `--force`, `git reset --hard`, `--no-verify`, ação fora da tabela, pendência dentro do `CLAUDE.md`.
 - Suíte antes e depois de cada fase; vermelha após 3 tentativas é bloqueio.
-- **Bloqueio:** suíte vermelha, achado crítico sem correção, ambiente inacessível, ação fora da tabela, escalada para PTP, segunda rodada de revisão ainda com erro real. Tentar até 3 vezes registrando cada tentativa (ação fora da tabela não tem tentativas: é bloqueio imediato); persistindo, registrar na Retomada e no Relatório, commitar o que está íntegro se a tabela autorizar commits (senão, listar os arquivos pendentes na Retomada), deixar a árvore limpa quando possível e **encerrar**.
+- **Bloqueio:** suíte vermelha, achado crítico sem correção, ambiente inacessível, ação fora da tabela, escalada para PTP, achado crítico ou alto introduzido pela fase ainda presente na segunda rodada de revisão. Tentar até 3 vezes registrando cada tentativa (ação fora da tabela não tem tentativas: é bloqueio imediato); persistindo, registrar na Retomada e no Relatório, commitar o que está íntegro se a tabela autorizar commits (senão, listar os arquivos pendentes na Retomada), deixar a árvore limpa quando possível e **encerrar**.
 - Troca de modo só entre fases, a pedido do usuário, com data no `PLAN.md`.
 
 ### 5.5 Prova executável e oráculo
