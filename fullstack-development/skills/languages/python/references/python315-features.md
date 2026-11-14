@@ -18,8 +18,10 @@ CLIs e serviços com muitas dependências pesadas.
 lazy import json
 lazy from pathlib import Path
 
+def load(raw: str) -> dict[str, object]:
+    return json.loads(raw)                  # json só é importado na primeira chamada
+
 print("Iniciando...")                       # json e pathlib ainda não foram carregados
-data = json.loads('{"key": "value"}')       # json é importado aqui
 ```
 
 Regras:
@@ -30,7 +32,7 @@ Regras:
   `lazy import`. Não usar `lazy` em import cuja falha precisa abortar o startup.
 - Import com efeito colateral (registro de plugins, monkey-patching, `logging.config`) deve ficar
   **eager**.
-- Controle global: `-X lazy_imports=all|normal` / `PYTHON_LAZY_IMPORTS`; em runtime,
+- Controle global: `-X lazy_imports=all|none|normal` / `PYTHON_LAZY_IMPORTS`; em runtime,
   `sys.set_lazy_imports()` e `sys.set_lazy_imports_filter(fn)` (o filtro recebe módulo importador,
   módulo importado e fromlist, e devolve `True` para lazy).
 
@@ -182,7 +184,6 @@ Exemplos em **`type-hints.md`**. Suporte de ferramentas: mypy ≥ 2.4, ty 0.0.86
 - **Stable ABI free-threaded `abi3t` (PEP 803):** uma única wheel serve a várias versões do build
   `t`. Exige APIs da PEP 697 e o export hook `PyModExport_*` (PEP 793). Suportado por meson-python,
   scikit-build-core e Maturin.
-- `mimalloc` é o alocador padrão do build `t`.
 - C API protegida contra finalização do interpretador (PEP 788); `PyGILState_*` em soft deprecation.
 - Detalhes de adoção e ressalvas em **`concurrency.md`**.
 

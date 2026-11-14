@@ -1,7 +1,7 @@
 # Dark Mode, Motion Design e Acessibilidade
 
 Detalhamento de dark mode, animação e acessibilidade na camada de UX. Resumo no `SKILL.md`.
-Para acessibilidade aprofundada (WCAG, ARIA), `../ui-components/SKILL.md` é a fonte autoritativa.
+Para acessibilidade aprofundada (WCAG, ARIA), `../../ui-components/SKILL.md` é a fonte autoritativa.
 
 ## Dark Mode
 

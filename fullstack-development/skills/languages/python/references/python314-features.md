@@ -1,6 +1,6 @@
 # Python — Novidades 3.11 → 3.14
 
-Recursos introduzidos entre a linha antiga (3.11) e o baseline atual (3.14), com exemplos de uso.
+Recursos introduzidos entre a linha antiga (3.11) e o 3.14, com exemplos de uso.
 Organizado pela versão de introdução — todos disponíveis no 3.14 e no 3.15.
 
 Para o que **quebra** ao subir de 3.11, ver **`migration-311-to-314.md`**. Recursos do 3.15 em
@@ -122,7 +122,8 @@ automaticamente; quem processa o template decide.
 
 ```python
 def as_query(tmpl: Template) -> tuple[str, list[object]]:
-    sql, params = "", []
+    sql = ""
+    params: list[object] = []
     for part in tmpl:
         if isinstance(part, Interpolation):
             sql += "?"                 # cada valor vira placeholder
@@ -184,7 +185,7 @@ Com `as`, os parênteses continuam obrigatórios: `except (A, B) as exc:`.
 engole silenciosamente exceções em andamento.
 
 ```python
-def f():
+def f() -> int:
     try:
         raise ValueError
     finally:
@@ -289,7 +290,7 @@ Nenhuma mudança de código é necessária para colher esses ganhos.
 
 ## O que muda ao subir de 3.11
 
-Checklist de migração por severidade em **`migration-311-to-314.md`**.
+Checklist de migração por categoria em **`migration-311-to-314.md`**.
 
 ---
 

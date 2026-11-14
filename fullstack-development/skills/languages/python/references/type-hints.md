@@ -22,8 +22,9 @@ class Node:
 **`from __future__ import annotations`** (PEP 563) deixou de ser recomendado:
 
 - Só usar se o alvo mínimo do projeto ainda for **< 3.14**.
-- Ele **força** o modo antigo — todas as anotações viram string — o que quebra bibliotecas que
-  introspeccionam tipos em runtime (Pydantic, dataclasses, FastAPI antigos).
+- Ele **força** o modo antigo — todas as anotações viram string. Pydantic e dataclasses resolvem as
+  strings, mas a introspecção falha com tipos definidos em escopo local ou não resolvíveis nos
+  globais do módulo.
 - Em projeto 3.14-only, remover o import.
 
 Para ler anotações em runtime, nunca acessar `__annotations__` cru:
@@ -108,14 +109,19 @@ stack.push(42)
 value: int = stack.pop()
 
 type Pair[T] = tuple[T, T]                          # alias genérico
-type Json = None | bool | int | float | str | list["Json"] | dict[str, "Json"]  # recursivo
+type Json = None | bool | int | float | str | list[Json] | dict[str, Json]  # recursivo; `type` é lazy, sem aspas
 ```
 
 ### Bounds e constraints
 
 ```python
-def clamp[T: Number](value: T, lo: T, hi: T) -> T:      # bound: T é subtipo de Number
+from collections.abc import Sequence
+
+def clamp[T: (int, float)](value: T, lo: T, hi: T) -> T:  # constraints: int ou float
     return max(lo, min(value, hi))
+
+def first[T: Sequence[str]](items: T) -> T:              # bound: T é subtipo de Sequence[str]
+    return items
 
 def coerce[T: (int, float, str)](raw: str, kind: type[T]) -> T:   # constraints: um dos três
     return kind(raw)
@@ -135,7 +141,14 @@ Variância é **inferida** automaticamente na sintaxe PEP 695 — não declarar 
 à mão. Para assinatura de callables preservada, usar `**P`:
 
 ```python
+import functools
+import logging
+from collections.abc import Callable
+
+logger = logging.getLogger(__name__)
+
 def with_logging[**P, R](fn: Callable[P, R]) -> Callable[P, R]:
+    @functools.wraps(fn)                                 # preserva __name__, __doc__, __wrapped__
     def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         logger.info("calling %s", fn.__name__)
         return fn(*args, **kwargs)
@@ -184,13 +197,13 @@ class SqlRepository(Repository):
 ```python
 from typing import TypeIs
 
-def is_str_list(val: list[object]) -> TypeIs[list[str]]:
-    return all(isinstance(x, str) for x in val)
+def is_str(val: int | str) -> TypeIs[str]:      # o tipo estreitado deve ser subtipo do de entrada
+    return isinstance(val, str)
 
-if is_str_list(items):
-    " ".join(items)          # items: list[str]
-else:
-    items.append(42)         # items: list[object]
+def describe(value: int | str) -> str:
+    if is_str(value):
+        return value.upper()     # value: str
+    return str(value + 1)        # value: int
 ```
 
 ---

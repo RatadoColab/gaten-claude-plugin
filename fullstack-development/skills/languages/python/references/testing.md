@@ -47,39 +47,44 @@ Convenções de nomenclatura:
 ## Fixtures
 
 ```python
-import pytest
+from collections.abc import Iterator
+from pathlib import Path
 from unittest.mock import MagicMock
+
+import pytest
+
+from meu_pacote.db import Connection, create_test_db
+from meu_pacote.services import UserService
 
 # Function scope (default): fresh instance for each test
 @pytest.fixture
-def user_service(mock_repository):
-    from meu_pacote.services import UserService
+def user_service(mock_repository: MagicMock) -> UserService:
     return UserService(repository=mock_repository)
 
 # Module scope: created once per test module — use for expensive setup
 @pytest.fixture(scope="module")
-def db_connection():
+def db_connection() -> Iterator[Connection]:
     conn = create_test_db()
     yield conn          # yield: code after runs as teardown
     conn.close()
 
 # Session scope: created once for the entire test run
 @pytest.fixture(scope="session")
-def app_config():
+def app_config() -> dict[str, object]:
     return {"env": "test", "debug": True}
 
 # Fixture with teardown via yield
 @pytest.fixture
-def temp_file(tmp_path):
+def temp_file(tmp_path: Path) -> Iterator[Path]:
     path = tmp_path / "test_data.csv"
-    path.write_text("id,name\n1,Ana\n")
+    path.write_text("id,name\n1,Ana\n", encoding="utf-8")
     yield path
     # cleanup runs after test — even if test fails
     path.unlink(missing_ok=True)
 
 # Composed fixture: depends on another fixture
 @pytest.fixture
-def mock_repository():
+def mock_repository() -> MagicMock:
     repo = MagicMock()
     repo.find_by_id.return_value = None  # sensible default
     return repo
@@ -107,7 +112,7 @@ def sample_users() -> list[User]:
 
 # tests/unit/conftest.py — available only to tests in unit/
 @pytest.fixture
-def unit_config():
+def unit_config() -> dict[str, bool]:
     return {"unit": True}
 ```
 
@@ -147,11 +152,11 @@ def test_response_handling(method: str, status: int) -> None:
 
 # Indirect parametrize: pass parameter to fixture
 @pytest.fixture
-def user_with_role(request):
+def user_with_role(request: pytest.FixtureRequest) -> User:
     return User(id=1, name="Test", email="t@t.com", age=25, role=request.param)
 
 @pytest.mark.parametrize("user_with_role", ["admin", "viewer"], indirect=True)
-def test_permissions(user_with_role):
+def test_permissions(user_with_role: User) -> None:
     ...
 ```
 
@@ -160,27 +165,29 @@ def test_permissions(user_with_role):
 ## Markers — Categorizar Testes
 
 ```python
+import sys
+
 import pytest
 
 # Marking individual tests
 @pytest.mark.slow
-def test_full_pipeline():
+def test_full_pipeline() -> None:
     ...
 
 @pytest.mark.integration
-def test_save_to_database():
+def test_save_to_database() -> None:
     ...
 
 @pytest.mark.skip(reason="feature not implemented yet")
-def test_future_feature():
+def test_future_feature() -> None:
     ...
 
 @pytest.mark.skipif(sys.platform == "win32", reason="unix only")
-def test_unix_paths():
+def test_unix_paths() -> None:
     ...
 
 @pytest.mark.xfail(reason="known bug #123", strict=True)
-def test_known_bug():
+def test_known_bug() -> None:
     ...
 ```
 
@@ -204,9 +211,16 @@ Executar por marker: `pytest -m "not slow"` ou `pytest -m integration`.
 ### unittest.mock
 
 ```python
-from unittest.mock import Mock, MagicMock, patch, call
+from unittest.mock import MagicMock, patch
 
-def test_send_email_called_once(user_service, mock_repository):
+import httpx
+import pytest
+
+from meu_pacote.errors import ServiceUnavailableError
+from meu_pacote.models import User
+from meu_pacote.services import UserService, notify_via_webhook
+
+def test_send_email_called_once(user_service: UserService, mock_repository: MagicMock) -> None:
     # configure mock return value
     mock_repository.find_by_id.return_value = User(
         id=1, name="Ana", email="ana@example.com", age=25
@@ -217,7 +231,7 @@ def test_send_email_called_once(user_service, mock_repository):
     # assert the mock was called correctly
     mock_repository.find_by_id.assert_called_once_with(1)
 
-def test_external_api_failure():
+def test_external_api_failure() -> None:
     # patch replaces the object for the duration of the test
     with patch("meu_pacote.services.httpx.post") as mock_post:
         mock_post.side_effect = httpx.ConnectError("connection refused")
@@ -226,7 +240,7 @@ def test_external_api_failure():
             notify_via_webhook("http://hook.example.com", {})
 
 # MagicMock: supports magic methods (__len__, __iter__, etc.)
-def test_repository_count():
+def test_repository_count() -> None:
     repo = MagicMock()
     repo.__len__.return_value = 5
     assert len(repo) == 5
@@ -235,8 +249,12 @@ def test_repository_count():
 ### pytest-mock
 
 ```python
+from pytest_mock import MockerFixture
+
+from meu_pacote.services import UserService
+
 # mocker fixture: automatically cleans up patches after each test
-def test_cache_used_on_second_call(mocker, user_service):
+def test_cache_used_on_second_call(mocker: MockerFixture, user_service: UserService) -> None:
     mock_fetch = mocker.patch.object(
         user_service,
         "_fetch_from_db",
@@ -249,7 +267,7 @@ def test_cache_used_on_second_call(mocker, user_service):
     mock_fetch.assert_called_once()   # DB accessed only once
 
 # Spy: wraps real method — records calls without replacing behavior
-def test_logging_called(mocker, user_service):
+def test_logging_called(mocker: MockerFixture, user_service: UserService) -> None:
     spy = mocker.spy(user_service, "log_access")
     user_service.get_user(1)
     spy.assert_called_once_with(user_id=1)

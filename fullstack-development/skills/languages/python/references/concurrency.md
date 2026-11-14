@@ -27,10 +27,11 @@ adiante).
 import asyncio
 import httpx
 
-async def fetch_user(client: httpx.AsyncClient, user_id: int) -> dict:
+async def fetch_user(client: httpx.AsyncClient, user_id: int) -> dict[str, object]:
     response = await client.get(f"/users/{user_id}")   # suspende; o loop roda outras tasks
     response.raise_for_status()
-    return response.json()
+    data: dict[str, object] = response.json()          # json() devolve Any; tipar evita warn_return_any
+    return data
 
 async def main() -> None:
     async with httpx.AsyncClient(base_url="https://api.example.com") as client:
@@ -48,16 +49,20 @@ asyncio.run(main())        # sempre asyncio.run() — nunca loop.run_until_compl
 demais se uma falhar, e agrega as falhas num `ExceptionGroup`. Preferir a `gather` em código novo.
 
 ```python
-async def fetch_all(client: httpx.AsyncClient, ids: list[int]) -> list[dict]:
+async def fetch_all(client: httpx.AsyncClient, ids: list[int]) -> list[dict[str, object]]:
     async with asyncio.TaskGroup() as tg:
         tasks = [tg.create_task(fetch_user(client, uid)) for uid in ids]
     return [t.result() for t in tasks]        # só chega aqui se todas tiverem sucesso
 
-try:
-    users = asyncio.run(fetch_all(client, [1, 2, 3]))
-except* httpx.HTTPStatusError as eg:
-    for exc in eg.exceptions:
-        logger.error("falha HTTP: %s", exc)
+async def main() -> None:
+    async with httpx.AsyncClient(base_url="https://api.example.com") as client:
+        try:
+            users = await fetch_all(client, [1, 2, 3])
+        except* httpx.HTTPStatusError as eg:
+            for exc in eg.exceptions:
+                logger.error("falha HTTP: %s", exc)
+
+asyncio.run(main())
 ```
 
 Usar `gather` apenas quando o objetivo for **coletar resultados e erros lado a lado** sem cancelar o
@@ -100,10 +105,13 @@ async def with_deadline(url: str) -> bytes | None:
 ## Async Context Managers e Generators
 
 ```python
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from meu_pacote.db import Connection, Record, create_connection, fetch_batch
+
 @asynccontextmanager
-async def managed_connection(dsn: str):
+async def managed_connection(dsn: str) -> AsyncIterator[Connection]:
     conn = await create_connection(dsn)
     try:
         yield conn
@@ -113,7 +121,7 @@ async def managed_connection(dsn: str):
     finally:
         await conn.close()
 
-async def stream_records(batch_size: int = 100):
+async def stream_records(batch_size: int = 100) -> AsyncIterator[Record]:
     offset = 0
     while batch := await fetch_batch(offset=offset, limit=batch_size):
         for record in batch:
@@ -166,7 +174,7 @@ async def run() -> None:
 | `Queue.shutdown()` / `QueueShutDown` | 3.13 | Encerramento de fila sem sentinela |
 | `create_task(coro, **kw)` | 3.14 | `name`/`context` deixam de ser especiais; `**kw` é repassado ao task factory |
 | `python -m asyncio ps PID` / `pstree PID` | 3.14 | Inspecionar tasks e a árvore de `await` de um processo vivo, sem instrumentar o código; `pstree` detecta ciclos |
-| `python -m profiling.sampling dump --async-aware PID` | 3.15 | Snapshot das pilhas de tasks asyncio de um processo vivo |
+| `python -m profiling.sampling attach --async-aware PID` | 3.15 | Perfila as pilhas de tasks asyncio de um processo vivo |
 
 ```python
 loop = asyncio.get_running_loop()
@@ -228,12 +236,16 @@ sys._is_gil_enabled()            # False no build free-threaded
 - Penalidade em código single-thread: ~5–10%.
 - Cobertura de wheels nativas ainda parcial — conferir cada dependência nativa no build `t`, não só
   no padrão.
-- Extensões C precisam ser recompiladas com `Py_GIL_DISABLED` e auditadas para thread-safety. No 3.15
+- Extensões C precisam ser recompiladas contra o build `t`, declarar o slot
+  `Py_mod_gil = Py_MOD_GIL_NOT_USED` e ser auditadas para thread-safety. **Sem o slot, importar a
+  extensão reativa o GIL no processo inteiro** (com `RuntimeWarning`). No 3.15
   o stable ABI free-threaded **`abi3t`** (PEP 803) permite uma única wheel para várias versões do
   build `t` (meson-python, scikit-build-core, Maturin).
-- No 3.15 o build `t` usa `mimalloc` como alocador padrão.
-- Código Python puro que antes contava com a atomicidade implícita do GIL (ex.: `dict`/`list`
-  compartilhados sem lock) passa a precisar de `threading.Lock` explícito. Estado de configuração
+- O build `t` usa `mimalloc` como alocador (exigido desde o 3.13).
+- Operações isoladas sobre `dict`/`list` compartilhados seguem thread-safe (locks internos por
+  objeto). Operações **compostas** (check-then-set, `d[k] += 1`, iterar enquanto outra thread muta)
+  precisam de `threading.Lock` explícito — o GIL também não as protegia, mas a janela de corrida
+  fica muito maior sem ele. Estado de configuração
   compartilhado e somente leitura pode usar `frozendict` (3.15), imutável por construção.
 
 Recomendação: **testar a suíte contra o build `t` já**; **não** torná-lo o runtime de produção
@@ -264,7 +276,7 @@ with InterpreterPoolExecutor(max_workers=4) as pool:
 ```
 
 **Limitações atuais:** startup não otimizado; troca de objetos entre interpretadores restrita
-(primitivos, `bytes`, memoryview via canais); extensões de terceiros em geral ainda incompatíveis.
+(primitivos, `bytes`, `memoryview` via `interpreters.create_queue()`); extensões de terceiros em geral ainda incompatíveis.
 Também é adoção antecipada — avaliar caso a caso contra `ProcessPoolExecutor`.
 
 ---
@@ -276,8 +288,8 @@ Web scraper com rate limiting, timeout por requisição e agregação de falhas 
 ```python
 import asyncio
 import logging
+import time
 from dataclasses import dataclass, field
-from datetime import datetime
 
 import httpx
 
@@ -300,29 +312,48 @@ class Scraper:
     timeout_per_request: float = 30.0
     rate_limit_rps: float = 5.0
     _semaphore: asyncio.Semaphore = field(init=False)
+    _rate_lock: asyncio.Lock = field(init=False)
     _interval: float = field(init=False)
+    _next_slot: float = field(init=False, default=0.0)
 
     def __post_init__(self) -> None:
+        if self.rate_limit_rps <= 0:
+            raise ValueError("rate_limit_rps must be positive")
         self._semaphore = asyncio.Semaphore(self.max_concurrency)
+        self._rate_lock = asyncio.Lock()
         self._interval = 1.0 / self.rate_limit_rps
+
+    async def _throttle(self) -> None:
+        # Each caller reserves the next start slot; starts are spaced by _interval regardless of
+        # concurrency, so the global rate never exceeds rate_limit_rps
+        async with self._rate_lock:
+            now = asyncio.get_running_loop().time()
+            delay = self._next_slot - now
+            self._next_slot = max(now, self._next_slot) + self._interval
+        if delay > 0:
+            await asyncio.sleep(delay)                  # waits outside the lock
 
     async def _fetch_one(self, client: httpx.AsyncClient, url: str) -> ScrapeResult:
         async with self._semaphore:
-            start = datetime.now()
+            await self._throttle()
+            start = time.perf_counter()
             try:
-                async with asyncio.timeout(self.timeout_per_request):
+                async with asyncio.timeout(self.timeout_per_request):   # total cap per request
                     response = await client.get(url)
-                elapsed = (datetime.now() - start).total_seconds() * 1000
+                elapsed = (time.perf_counter() - start) * 1000
                 return ScrapeResult(url, response.status_code, len(response.content), elapsed)
-            except TimeoutError:
-                return ScrapeResult(url, 0, 0, self.timeout_per_request * 1000, error="timeout")
+            except (TimeoutError, httpx.TimeoutException):
+                elapsed = (time.perf_counter() - start) * 1000
+                return ScrapeResult(url, 0, 0, elapsed, error="timeout")
             except httpx.RequestError as exc:
-                return ScrapeResult(url, 0, 0, 0, error=str(exc))
-            finally:
-                await asyncio.sleep(self._interval)      # throttle
+                elapsed = (time.perf_counter() - start) * 1000
+                return ScrapeResult(url, 0, 0, elapsed, error=str(exc))
 
     async def run(self) -> list[ScrapeResult]:
-        async with httpx.AsyncClient(follow_redirects=True) as client:
+        # httpx defaults to 5 s per phase; aligned with timeout_per_request so asyncio.timeout
+        # remains the effective total cap
+        timeout = httpx.Timeout(self.timeout_per_request)
+        async with httpx.AsyncClient(follow_redirects=True, timeout=timeout) as client:
             async with asyncio.TaskGroup() as tg:
                 tasks = [
                     tg.create_task(self._fetch_one(client, url), name=url)

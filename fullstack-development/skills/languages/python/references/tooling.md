@@ -14,7 +14,7 @@ Toolchain recomendada para projetos Python **3.14–3.15** em nov/2026. Tudo con
 uv init meu-projeto              # scaffold com pyproject.toml + .python-version
 uv python install 3.15          # instala o interpretador (3.15t para o build free-threaded)
 uv python upgrade 3.15           # atualiza para o patch mais recente (ex.: 3.15.0 → 3.15.2)
-uv add "pydantic>=2.12" httpx    # adiciona dep e atualiza uv.lock
+uv add "pydantic>=2.14" httpx    # adiciona dep e atualiza uv.lock
 uv add --dev pytest ruff mypy    # dependências de desenvolvimento
 uv sync                          # cria/atualiza o .venv a partir do lock
 uv run pytest                    # executa no ambiente do projeto, sem activate
@@ -79,7 +79,7 @@ name = "meu-projeto"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
-    "pydantic>=2.12",
+    "pydantic>=2.14",                # 2.14+ tem wheels cp314 e cp315
     "httpx>=0.27",
 ]
 
@@ -116,8 +116,9 @@ branch = true
 `X | None`, `TypeVar` legado → sintaxe PEP 695 via regra `UP`).
 
 **Projeto 3.15-only:** trocar `requires-python = ">=3.15.2"`, `target-version = "py315"`,
-`python_version = "3.15"`, `.python-version` para `3.15` e `pydantic>=2.14`. Projeto que suporta as
-duas linhas mantém o piso 3.14 acima e testa a matriz em CI (ver `testing.md`).
+`python_version = "3.15"` e `.python-version` para `3.15`. Projeto que suporta as duas linhas mantém
+o piso 3.14 acima e testa a matriz em CI (ver `testing.md`); o piso `pydantic>=2.14` vale para os
+dois casos, porque versões anteriores não têm wheel cp315.
 
 ---
 
@@ -145,7 +146,7 @@ uv run pre-commit install
 
 ---
 
-## Ferramentas de diagnóstico da stdlib (3.14)
+## Ferramentas de diagnóstico da stdlib (3.14–3.15)
 
 | Comando | Uso |
 |---|---|
@@ -162,12 +163,15 @@ uv run pre-commit install
 ## Docker
 
 ```dockerfile
-FROM python:3.14-slim AS base                                   # ou python:3.15-slim com alvo 3.15
-COPY --from=ghcr.io/astral-sh/uv:0.13.0 /uv /usr/local/bin/uv  # fixar a versão, não `latest`
+# ou python:3.15-slim com alvo 3.15
+FROM python:3.14-slim AS base
+# fixar a versão, não `latest`
+COPY --from=ghcr.io/astral-sh/uv:0.13.0 /uv /usr/local/bin/uv
 
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project     # camada de deps, cacheável
+# camada de deps, cacheável
+RUN uv sync --frozen --no-dev --no-install-project
 
 COPY . .
 RUN uv sync --frozen --no-dev

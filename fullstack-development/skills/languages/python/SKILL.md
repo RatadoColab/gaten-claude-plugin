@@ -115,7 +115,7 @@ Referência completa — PEP 695, PEP 649, `TypeIs`, Protocol, TypedDict, datacl
 | f-strings sem restrição (PEP 701) | 3.12 | Reúso de aspas, aninhamento, multilinha, barra invertida |
 | `TypeIs` | 3.13 | Estreitamento de tipo nos dois ramos, ao contrário de `TypeGuard` |
 | `warnings.deprecated` | 3.13 | Obsolescência com efeito em runtime + type checker |
-| Anotações lazy (PEP 649/749) | 3.14 | Forward refs sem aspas; `from __future__ import annotations` obsoleto |
+| Anotações lazy (PEP 649/749) | 3.14 | Forward refs sem aspas; `from __future__ import annotations` desnecessário |
 | t-strings (PEP 750) | 3.14 | `Template` separa estático de interpolado — habilita processador que parametriza SQL / escapa HTML |
 | `except A, B:` (PEP 758) | 3.14 | Múltiplos tipos de exceção sem parênteses (quando não há `as`) |
 | Free-threading suportado (PEP 779) | 3.14 | Build `python3.14t` sem GIL deixa de ser experimental |
@@ -148,7 +148,7 @@ Dependências resolvidas em `uv.lock` versionado — dispensa `requirements.txt`
 [project]
 name = "meu-projeto"
 requires-python = ">=3.14"
-dependencies = ["pydantic>=2.12", "httpx>=0.27"]
+dependencies = ["pydantic>=2.14", "httpx>=0.27"]
 ```
 
 Setup completo (uv, ruff, pre-commit, Docker) em **`references/tooling.md`**.
@@ -202,7 +202,7 @@ except ValueError as exc:
 | Anti-Pattern | Padrão Python Correto |
 |---|---|
 | `f"... {user_input} ..."` para montar SQL ou HTML | `t"..."` + binding do driver / `html.escape` — ver `domains/security` |
-| `from __future__ import annotations` em projeto 3.14-only | Desnecessário; força o modo string antigo e quebra introspecção em runtime (Pydantic, dataclasses) |
+| `from __future__ import annotations` em projeto 3.14-only | Desnecessário; força anotações como string, o que quebra a introspecção de tipos definidos em escopo local |
 | `TypeVar("T")` + `Generic[T]` em código novo | Sintaxe PEP 695: `def f[T](...)`, `class C[T]`, `type X = ...` |
 | `Optional[X]` / `Union[A, B]` | `X \| None` / `A \| B` |
 | `except Exception: pass` | Logar e relançar ou tratar explicitamente |

@@ -1,7 +1,7 @@
 # Python — Migração 3.14 → 3.15
 
 Checklist do que **quebra ou muda de comportamento** ao subir um projeto de 3.14 para 3.15, agrupado
-por severidade. Fonte: `whatsnew/3.15`, seções *Porting*, *Removed* e *Deprecated*. Os recursos novos
+por categoria. Fonte: `whatsnew/3.15`, seções *Porting*, *Removed* e *Deprecated*. Os recursos novos
 estão em **`python315-features.md`**.
 
 ---

@@ -125,7 +125,8 @@ def validate_form(data: dict[str, object]) -> None:
         errors.append(ValueError("name is required"))
     if not data.get("email"):
         errors.append(ValueError("email is required"))
-    if data.get("age", 0) < 0:
+    age = data.get("age", 0)
+    if isinstance(age, int) and age < 0:                 # object exige estreitar antes de comparar
         errors.append(ValueError("age must be non-negative"))
     if errors:
         raise ExceptionGroup("validation errors", errors)
@@ -203,7 +204,7 @@ reduzem a leitura.
 ```python
 import re
 
-with open("large_file.txt") as f:
+with open("large_file.txt", encoding="utf-8") as f:
     while chunk := f.read(8192):            # sem walrus, seria preciso ler antes e dentro do loop
         process(chunk)
 
@@ -306,10 +307,15 @@ with (                                                   # múltiplos num só `w
 ```
 
 ```python
+import logging
+from collections.abc import Iterator
 from contextlib import contextmanager
+from time import perf_counter
+
+logger = logging.getLogger(__name__)
 
 @contextmanager
-def timed(label: str):
+def timed(label: str) -> Iterator[None]:
     start = perf_counter()
     try:
         yield
