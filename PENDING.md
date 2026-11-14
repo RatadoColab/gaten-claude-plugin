@@ -129,7 +129,7 @@ para retomada sem reinvestigação, dono e critério de "pronto".
 
 ---
 
-## Pequenas melhorias de coerência dos pipelines PTP e Simple (achados de revisão)
+## Pequenas melhorias de coerência dos pipelines PTP e Simple (achados de revisão) (RESOLVIDA em 2026-11-14: itens 1, 2 e 4 aplicados em `ptp.md` e `simple.md` (push/merge/bump no modelo do PTP); item 3 decidido por não acrescentar ponteiro no `fullstack-router`, pois a skill `pipeline-router` e os comandos já cobrem o acionamento)
 
 - **Registrado em:** 2026-10-31
 - **Dono:** sem dono

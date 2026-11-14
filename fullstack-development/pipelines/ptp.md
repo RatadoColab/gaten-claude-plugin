@@ -338,7 +338,7 @@ opção mais recomendada e registre como D<n>. Siga o ciclo e o protocolo de blo
 
 1. Todas as fases com *Pronto quando* cumprido e revisão final feita.
 2. `CHANGELOG.md`/`README.md` atualizados conforme o `CLAUDE.md` global (README só com bump, ou criado se não existir, seção 6.6).
-3. Pendências abertas migradas para o destino de pendências do projeto (issue tracker, `PENDING.md` ou `PENDING.local.md`, conforme o `CLAUDE.md` global). O `PENDING.md` do pipeline não pode ficar com itens em aberto ao ser arquivado. Havendo pendência já na revisão final, o destino de pendências do projeto pode ser criado ali, para o registro não se perder se o pipeline for interrompido.
+3. Pendências abertas migradas para o destino de pendências do projeto (issue tracker, `PENDING.md` ou `PENDING.local.md`, conforme o `CLAUDE.md` global; `PENDING.local.md` quando o usuário indicar, o que convém sugerir se `Versionamento: local`). O `PENDING.md` do pipeline não pode ficar com itens em aberto ao ser arquivado. Havendo pendência já na revisão final, o destino de pendências do projeto pode ser criado ali, para o registro não se perder se o pipeline for interrompido.
 4. **`REPORT.md` escrito** (seção 3) e conferido: sem status duplicado entre arquivos, hashes presentes na tabela do `PLAN.md`.
 5. `PLAN.md` com estado final (trocar a linha do cabeçalho para `Portão: concluído em AAAA-MM-DD`, o que desliga a guarda e a verificação rápida do pipeline) e `PROGRESS.md` com "concluído" e a data.
 6. **Arquivar** (somente após o usuário confirmar a conclusão):
