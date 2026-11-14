@@ -135,7 +135,7 @@ Usar como referência rápida em code reviews e antes de merges para produção:
 - [`references/web-defenses.md`](references/web-defenses.md) — XSS, CSRF, upload, CORS, cookies, secrets, supply chain
 - [`references/llm-security.md`](references/llm-security.md) — segurança de aplicações que consomem LLM
 - Ver `domains/devsecops/SKILL.md` para segurança no pipeline e na infraestrutura (SAST/SCA/DAST, IaC/image scanning, SBOM assinado, cosign/SLSA, supply chain, secrets) — escopo de DevSecOps complementar a este
-- Ver `domains/api-rest/SKILL.md` para autenticação, autorização e contratos de API
+- Ver `domains/api-rest/SKILL.md` para autenticação, autorização e contratos de API; para código cliente HTTP (redirects com credenciais, permissões de arquivo baixado), `domains/api-rest/references/http-client.md`
 - Ver `domains/database/SKILL.md` para queries parametrizadas e proteção de dados
 - [OWASP Top 10:2025](https://owasp.org/Top10/2025/)
 - [OWASP Application Security Verification Standard (ASVS) 5.0](https://owasp.org/www-project-application-security-verification-standard/)

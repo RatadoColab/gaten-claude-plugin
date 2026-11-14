@@ -93,6 +93,7 @@ Ao trabalhar uma tarefa de DevOps, carregar o domínio pertinente sobre esta bas
 
 ## Referências
 
+- [`references/shell-pitfalls.md`](references/shell-pitfalls.md) — armadilhas de scripts bash de teste e automação (`set -e` com verificação negativa e `pipefail`, `kill 0`, `pkill -f`, `git stash`, sandbox)
 - [DORA — DevOps Research and Assessment](https://dora.dev/)
 - [Google SRE Book](https://sre.google/books/)
 - [OWASP CI/CD Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html)

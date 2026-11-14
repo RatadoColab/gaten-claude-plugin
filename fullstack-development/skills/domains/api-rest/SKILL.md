@@ -264,6 +264,7 @@ Padrões detalhados (com exemplos) em [`references/advanced-endpoints.md`](refer
 ## Referências
 
 - Ver `domains/security/SKILL.md` para autenticação e autorização em APIs
+- [`references/http-client.md`](references/http-client.md) — checklist de robustez de quem **consome** uma API (timeouts, redirects, retry, download atômico, paginação)
 - [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html)
 - [OpenAPI Specification 3.1](https://spec.openapis.org/oas/v3.1.0)
 - [Microsoft Azure REST API Guidelines](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)

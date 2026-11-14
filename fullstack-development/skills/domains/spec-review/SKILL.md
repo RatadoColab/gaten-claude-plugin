@@ -49,6 +49,8 @@ Se não houver `CLAUDE.md` ou ele não descrever o stack:
 - [ ] O que NÃO deve ser alterado está explícito (guardrails)
 - [ ] Pré-condições necessárias listadas
 - [ ] Fases ou iterações delimitadas se for entrega parcial
+- [ ] Invariantes ("requisições idênticas", "sem mudança de comportamento") listadas, cada uma com a via de exceção pré-declarada: uma decisão registrada (`D<n>`) que diz em que condição a invariante cede
+- [ ] Fatos sobre sistema externo (ids, nomes, formatos, comportamentos) com fonte verificável (arquivo:linha ou comando no ambiente real); fato sem fonte é risco registrado
 
 ### E — Examples & Edge Cases
 - [ ] Ao menos 1 exemplo de input/output ou comportamento esperado
@@ -60,6 +62,7 @@ Se não houver `CLAUDE.md` ou ele não descrever o stack:
 - [ ] É possível escrever teste automatizado baseado só na spec (testabilidade)
 - [ ] Não há instruções conflitantes entre si ou com o `CLAUDE.md`
 - [ ] Nenhum termo ambíguo que o agente possa interpretar de formas diferentes
+- [ ] Spec de fase de pipeline PTP: requisitos não funcionais marcados como `aplica` ou `não aplica (motivo)`, conforme a tabela de `pipelines/ptp-checklists.md` (seção 1) do plugin
 
 ---
 
@@ -83,5 +86,5 @@ A revisão não reescreve nem repete a spec, e nenhum gap é omitido por concis�
 3. **Seja específico nos gaps.** "Falta definir o comportamento quando a lista estiver vazia" é melhor que "falta detalhe".
 4. **Nas sugestões, preserve a intenção original.** Melhorar, não redesenhar.
 5. **Use o idioma do autor.** Português quando o usuário escrever em português; inglês quando escrever em inglês.
-6. **Não adicione requisitos não-funcionais** (performance, segurança, escalabilidade) a menos que o usuário os tenha mencionado.
+6. **Não adicione requisitos não-funcionais** (performance, segurança, escalabilidade) a menos que o usuário os tenha mencionado. Exceção: a tabela fixa de requisitos não funcionais de uma spec de fase de pipeline PTP, cobrada no checklist acima.
 7. **Seja direto.** O usuário quer feedback útil: sem elogios genéricos.
