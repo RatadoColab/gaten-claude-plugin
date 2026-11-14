@@ -27,6 +27,20 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   sintaxe e avisa na hora, uma vez por arquivo, até o problema ser corrigido.
 - **Limite de tamanho por fase:** cada pipeline pode declarar um teto de linhas alteradas; ao estourar, a
   fase é dividida em duas.
+- **Premissas com fonte:** cada fase de um pipeline completo passa a listar os fatos que usa sobre
+  sistemas externos, com a origem e a data de cada um, e um verificador aponta fases sem essa lista.
+- **Listas de conferência para as especificações:** requisitos que costumam ficar de fora (segurança,
+  versão da linguagem, validação de entrada, idioma) e casos de falha por tipo de entrega, para que as
+  falhas sejam previstas antes de o código existir.
+- **Triagem dos achados de revisão:** cada achado é classificado como da própria fase, herdado do código
+  antigo, fora de escopo ou dependente de decisão do usuário. Só os da própria fase podem interromper o
+  pipeline; os demais viram pendências com responsável. A segunda rodada revisa apenas as correções.
+- **Dados difíceis na homologação:** o roteiro de testes em ambiente real passa a incluir textos com
+  caracteres especiais, páginas além do total e arquivos de configuração mal formatados.
+- **Revisão no meio do caminho e auditoria do código de partida**, para encontrar defeitos antes da
+  revisão final.
+- **Tempo limite por prova:** provas mais lentas podem declarar quanto tempo precisam.
+- **Guias novos para as skills:** cuidados com cliente de API HTTP e com scripts de shell.
 - **Dependência opcional:** a proteção dos testes e o aviso de erro de código usam a ferramenta `jq`; sem
   ela, ficam desligados e o restante dos pipelines segue funcionando.
 

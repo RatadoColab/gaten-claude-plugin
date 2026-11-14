@@ -40,6 +40,7 @@ hooks/                         ← SessionStart (detecta stack), PreToolUse/Read
 scripts/validate-router.sh     ← confere a tabela do router contra os SKILL.md em disco
 scripts/check-assertions.sh    ← varredura de fechamento de fase: assertivas e skips dos testes contra a linha de base
 scripts/check-proofs.sh        ← confere que todo critério de aceite tem linha `Prova:`
+scripts/check-premises.sh      ← confere que a spec da fase tem a seção `Premissas verificadas` preenchida
 evals/                         ← casos de `claude plugin eval` para medir o disparo do router
 ```
 
@@ -165,12 +166,13 @@ Versão-alvo de cada skill que acompanha um ecossistema externo. Atualizadas na 
 
 ## Pipelines (PTP e Simple)
 
-Processos de desenvolvimento em fases, com estado em disco (`.pipelines/<slug>/` no projeto). Comandos: `/fullstack-development:pipeline-ptp` (trabalho grande, 3+ sessões) e `/fullstack-development:pipeline-simple` (1–2 sessões). Cada comando lê **inteiro** o arquivo correspondente em `pipelines/` (`ptp.md`, `simple.md`; `ptp-rationale.md` é só consulta). Os arquivos de `pipelines/` não são skills: ficam fora da tabela do router e do `validate-router.sh`, e são lidos por caminho (o hook `PreToolUse/Read` aprova `skills/*.md` e `pipelines/*.md`).
+Processos de desenvolvimento em fases, com estado em disco (`.pipelines/<slug>/` no projeto). Comandos: `/fullstack-development:pipeline-ptp` (trabalho grande, 3+ sessões) e `/fullstack-development:pipeline-simple` (1–2 sessões). Cada comando lê **inteiro** o arquivo correspondente em `pipelines/` (`ptp.md`, `simple.md`); `ptp-rationale.md` é só consulta e `ptp-checklists.md` é lido sob demanda (escrita das specs e homologação). Os arquivos de `pipelines/` não são skills: ficam fora da tabela do router e do `validate-router.sh`, e são lidos por caminho (o hook `PreToolUse/Read` aprova `skills/*.md` e `pipelines/*.md`).
 
 **Enforcement (só com pipeline ativo, isto é, `PLAN.md` com `Portão: aprovado em AAAA-MM-DD` fora de `.pipelines/history/`; sem pipeline ativo os hooks saem em silêncio):**
 - `hooks/pipeline-oracle-guard.sh` (`PreToolUse`): nega edição de arquivo de teste **existente** que reduz assertivas ou aumenta marcadores de skip, salvo caminho autorizado na linha `Enfraquecer oráculo` do `PLAN.md`. Cobre só `Write`/`Edit`/`MultiEdit`; `Bash` (`sed -i`, redirecionamento, `git checkout`) é risco residual aceito, compensado pela varredura de `scripts/check-assertions.sh` no fechamento de cada fase.
 - `hooks/pipeline-fast-check.sh` (`PostToolUse`): checagem local rápida (`php -l`, `ast.parse` do Python, `node --check`, `gofmt -l`, `dart format`, `ktlint`, quando existirem) do arquivo editado; avisa uma vez por arquivo, em texto factual.
-- `scripts/check-proofs.sh`: critério de aceite sem `Prova:` é falha; `--run` executa os comandos de prova.
+- `scripts/check-proofs.sh`: critério de aceite sem `Prova:` é falha; `--run` executa os comandos de prova (120 s por padrão; `limite: N s` após o comando, até 1800 s).
+- `scripts/check-premises.sh`: spec de fase sem a seção `Premissas verificadas` preenchida é falha.
 - `hooks/pipeline-common.sh` concentra detecção de pipeline ativo, contadores e padrões de arquivo de teste (PHP, Go, Python, JS/TS, Kotlin, Dart).
 
 **Divergências declaradas das convenções acima:**
