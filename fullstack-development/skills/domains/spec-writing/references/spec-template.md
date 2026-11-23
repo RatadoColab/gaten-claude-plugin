@@ -47,6 +47,7 @@ Cenário CA-1 (RF-1): <nome>
   Dado que <pré-condição>
   Quando <ação>
   Então <resultado verificável>
+  (Em spec usada por pipeline, acrescentar `Prova:` a cada CA, conforme `${CLAUDE_PLUGIN_ROOT}/pipelines/ptp.md`.)
 
 ## Casos de teste
 | ID | RF de origem | Técnica | Pré-condição | Entrada | Resultado esperado | Nível |

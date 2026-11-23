@@ -32,7 +32,7 @@ Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relat
 | frontend-base | UI web: componentes, páginas, templates | base/frontend-base/SKILL.md |
 | mobile-base | app Android ou Flutter | base/mobile-base/SKILL.md |
 | devops-base | pipeline, container, deploy, infraestrutura | base/devops-base/SKILL.md |
-| spec-base | escrever ou revisar especificação | base/spec-base/SKILL.md |
+| spec-base | critérios de qualidade e formato de spec (SCOPE, Gherkin, critérios de aceite) | base/spec-base/SKILL.md |
 | spec-review | revisão estruturada de spec (checklist, status SCOPE) | domains/spec-review/SKILL.md |
 | spec-writing | modo escrita do `spec-dev`; na conversa principal, só se o usuário pedir | domains/spec-writing/SKILL.md |
 | debugging | bug existente: reproduzir, causa raiz, teste de regressão | domains/debugging/SKILL.md |

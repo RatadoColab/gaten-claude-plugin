@@ -1,6 +1,6 @@
 ---
 name: spec-writing
-description: This skill should be used by the spec-dev agent when writing a feature specification from a user's idea or demand. Covers demand analysis, gap discovery, questions and proposals to the user, spec writing and test case design with edge cases. Outside the agent, load only when the user asks for it.
+description: This skill should be used by the spec-dev agent when writing a feature specification from a user's idea or demand. Covers demand analysis, gap discovery, questions and proposals to the user, spec writing and test case design with edge cases. Outside the agent, load only when the user asks for it, for example "write a spec for this idea", "specify this feature" or "turn this demand into a specification".
 ---
 
 # Spec Writing — Escrita de Especificações a partir de uma Demanda
@@ -14,7 +14,7 @@ Objetivo: transformar uma ideia ou demanda em uma spec que minimize correções 
 - **Proibido**: funções, classes, SQL ou migration executável, componentes, testes implementados, patches.
 - Pedido de implementação: recusar essa parte, escrever a spec e devolver.
 
-**Escopo:** spec de feature. Laudo de bug exige reprodução e fica fora da escrita.
+**Escopo:** spec de feature. Laudo de bug exige reprodução e fica fora da escrita (ver `${CLAUDE_PLUGIN_ROOT}/skills/domains/debugging/SKILL.md` e o comando `/new-bugfix`).
 
 ## Fluxo conforme a ferramenta disponível
 

@@ -1,6 +1,6 @@
 # Casos de teste no nível da spec
 
-Aqui só se desenha **o quê** testar, em texto. Sem código de teste. O formato Gherkin dos critérios de aceite está em `${CLAUDE_PLUGIN_ROOT}/skills/base/spec-base/SKILL.md`. Os casos de falha por tipo de entregável e os dados adversariais estão em `${CLAUDE_PLUGIN_ROOT}/pipelines/ptp-checklists.md` (seções 2 e 3). Teste de regressão de bug e sintaxe de cada linguagem ficam em `domains/debugging/references/regression-tests.md` e em `languages/*/references/testing.md`.
+Aqui só se desenha **o quê** testar, em texto. Sem código de teste. O formato Gherkin dos critérios de aceite está em `${CLAUDE_PLUGIN_ROOT}/skills/base/spec-base/SKILL.md`. Os casos de falha por tipo de entregável e os dados adversariais estão em `${CLAUDE_PLUGIN_ROOT}/pipelines/ptp-checklists.md` (seções 2 e 3). Teste de regressão de bug e sintaxe de cada linguagem ficam em `${CLAUDE_PLUGIN_ROOT}/skills/domains/debugging/references/regression-tests.md` e em `${CLAUDE_PLUGIN_ROOT}/skills/languages/*/references/testing.md`.
 
 ## Regra de cobertura
 
