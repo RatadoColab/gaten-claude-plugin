@@ -9,6 +9,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Especificador de funcionalidades:** o agente de especificações agora também escreve a especificação a
+  partir de uma ideia ou pedido do usuário. Ele revisa cada requisito informado, aponta lacunas e
+  contradições, faz perguntas objetivas, sugere requisitos e restrições adicionais e propõe casos de
+  teste, incluindo casos de borda, para reduzir correções na hora de implementar. O agente não escreve
+  código. A revisão de especificações e de laudos de bug continua como antes.
+- **Escrita delegada na nova funcionalidade:** o comando de nova funcionalidade passa a oferecer, de forma
+  opcional, que a especificação seja escrita por esse agente, com as perguntas feitas ao usuário antes
+  da escrita. O agente também pode ser usado diretamente como assistente principal da sessão.
 - **Pendências em um arquivo por item:** o registro de pendências deixa de ser um arquivo único e passa a ter
   uma pasta própria, com um índice curto das abertas e as resolvidas arquivadas por ano. Isso mantém a
   leitura rápida para pessoas e para o assistente. Os fluxos de correção de bugs e de fechamento dos

@@ -1,5 +1,5 @@
 ---
-description: Inicia o desenvolvimento de uma nova feature fullstack com fluxo spec-first, conduzido na conversa principal — identifica a stack, especifica a feature (Backend, Frontend web, Mobile e/ou DevOps/Infraestrutura), oferece uma revisão independente opcional pelo spec-dev, consolida o plano para aprovação e só então implementa.
+description: Inicia o desenvolvimento de uma nova feature fullstack com fluxo spec-first, conduzido na conversa principal — identifica a stack, especifica a feature (Backend, Frontend web, Mobile e/ou DevOps/Infraestrutura), oferece escrever a spec na conversa ou delegá-la ao spec-dev, oferece uma revisão independente opcional pelo spec-dev, consolida o plano para aprovação e só então implementa.
 argument-hint: <nome-da-feature>
 allowed-tools: [Read, Write, Edit, Bash, Grep, Glob]
 ---
@@ -49,7 +49,13 @@ Avaliar a demanda do usuário em busca de **solicitações explícitas** de DevO
 
 ### Fase 2 — Especificação da feature
 
-7. Especificar a feature a partir da demanda:
+7. Oferecer ao usuário **escrever a spec na conversa** (padrão) ou **delegá-la ao agente `spec-dev`** em modo escrita. Delegar custa mais tokens; recomendar para demanda vaga ou com 3 ou mais trilhas. Se delegar:
+   - acionar o `spec-dev` com `Modo: escrita`, a demanda literal do usuário, a stack detectada, os caminhos exatos das skills de cada trilha ativa e o caminho `.claude/specs/<nome-da-feature>.md`;
+   - a primeira rodada devolve gaps, perguntas e propostas sem gravar nada: fazer as perguntas ao usuário com `AskUserQuestion` (até 4 por chamada) e a pergunta única de propostas;
+   - retomar o mesmo agente com `SendMessage` e `Modo: escrita (rodada 2)` + respostas; se `SendMessage` não estiver disponível, abrir nova instância com o relatório da rodada 1 + respostas;
+   - ler a spec gravada; se o agente a devolver no retorno (falha de gravação), gravá-la no caminho indicado;
+   - seguir para a Fase 3 com a spec pronta (os passos abaixo valem para a escrita na conversa).
+   Escrevendo na conversa, especificar a feature a partir da demanda:
    - Se o usuário já tiver uma spec, validá-la e melhorá-la em vez de criar do zero
    - Sempre incluir seção **Backend**
    - **Se trilha Mobile acionada:** incluir seção **Mobile** (em vez de, ou além de, **Frontend** web) cobrindo: arquitetura de telas e navegação, gerenciamento de estado, integração com o backend (endpoints, DTOs, tratamento de erros/timeouts), estados de borda (loading/erro/vazio/sucesso) e arquivos/módulos esperados
@@ -60,8 +66,9 @@ Avaliar a demanda do usuário em busca de **solicitações explícitas** de DevO
 
 ### Fase 3 — Revisão independente (opcional)
 
-8. Sugerir ao usuário uma revisão independente pelo agente `spec-dev` (somente leitura, contexto limpo) quando a spec tiver 3 ou mais trilhas, envolver autenticação/autorização, pagamento, dados sensíveis ou migração de dados, ou quando o usuário pedir. Em specs pequenas, seguir direto para a Fase 4. A revisão nunca é obrigatória
-9. Se o usuário aceitar, acionar **um único** `spec-dev` com um prompt contendo:
+8. Sugerir ao usuário uma revisão independente pelo agente `spec-dev` em modo revisão (não grava arquivos; contexto limpo) quando a spec tiver 3 ou mais trilhas, envolver autenticação/autorização, pagamento, dados sensíveis ou migração de dados, ou quando o usuário pedir. Em specs pequenas, seguir direto para a Fase 4. A revisão nunca é obrigatória
+9. Se o usuário aceitar, acionar **um único** `spec-dev` com `model: sonnet` (o agente usa o modelo da sessão por padrão e custa mais) e um prompt contendo:
+   - **Modo:** `Modo: revisão` — sempre **instância nova**, inclusive quando o `spec-dev` escreveu a spec (quem escreve não revisa de forma independente)
    - **Stack detectada** (linha do contexto da sessão ou resultado da Fase 1)
    - **Caminhos exatos das skills** de cada trilha ativa, para o agente não redetectar a stack
    - **Escopo:** trilhas ativas e caminho da spec em `.claude/specs/<nome>.md`

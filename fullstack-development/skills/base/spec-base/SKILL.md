@@ -58,7 +58,7 @@ Além do SCOPE, avalie atomicidade, testabilidade, ausência de contradições e
 4. **Requisitos não-funcionais** — performance, segurança, acessibilidade
 5. **Critérios de aceite** — condições verificáveis de conclusão
 6. **Restrições e exclusões** — o que está fora do escopo
-7. **Plano de teste** *(opcional)* — cenários de validação da implementação
+7. **Plano de teste** *(opcional; obrigatório em specs escritas pelo `spec-dev`, conforme `${CLAUDE_PLUGIN_ROOT}/skills/domains/spec-writing/SKILL.md`)* — cenários de validação da implementação
 
 ---
 
@@ -84,3 +84,4 @@ Cenário: [nome do cenário]
 ## Referências
 
 - Ver `${CLAUDE_PLUGIN_ROOT}/skills/domains/spec-review/SKILL.md` para protocolo detalhado de revisão e formato de saída
+- Ver `${CLAUDE_PLUGIN_ROOT}/skills/domains/spec-writing/SKILL.md` para escrever uma spec a partir de uma demanda (modo escrita do `spec-dev`)

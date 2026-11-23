@@ -29,10 +29,10 @@ cc --plugin-dir .
 .claude-plugin/plugin.json     ← manifesto (nome: fullstack-development)
 agents/                        ← 6 agentes: spec-dev, security-reviewer, backend-dev, frontend-dev, devops-cicd, mobile-dev
 skills/
-  fullstack-router/            ← skill registrada (nível único); índice das demais 51
+  fullstack-router/            ← skill registrada (nível único); índice das demais 52
   pipeline-router/             ← segunda skill registrada: encaminha "use o pipeline PTP/Simple" para os comandos (ver Pipelines)
   base/                        ← 1 skill base por agente (inclui mobile-base)
-  domains/                     ← 23 skills de domínio (glpi-10, glpi-11 e glpi-12 têm 4 sub-skills cada; mobile tem 3)
+  domains/                     ← 24 skills de domínio (glpi-10, glpi-11 e glpi-12 têm 4 sub-skills cada; mobile tem 3)
   languages/                   ← 11 skills de linguagem
 commands/                      ← 6 slash commands (inclui pipeline-ptp e pipeline-simple)
 pipelines/                     ← definições dos pipelines PTP e Simple, lidas por caminho pelos comandos (ver Pipelines)
@@ -59,7 +59,7 @@ Planejamento e implementação rodam na conversa principal. Os agentes só entra
 
 | Agente | Quando usar | Modelo | Tools | Color |
 |--------|-------------|--------|-------|-------|
-| `spec-dev` | Revisão independente opcional de spec/laudo (sugerida por `/new-feature` e `/new-bugfix`) ou pedido explícito; somente leitura | `sonnet` | Read, Grep, Glob, WebSearch | blue |
+| `spec-dev` | Dois modos: **escrita** de spec a partir de uma demanda (opcional no `/new-feature`, Fase 2, ou pedido explícito; também como agente principal via `claude --agent`) e **revisão** independente de spec/laudo (sugerida por `/new-feature` e `/new-bugfix`). Não implementa código; só grava em `.claude/specs/` no modo escrita (restrição por instrução) | `inherit` | Read, Grep, Glob, Write, WebSearch, AskUserQuestion | blue |
 | `security-reviewer` | Auditoria de segurança independente da release (sugerida ao final de `/release-review`) ou pedido explícito; não deve gravar arquivos (restrição por instrução); `Bash` para git de leitura e scanners já instalados | `inherit` | Read, Grep, Glob, Bash, WebSearch, WebFetch | red |
 | `backend-dev` | Somente se o usuário pedir: "use o agente backend-dev" | `inherit` | Read, Write, Edit, Bash, Grep, Glob | green |
 | `frontend-dev` | Somente se o usuário pedir: "use o agente frontend-dev" | `inherit` | Read, Write, Edit, Bash, Grep, Glob | cyan |
@@ -71,13 +71,13 @@ Todo prompt de delegação traz a stack detectada, os caminhos exatos das skills
 ## Organização das Skills
 
 - **Base** (`skills/base/`): carregadas automaticamente por cada agente ao iniciar (inclui `devops-base` e `mobile-base`)
-- **Domínio** (`skills/domains/`): `spec-review`, `api-rest`, `database`, `security`, `debugging`, `forms`, `glpi-10`, `glpi-11`, `glpi-12`, `ui-components`, `user-experience`, `ci-cd`, `containers`, `podman`, `kubernetes`, `openshift`, `azure-devops`, `iac`, `observability`, `devsecops`, `android-architecture`, `jetpack-compose`, `flutter`
+- **Domínio** (`skills/domains/`): `spec-review`, `spec-writing`, `api-rest`, `database`, `security`, `debugging`, `forms`, `glpi-10`, `glpi-11`, `glpi-12`, `ui-components`, `user-experience`, `ci-cd`, `containers`, `podman`, `kubernetes`, `openshift`, `azure-devops`, `iac`, `observability`, `devsecops`, `android-architecture`, `jetpack-compose`, `flutter`
   - `glpi-10`, `glpi-11` e `glpi-12` têm sub-skills aninhadas em `skills/domains/glpi-10/`, `skills/domains/glpi-11/` e `skills/domains/glpi-12/`, respectivamente: `ajax-handlers`, `form-templates`, `plugin-creation`, `vue` em cada uma — três árvores paralelas completas, carregadas de forma mutuamente exclusiva conforme a versão-alvo detectada
 - **Linguagem** (`skills/languages/`): `python`, `php`, `javascript`, `nodejs`, `golang`, `vue`, `twig`, `html`, `kotlin`, `gradle`, `dart`
 
 ## Padrão de Carregamento de Skills
 
-**Conversa principal e comandos:** apenas `fullstack-router` é registrada (descrição curta, ~130 tokens por turno). Ela traz a detecção de stack/versão, a precedência e a tabela `skill | quando carregar | caminho` das 51 skills; o modelo lê os `SKILL.md` aplicáveis com `Read`, sob demanda. O hook `SessionStart` (`startup|resume|clear|compact`) detecta a stack por arquivos do projeto e injeta uma linha factual com a stack e as skills aplicáveis — reinjetada após compactação, já que arquivos lidos por `Read` não são reanexados pelo auto-compact. O hook `PreToolUse` com matcher `Read` aprova somente leituras de `.md` dentro de `skills/` do próprio plugin, evitando prompt de permissão para um diretório fora do projeto. Os comandos `new-feature` e `new-bugfix` leem o router por caminho (não têm `Skill` em `allowed-tools`).
+**Conversa principal e comandos:** apenas `fullstack-router` é registrada (descrição curta, ~130 tokens por turno). Ela traz a detecção de stack/versão, a precedência e a tabela `skill | quando carregar | caminho` das 52 skills; o modelo lê os `SKILL.md` aplicáveis com `Read`, sob demanda. O hook `SessionStart` (`startup|resume|clear|compact`) detecta a stack por arquivos do projeto e injeta uma linha factual com a stack e as skills aplicáveis — reinjetada após compactação, já que arquivos lidos por `Read` não são reanexados pelo auto-compact. O hook `PreToolUse` com matcher `Read` aprova somente leituras de `.md` dentro de `skills/` do próprio plugin, evitando prompt de permissão para um diretório fora do projeto. Os comandos `new-feature` e `new-bugfix` leem o router por caminho (não têm `Skill` em `allowed-tools`).
 
 **Agentes:** cada agente instrui explicitamente quais skills carregar via `${CLAUDE_PLUGIN_ROOT}`, a menos que o prompt de delegação já traga a stack e os caminhos das skills:
 
@@ -137,6 +137,12 @@ As skills de plataforma do domínio devops (`openshift`, `azure-devops`) **compl
 - **Fronteira com `domains/security`:** vulnerabilidade é uma classe de defeito, mas seu diagnóstico e mitigação seguem `security` (OWASP Top 10:2025); `debugging` só a cita como classe.
 - **Precedência:** entra como domínio genérico — `GLPI > Languages > Domains` aplica-se, `debugging` fica no último nível.
 
+### Assimetrias intencionais de `domains/spec-writing`
+
+- **`spec-writing` cobre a escrita de spec a partir de uma demanda** (descoberta de gaps, perguntas, propostas, template e desenho de casos de teste no nível da spec); só o modo escrita do `spec-dev` a carrega. Na conversa principal, só quando o usuário pedir.
+- **Fronteira com `spec-base` e `spec-review`:** critérios de qualidade e Gherkin ficam em `spec-base`, o checklist de revisão em `spec-review`; `spec-writing` só aponta para eles. Em `spec-writing` o requisito não funcional entra apenas como proposta aceita pelo usuário, e a regra 6 de `spec-review` segue valendo na revisão.
+- **Fronteira de testes:** `spec-writing/references/test-cases.md` cobre *o quê* testar no nível da spec; regressão de bug fica em `debugging`; sintaxe e runner em `languages/*/references/testing.md`. Não há `domains/testing`.
+
 ### Gatilhos de split futuro (evitar fragmentação prematura)
 
 Manter unido até o conteúdo amadurecer; extrair quando:
@@ -151,7 +157,7 @@ Manter unido até o conteúdo amadurecer; extrair quando:
 - **`php-migration`** ← extrair de `languages/php` se `references/migration-83-to-84.md` e `references/migration-84-to-85.md` crescerem a ponto de justificar skill própria (com gatilhos de detecção e checklist executável, à moda de `glpi-11/references/migration-10-to-11.md`). Hoje cabem como dois references sob demanda, apontados pela §Recursos por Versão do `SKILL.md`.
 - **`python-migration`** ← extrair de `languages/python` se `references/migration-311-to-314.md` e `references/migration-314-to-315.md` crescerem a ponto de justificar skill própria (mesmo critério de `php-migration`). Hoje cabem como dois references sob demanda, apontados pela §Novidades do `SKILL.md`.
 - **`python-concurrency`** ← extrair de `languages/python` se as seções de free-threading (PEP 779) e subinterpretadores (PEP 734) de `references/concurrency.md` crescerem além do essencial — thread-safety de estruturas compartilhadas, canais entre interpretadores, benchmarking do build `python3.14t`/`python3.15t`, estado de cobertura de wheels (incluindo `abi3t`). Hoje cabem como duas seções no fim de `concurrency.md`, ao lado do conteúdo de asyncio.
-- **`testing`** ← separar de `domains/debugging` se a estratégia de testes (pirâmide, cobertura, test doubles, dados de teste, testes de contrato) crescer além do recorte "teste de regressão de bug" hoje em `debugging/references/regression-tests.md`. Gatilho natural: a criação de um command `/write-tests` com profundidade própria. Hoje o método transversal de testes vive só como Fase 6 de `debugging` + os `references/testing.md` por linguagem.
+- **`testing`** ← separar de `domains/debugging` se a estratégia de testes (pirâmide, cobertura, test doubles, dados de teste, testes de contrato) crescer além do recorte "teste de regressão de bug" hoje em `debugging/references/regression-tests.md`. Gatilho natural: a criação de um command `/write-tests` com profundidade própria. Hoje o método transversal de testes vive só como Fase 6 de `debugging` + os `references/testing.md` por linguagem, mais o desenho de casos na spec em `spec-writing/references/test-cases.md`.
 
 ## Baselines das skills (situação de set/2026)
 
@@ -189,10 +195,10 @@ Processos de desenvolvimento em fases, com estado em disco (`.pipelines/<slug>/`
 
 - Skills organizadas em subdirs (`base/`, `domains/`, `languages/`) para separação clara por responsabilidade
 - Commands em `commands/` (formato legado, mas intencional para slash commands diretos)
-- **A estrutura aninhada (`base/`, `domains/`, `languages/`) não é registrada como skills — de propósito.** O Claude Code varre `skills/<nome>/SKILL.md` num único nível; registrar as 51 custaria ~8 mil tokens de descrições em todo turno. Por isso só o router fica no nível único e as demais são carregadas por caminho. Não achatar a estrutura nem preencher `skills` no `plugin.json`.
+- **A estrutura aninhada (`base/`, `domains/`, `languages/`) não é registrada como skills — de propósito.** O Claude Code varre `skills/<nome>/SKILL.md` num único nível; registrar as 52 custaria ~8 mil tokens de descrições em todo turno. Por isso só o router fica no nível único e as demais são carregadas por caminho. Não achatar a estrutura nem preencher `skills` no `plugin.json`.
 - **Hooks em bash puro, sem `jq`:** os hooks usam bash/grep/sed/find e só aproveitam `jq` quando existe (opcional), para funcionar em Linux, macOS e Git Bash (Windows) sem dependências. *Exceção: os hooks de pipeline exigem `jq` e degradam para silêncio (ver seção Pipelines).* O texto injetado é factual (não imperativo) — a documentação alerta que imperativo pode ser tratado como prompt injection.
 - **`UserPromptSubmit` (`hooks/prompt-skills.sh`) não está registrado:** em 2026-10-17, com o hook ativo, o modelo não passou a ler mais skills nos prompts de teste (ver `docs/pending/PENDING.md`). O script fica como opção; para ativar, acrescentar o evento em `hooks/hooks.json`.
-- **Agentes só por pedido explícito:** especificação, plano e implementação ocorrem na conversa principal, com as skills carregadas uma única vez. A revisão independente é opcional, feita por um único `spec-dev` (somente leitura, `sonnet`) que cobre todas as trilhas ativas com checklist por trilha; compensa em specs grandes, com 3 ou mais trilhas, ou em temas críticos (autenticação, pagamento, dados sensíveis), onde o contexto limpo vale o custo. Não existe opção documentada para desabilitar agentes por completo; a `description` curta reduz o auto-disparo, não o elimina.
+- **Agentes só por pedido explícito:** especificação, plano e implementação ocorrem na conversa principal, com as skills carregadas uma única vez. A revisão independente é opcional, feita por um único `spec-dev` em modo revisão (não grava arquivos) que cobre todas as trilhas ativas com checklist por trilha. A escrita da spec também pode ser delegada ao `spec-dev` (opcional, oferecida na Fase 2 do `/new-feature`), em fluxo único quando ele é o agente principal (tem `AskUserQuestion`) ou em duas rodadas quando é subagente. O modelo passou de `sonnet` para `inherit` porque escrever spec pede mais raciocínio; as delegações de revisão dos comandos passam `model: sonnet` para conter o custo. Quem escreveu a spec não a revisa de forma independente: a revisão usa instância nova; compensa em specs grandes, com 3 ou mais trilhas, ou em temas críticos (autenticação, pagamento, dados sensíveis), onde o contexto limpo vale o custo. Não existe opção documentada para desabilitar agentes por completo; a `description` curta reduz o auto-disparo, não o elimina.
 - **Revisão de código × segurança:** `/release-review` é revisão **pré-release** (uma vez por release, sobre o intervalo desde a última tag), complementar ao `/code-review` nativo — foca em conformidade com as skills, coerência entre camadas e prontidão de release, e encerra sugerindo o `security-reviewer`. O revisor independente é **só de segurança**: um revisor de código genérico seria redundante com o nativo (diff, `--fix`, `ultra`).
 - **Descartados:** `skills:` no frontmatter de agentes (injetaria o corpo completo das skills), `maxTurns` em revisores (pode truncar a revisão sem aviso) e limitar a revisão a arquivos citados (cria lacunas em revisões de segurança). O teto de saída dos agentes vale para prosa e duplicação, nunca para o número de achados.
 - **`PreToolUse` em `Write|Edit` foi avaliado e descartado:** chega depois de o conteúdo ser gerado, não ajuda o planejamento e exige estado. *Reaberto apenas para a guarda do oráculo dos pipelines, com a justificativa da seção Pipelines.*

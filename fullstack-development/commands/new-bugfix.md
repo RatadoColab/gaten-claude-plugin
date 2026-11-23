@@ -67,8 +67,9 @@ Aplicar os mesmos sinais já usados em `new-feature` e `release-review` — não
 
 ### Fase 4 — Revisão independente (opcional)
 
-9. Sugerir ao usuário uma revisão independente do laudo pelo agente `spec-dev` (somente leitura, contexto limpo) quando a falha atravessar mais de uma camada, a causa raiz tiver pouca evidência, houver segurança envolvida ou for incidente de produção. Em bugs simples e bem evidenciados, seguir direto para a Fase 5. A revisão nunca é obrigatória
-10. Se o usuário aceitar, acionar **um único** `spec-dev` com um prompt contendo:
+9. Sugerir ao usuário uma revisão independente do laudo pelo agente `spec-dev` em modo revisão (não grava arquivos; contexto limpo) quando a falha atravessar mais de uma camada, a causa raiz tiver pouca evidência, houver segurança envolvida ou for incidente de produção. Em bugs simples e bem evidenciados, seguir direto para a Fase 5. A revisão nunca é obrigatória
+10. Se o usuário aceitar, acionar **um único** `spec-dev` com `model: sonnet` (o agente usa o modelo da sessão por padrão e custa mais) e um prompt contendo:
+    - **Modo:** `Modo: revisão`
     - **Stack detectada** (linha do contexto da sessão ou resultado da Fase 2)
     - **Caminhos exatos das skills** de cada camada ativa, para o agente não redetectar a stack
     - **Escopo:** camadas ativas e caminho do laudo em `.claude/specs/bugfix-<id>.md`
