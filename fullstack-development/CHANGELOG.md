@@ -9,6 +9,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Agentes utilizáveis como sessão principal:** os agentes de especificação, backend, frontend, DevOps e
+  mobile agora mantêm todas as ferramentas de uma sessão comum quando iniciados diretamente como
+  assistente principal. Isso inclui executar revisões de código, fazer perguntas ao usuário, consultar a
+  web e usar integrações. Os limites de cada papel continuam valendo: o especificador só grava
+  especificações e consulta o projeto em modo leitura, e nenhum agente altera arquivos por comandos de
+  terminal nem contorna uma permissão negada.
 - **Especificador de funcionalidades:** o agente de especificações agora também escreve a especificação a
   partir de uma ideia ou pedido do usuário. Ele revisa cada requisito informado, aponta lacunas e
   contradições, faz perguntas objetivas, sugere requisitos e restrições adicionais e propõe casos de
