@@ -16,7 +16,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 exec python3 - "$@" <<'PY'
-import fnmatch, json, os, re, subprocess, sys
+import fnmatch, json, math, os, re, subprocess, sys
 
 VIDEO_EXT = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.avi', '.mts', '.mxf', '.gif')
 
@@ -162,22 +162,37 @@ def stream(info, kind):
     raise Fail('sem faixa %s' % {'video': 'de vídeo', 'audio': 'de áudio', 'subtitle': 'de legenda'}[kind])
 
 
-def duration_of(info, which):
-    # A stream duration never falls back to the container: Matroska keeps it in tags.DURATION
-    if which == 'format':
-        d = info.get('format', {}).get('duration')
-    else:
-        s = stream(info, 'video' if which == 'v' else 'audio')
-        d = s.get('duration')
-        if d in (None, 'N/A'):
-            tag = next((v for k, v in (s.get('tags') or {}).items() if k.upper() == 'DURATION'), None)
-            m = re.match(r'^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$', tag or '')
-            if m:
-                return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+def to_float(v):
     try:
-        return float(d)
+        return float(v)
     except (TypeError, ValueError):
-        raise Fail('duração indisponível (%s)' % which)
+        return None
+
+
+def stream_span(info, which):
+    # (start, end) of a stream. A stream never falls back to the container: Matroska keeps the
+    # length in tags.DURATION (or DURATION-eng), counted from a start that can be negative
+    # (AAC priming), so the end is start + length.
+    s = stream(info, 'video' if which == 'v' else 'audio')
+    start = to_float(s.get('start_time')) or 0.0
+    length = to_float(s.get('duration'))
+    if length is None:
+        tag = next((v for k, v in (s.get('tags') or {}).items() if k.upper().split('-')[0] == 'DURATION'), None)
+        m = re.match(r'^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$', tag or '')
+        if not m:
+            raise Fail('duração indisponível (%s)' % which)
+        length = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    return start, start + length
+
+
+def duration_of(info, which):
+    if which == 'format':
+        d = to_float(info.get('format', {}).get('duration'))
+        if d is None:
+            raise Fail('duração indisponível (format)')
+        return d
+    start, end = stream_span(info, which)
+    return end - max(start, 0.0)
 
 
 def ebur(f):
@@ -268,7 +283,13 @@ def silences(f, noise, d):
         raise Fail('silencedetect falhou: %s' % err.strip()[-200:])
     starts = [float(x) for x in re.findall(r'silence_start: (-?[0-9.]+)', err)]
     ends = [float(x) for x in re.findall(r'silence_end: (-?[0-9.]+)', err)]
-    total = duration_of(probe(f), 'a')
+    total = None
+    if len(ends) < len(starts):
+        info = probe(f)
+        try:
+            total = duration_of(info, 'a')
+        except Fail:
+            total = duration_of(info, 'format')
     found = []
     for k, st in enumerate(starts):
         en = ends[k] if k < len(ends) else total
@@ -276,6 +297,8 @@ def silences(f, noise, d):
     return found
 
 
+# Meant for tonal fixtures (F14): speech plosives and sibilants are short bursts of high
+# frequencies too, so on speech the check can flag sounds that were never cut.
 def window_peaks(f, window_ms):
     # Peak level of each window of window_ms after a steep 3 kHz high-pass, across channels: a hard
     # cut (phase or level jump) shows up as broadband energy, while a tone, a fade or a gated onset
@@ -441,7 +464,8 @@ def check(c):
                 problems.append('evento %d: %.2f CPS' % (k, chars * 1000.0 / dur))
             if dur < min_ms or dur > max_ms:
                 problems.append('evento %d: duração %.3f s' % (k, dur / 1000.0))
-            if k > 1 and st - events[k - 2][1] + 1 < min_gap_ms - 1e-9:
+            # SRT keeps whole milliseconds: only the truncation of the frame gap is tolerated
+            if k > 1 and st - events[k - 2][1] < math.floor(min_gap_ms + 1e-6):
                 problems.append('evento %d: intervalo de %d ms' % (k, st - events[k - 2][1]))
         return not problems, '%s %d eventos%s' % (os.path.basename(f), len(events), ('; ' + '; '.join(problems[:5])) if problems else '')
     if t == 'ass_dynamic':
@@ -469,21 +493,33 @@ def check(c):
         f = target(c)
         found = silences(f, c.get('noise', '-35dB'), c.get('d', 0.1))
         problems = []
-        # Each detected pause answers at most one expectation (closest pairs first)
-        pairs = sorted((abs(s[0] - float(e['near'])), i, j) for i, e in enumerate(c['expect'])
-                       for j, s in enumerate(found) if abs(s[0] - float(e['near'])) <= float(e.get('window', 1.0)))
-        chosen, used = {}, set()
-        for dist, i, j in pairs:
-            if i not in chosen and j not in used:
-                chosen[i] = j
-                used.add(j)
-        for i, e in enumerate(c['expect']):
-            if i not in chosen:
-                problems.append('nenhuma pausa livre perto de %s s' % e['near'])
+        exp = c['expect']
+        # Each detected pause answers at most one expectation: maximum bipartite matching over the
+        # pauses that start within the window and have the expected duration (augmenting paths)
+        fits = [[j for j, s in enumerate(found)
+                 if abs(s[0] - float(e['near'])) <= float(e.get('window', 1.0)) and abs(s[1] - float(e['dur'])) <= float(e['tol'])]
+                for e in exp]
+        owner = {}
+
+        def augment(i, seen):
+            for j in fits[i]:
+                if j not in seen:
+                    seen.add(j)
+                    if j not in owner or augment(owner[j], seen):
+                        owner[j] = i
+                        return True
+            return False
+
+        matched = set(i for i in range(len(exp)) if augment(i, set()))
+        for i, e in enumerate(exp):
+            if i in matched:
                 continue
-            st, du = found[chosen[i]]
-            if abs(du - float(e['dur'])) > float(e['tol']):
-                problems.append('pausa em %.3f s com %.3f s (esperado %s ± %s)' % (st, du, e['dur'], e['tol']))
+            close = [s for s in found if abs(s[0] - float(e['near'])) <= float(e.get('window', 1.0))]
+            if close:
+                st, du = min(close, key=lambda s: abs(s[0] - float(e['near'])))
+                problems.append('sem pausa livre de %s ± %s s perto de %s s (a mais próxima: %.3f s em %.3f s)' % (e['dur'], e['tol'], e['near'], du, st))
+            else:
+                problems.append('nenhuma pausa perto de %s s' % e['near'])
         if 'count' in c and len(found) != int(c['count']):
             problems.append('%d pausas (esperado %s)' % (len(found), c['count']))
         listed = ', '.join('%.3f+%.3f' % s for s in found[:8])
@@ -508,7 +544,7 @@ def check(c):
     if t == 'av_drift':
         f = target(c)
         info = probe(f)
-        drift = abs(duration_of(info, 'v') - duration_of(info, 'a')) * 1000
+        drift = abs(stream_span(info, 'v')[1] - stream_span(info, 'a')[1]) * 1000
         return drift <= c['max_ms'], '%s diferença áudio × vídeo %.1f ms (máximo %s)' % (os.path.basename(f), drift, c['max_ms'])
     if t == 'mean_color_delta':
         f = target(c)

@@ -48,11 +48,16 @@ make_media() {
   ff -f lavfi -i "$v" -vf negate -c:v libx264 -pix_fmt yuv420p "$edit_dir/negated.mp4"
   ff -f lavfi -i "aevalsrc='0.125*sin(2*PI*440*t)*(1-between(t,1,1.5))':s=48000:d=2.5" -c:a pcm_s16le "$edit_dir/gap.mkv"
   ff -f lavfi -i "aevalsrc='0.05*sin(2*PI*440*t)':s=48000:d=2" -c:a pcm_s16le "$edit_dir/clean.mkv"
+  ff -f lavfi -i "aevalsrc='0.125*sin(2*PI*440*t)*(1-between(t,0.5,0.8))*(1-between(t,1.25,1.55))':s=48000:d=2.5" -c:a pcm_s16le "$edit_dir/gaps2.mkv"
   ff -f lavfi -i "aevalsrc='0.05*sin(2*PI*440*t)+0.9*between(t,1,1.0005)':s=48000:d=2" -c:a pcm_s16le "$edit_dir/click.mkv"
   ff -f lavfi -i "aevalsrc='0.05*sin(2*PI*440*t)+0.9*between(t,0.9998,1.0003)':s=48000:d=2" -c:a pcm_s16le "$edit_dir/click-edge.mkv"
   # A hard cut: the phase jumps at 1.0037 s; the same cut with 15 ms fades on each side
   ff -f lavfi -i "aevalsrc='0.125*sin(2*PI*440*t+0.9*PI*gte(t,1.0037))':s=48000:d=2" -c:a aac -b:a 128k "$edit_dir/cut.m4a"
   ff -f lavfi -i "aevalsrc='0.125*sin(2*PI*440*t+0.9*PI*gte(t,1.0037))*min(1,abs(t-1.0037)/0.015)':s=48000:d=2" -c:a aac -b:a 128k "$edit_dir/cut-fade.m4a"
+  bash "$VP_DIR/scripts/make-fixtures.sh" --out "$T_TMP/fx" F14 >/dev/null 2>&1
+  # Matroska in sync (AAC priming gives the audio a negative start) and with 20 ms of drift
+  ff -f lavfi -i "testsrc2=size=160x120:rate=30:duration=10" -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=10" -c:v libx264 -pix_fmt yuv420p -c:a aac "$edit_dir/sync.mkv"
+  ff -f lavfi -i "testsrc2=size=160x120:rate=30:duration=10" -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=10.02" -c:v libx264 -pix_fmt yuv420p -c:a aac "$edit_dir/drift20.mkv"
   # Matroska: 2.0 s of video and 2.5 s of audio (stream durations only in tags)
   ff -f lavfi -i "$v" -f lavfi -i "sine=frequency=1000:sample_rate=48000:duration=2.5" -c:v libx264 -pix_fmt yuv420p -c:a aac "$edit_dir/drift.mkv"
   # Source of the run: a copy of plain.mp4 listed in inputs.sha256
@@ -101,7 +106,9 @@ case_types() {
   assert "silence_gaps acha a pausa de 0,5 s em 1,0 s" expect 0 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":1.0,"dur":0.5,"tol":0.02}],"count":1}]' '^PASS silence_gaps'
   assert "silence_gaps reprova duração esperada de 0,3 s" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":1.0,"dur":0.3,"tol":0.02}]}]' '^FAIL silence_gaps'
   assert "silence_gaps reprova pausa ausente perto de 2,4 s" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":2.4,"dur":0.5,"tol":0.02,"window":0.3}]}]' '^FAIL silence_gaps'
-  assert "silence_gaps não usa a mesma pausa para duas expectativas" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":0.8,"dur":0.5,"tol":0.02,"window":0.5},{"near":1.2,"dur":0.5,"tol":0.02,"window":0.5}]}]' 'nenhuma pausa livre'
+  assert "silence_gaps não usa a mesma pausa para duas expectativas" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":0.8,"dur":0.5,"tol":0.02,"window":0.5},{"near":1.2,"dur":0.5,"tol":0.02,"window":0.5}]}]' 'sem pausa livre'
+  assert "silence_gaps acha a atribuição que serve às duas expectativas" expect 0 '[{"type":"silence_gaps","file":"gaps2.mkv","noise":"-35dB","d":0.1,"expect":[{"near":1.0,"dur":0.3,"tol":0.02,"window":1.0},{"near":1.6,"dur":0.3,"tol":0.02,"window":0.4}]}]' '^PASS silence_gaps'
+  assert "silence_gaps em MKV sem duração de faixa não quebra" expect 0 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":1.0,"dur":0.5,"tol":0.02}]}]' '^PASS' 
   assert "silence_gaps reprova contagem errada" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[],"count":2}]' '^FAIL silence_gaps'
   assert "junction_peaks passa em tom limpo" expect 0 '[{"type":"junction_peaks","file":"clean.mkv","window_ms":20,"max_db":6}]' '^PASS junction_peaks'
   assert "junction_peaks reprova estalo de 0,5 ms" expect 1 '[{"type":"junction_peaks","file":"click.mkv","window_ms":20,"max_db":6}]' '^FAIL junction_peaks'
@@ -109,10 +116,13 @@ case_types() {
   assert "junction_peaks reprova estalo na fronteira de duas janelas" expect 1 '[{"type":"junction_peaks","file":"click-edge.mkv"}]' '^FAIL junction_peaks'
   assert "junction_peaks reprova corte seco (salto de fase) em AAC" expect 1 '[{"type":"junction_peaks","file":"cut.m4a"}]' '^FAIL junction_peaks'
   assert "junction_peaks passa no mesmo corte com fades de 15 ms" expect 0 '[{"type":"junction_peaks","file":"cut-fade.m4a"}]' '^PASS junction_peaks'
-  assert "junction_peaks passa no F14 (trechos de tom com pausas)" expect 0 "[{\"type\":\"junction_peaks\",\"file\":\"$VP_DIR/evals/fixtures/F14.mp4\"}]" '^PASS' 
+  assert "junction_peaks passa no F14 (trechos de tom com pausas)" expect 0 "[{\"type\":\"junction_peaks\",\"file\":\"$T_TMP/fx/F14.mp4\"}]" '^PASS' 
   assert "av_drift passa com áudio e vídeo de 2 s" expect 0 '[{"type":"av_drift","file":"good.mp4","max_ms":40}]' '^PASS av_drift'
   assert "av_drift reprova áudio 500 ms mais longo" expect 1 '[{"type":"av_drift","file":"drift.mp4","max_ms":40}]' '^FAIL av_drift'
   assert "av_drift reprova a mesma diferença em MKV (duração nas tags)" expect 1 '[{"type":"av_drift","file":"drift.mkv","max_ms":40}]' '^FAIL av_drift'
+  assert "av_drift não conta o atraso inicial do AAC em MKV sincronizado" expect 0 '[{"type":"av_drift","file":"sync.mkv","max_ms":5}]' '^PASS av_drift'
+  assert "av_drift mede 20 ms de diferença em MKV (passa com 25, reprova com 15)" bash -c "$(declare -f expect write_case); ce='$ce'; T_TMP='$T_TMP'; edit_dir='$edit_dir'; expect 0 '[{\"type\":\"av_drift\",\"file\":\"drift20.mkv\",\"max_ms\":25}]' '^PASS' && expect 1 '[{\"type\":\"av_drift\",\"file\":\"drift20.mkv\",\"max_ms\":15}]' '^FAIL'"
+  assert "duration da faixa de áudio do MKV sincronizado é 10,0 s" expect 0 '[{"type":"duration","file":"sync.mkv","stream":"a","min":9.995,"max":10.005}]' '^PASS'
   assert "duration da faixa de vídeo do MKV lê a tag (2,0 s)" expect 0 '[{"type":"duration","file":"drift.mkv","stream":"v","min":1.95,"max":2.05}]' '^PASS' 
   # picture
   assert "mean_color_delta passa com imagem invertida (origem pelos inputs)" expect 0 '[{"type":"mean_color_delta","file":"negated.mp4","min":20}]' '^PASS mean_color_delta'
@@ -209,6 +219,10 @@ case_srt_rules() {
   assert "srt_rules aceita 2 quadros truncados em ms (66 ms)" expect 0 '[{"type":"srt_rules","file":"limits.srt","fps":30}]' '^PASS'
   srt "1\n00:00:00,000 --> 00:00:01,000\nUma frase.\n\n2\n00:00:01,065 --> 00:00:04,000\nOutra frase.\n"
   assert "srt_rules reprova 65 ms a 30 fps" expect 1 '[{"type":"srt_rules","file":"limits.srt","fps":30}]' 'intervalo de 65 ms'
+  srt "1\n00:00:00,000 --> 00:00:01,000\nUma frase.\n\n2\n00:00:01,079 --> 00:00:04,000\nOutra frase.\n"
+  assert "srt_rules reprova 79 ms a 25 fps (2 quadros = 80 ms exatos)" expect 1 '[{"type":"srt_rules","file":"limits.srt","fps":25}]' 'intervalo de 79 ms'
+  srt "1\n00:00:00,000 --> 00:00:01,000\nUma frase.\n\n2\n00:00:01,080 --> 00:00:04,000\nOutra frase.\n"
+  assert "srt_rules passa com 80 ms a 25 fps" expect 0 '[{"type":"srt_rules","file":"limits.srt","fps":25}]' '^PASS' 
   srt "1\n00:00:00,000 --> 00:00:02,000\nUma frase.\n\n2\n00:00:02,033 --> 00:00:04,000\nOutra frase.\n"
   assert "srt_rules reprova intervalo de 1 quadro" expect 1 '[{"type":"srt_rules","file":"limits.srt","fps":30}]' 'intervalo de 33 ms'
   srt "\xef\xbb\xbf1\r\n00:00:00,000 --> 00:00:02,000\r\nCom BOM e CRLF.\r\n"

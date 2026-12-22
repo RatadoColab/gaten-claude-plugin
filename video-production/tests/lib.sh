@@ -19,6 +19,8 @@ cleanup_tmp() {
   esac
 }
 trap cleanup_tmp EXIT
+# Anything a test writes by a relative path lands in its temporary folder, never in the checkout
+cd "$T_TMP" || exit 1
 
 # Runs a command; counts and reports it as passed when it exits 0
 assert() {

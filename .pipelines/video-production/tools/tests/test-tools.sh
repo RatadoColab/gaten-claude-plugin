@@ -61,7 +61,15 @@ case_e2e() {
   rm -rf -- "${b1:?}/inputs"
   assert "sem a pasta inputs/, também lê o checks.txt" e2e s b
   rm -f -- "$b2/checks.txt"
-  assert "sem mídias nem checks.txt, a execução não conta" fails_with 1 e2e s b
+  assert "sem mídias nem checks.txt, a execução é conferida e reprova" fails_with 1 e2e s b
+  assert "o checks.txt novo registra a falha" grep -q '^FAIL' "$b2/checks.txt"
+  # A skill that moved its own source away: checks.txt is written with the source_unchanged failure
+  make_runs 1 a ok ok ok
+  python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["evals"][0]["checks"].append({"type":"source_unchanged"}); json.dump(d,open(p,"w"))' "$VP_EVALS_DIR/s/evals.json"
+  mv "$VP_WORKSPACES/s/iteration-1/eval-a/with_skill/run-1/inputs/src.mp4" "$VP_WORKSPACES/s/iteration-1/eval-a/with_skill/run-1/inputs/edit/"
+  e2e s a >/dev/null
+  assert "origem movida pela skill gera FAIL source_unchanged no checks.txt" grep -q '^FAIL source_unchanged' "$VP_WORKSPACES/s/iteration-1/eval-a/with_skill/run-1/checks.txt"
+  write_evals
   # Iteration choice: 10 comes after 9 (numeric order), and --iteration picks another one
   make_runs 9 a ok ok ok
   make_runs 10 a bad bad bad

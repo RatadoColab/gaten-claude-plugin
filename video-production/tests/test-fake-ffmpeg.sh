@@ -55,6 +55,23 @@ rc=0"
   assert "-version não mostra --enable-libx265 nem --enable-libvidstab" fails_with 1 bash -c "env PATH='$fake:$PATH' ffmpeg -version | grep -qE 'enable-libx265|enable-libvidstab|enable-libfreetype'"
   assert "-buildconf não mostra --enable-libx265" fails_with 1 bash -c "env PATH='$fake:$PATH' ffmpeg -buildconf | grep -q 'enable-libx265'"
   assert "o banner de uma chamada comum mostra a versão falsa" contains "$(f ffprobe -f lavfi -i 'color=size=80x60' 2>&1 | head -n 1)" "ffprobe version 6.0 "
+  assert "-filters sem -hide_banner mostra o banner falso, sem o real" equals "$(f ffmpeg -filters 2>&1 >/dev/null | head -n 1)" "ffmpeg version 6.0 Copyright (c) 2000-2026 the FFmpeg developers"
+  assert "-filters sem -hide_banner não mostra a configuração real" fails_with 1 bash -c "env PATH='$fake:$PATH' ffmpeg -filters 2>&1 | grep -q 'enable-libvidstab'"
+  assert "-h encoder=hevc não revela o libx265 oculto" equals "$(f ffmpeg -hide_banner -h encoder=hevc 2>&1)" "Codec 'hevc' is not recognized by FFmpeg."
+  assert "ffprobe -show_program_version informa 6.0" contains "$(f ffprobe -v quiet -show_program_version -of compact)" "version=6.0|"
+  assert "ffprobe -show_program_version sem --enable-libx265" fails_with 1 bash -c "env PATH='$fake:$PATH' ffprobe -v quiet -show_program_version -of compact | grep -q enable-libx265"
+  # A codec whose only encoder is hidden loses the E flag
+  local single
+  single=$(ffmpeg -hide_banner -codecs 2>/dev/null | awk '/\(encoders: [^ )]+\)/ { s = $0; sub(/.*\(encoders: /, "", s); sub(/\).*/, "", s); print $2, s; exit }')
+  if [ -n "$single" ]; then
+    local sfake="$T_TMP/single"
+    bash "$make_fake" "$sfake" 6.0 - "${single#* }" >/dev/null
+    assert "codec com o único encoder oculto perde a flag E em -codecs (${single% *})" equals \
+      "$(env PATH="$sfake:$PATH" ffmpeg -hide_banner -codecs | awk -v c="${single% *}" '$2 == c { print substr($1, 2, 1) }')" .
+  fi
+  local afake="$T_TMP/aom"
+  bash "$make_fake" "$afake" 6.0 - libaom-av1 >/dev/null
+  assert "libaom-av1 oculto remove --enable-libaom da configuração" fails_with 1 bash -c "env PATH='$afake:$PATH' ffmpeg -version | grep -q 'enable-libaom'"
   assert "com -v error não há banner" equals "$(f ffprobe -v error -f lavfi -i 'color=size=80x60' -show_entries stream=width -of csv=p=0 2>&1)" 80
   assert "-h filter=subtitles (não oculto) funciona" f ffmpeg -hide_banner -h filter=subtitles
 }
@@ -62,7 +79,7 @@ rc=0"
 case_refuse() {
   local src="testsrc2=size=160x120:rate=10:duration=1"
   assert "-vf com filtro oculto sai 1 com No such filter" refused "No such filter: 'vidstabdetect'" \
-    ffmpeg -hide_banner -f lavfi -i "$src" -vf vidstabdetect=result=x.trf -f null -
+    ffmpeg -hide_banner -f lavfi -i "$src" -vf vidstabdetect=result=$T_TMP/x.trf -f null -
   assert "filtro oculto no meio da cadeia" refused "No such filter: 'drawtext'" \
     ffmpeg -hide_banner -f lavfi -i "$src" -vf "scale=80:60,drawtext=text=oi" -f null -
   assert "filtro oculto em -filter_complex antes do -i" refused "No such filter: 'vidstabtransform'" \
@@ -77,7 +94,11 @@ case_refuse() {
     ffmpeg -hide_banner -f lavfi -i "$src" -c:v hevc -f null -
   assert "filtro oculto com nome de instância (@)" refused "No such filter: 'drawtext'" \
     ffmpeg -hide_banner -f lavfi -i "$src" -vf "drawtext@titulo=text=Oi" -f null -
-  printf '[0:v]scale=80:60,vidstabdetect=result=x.trf[v]\n' > "$T_TMP/graph.txt"
+  assert "filtro oculto com instância que tem hífen e ponto" refused "No such filter: 'drawtext'" \
+    ffmpeg -hide_banner -f lavfi -i "$src" -vf "drawtext@titulo-1.a=text=Oi" -f null -
+  ffmpeg -nostdin -v error -y -f lavfi -i "$src" -c:v libx264 "$T_TMP/h264.mp4"
+  assert "-c:v antes do -i (decodificador) não é recusado" f ffmpeg -hide_banner -v error -c:v h264 -i "$T_TMP/h264.mp4" -f null -
+  printf '[0:v]scale=80:60,vidstabdetect=result=%s/x.trf[v]\n' "$T_TMP" > "$T_TMP/graph.txt"
   assert "filtro oculto dentro de -filter_complex_script" refused "No such filter: 'vidstabdetect'" \
     ffmpeg -hide_banner -f lavfi -i "$src" -filter_complex_script "$T_TMP/graph.txt" -map "[v]" -f null -
   printf 'drawtext=text=a\n' > "$T_TMP/vgraph.txt"

@@ -2,8 +2,8 @@
 # Pipeline tool (D4): decides the end-to-end cases of a skill from the skill-creator workspaces.
 # For each run-K of with_skill in the newest iteration (or the one asked for), runs check-evals.sh
 # on run-K/inputs/edit/ and writes run-K/checks.txt while the source files listed in
-# run-K/inputs.sha256 are all there; once they were deleted after the phase (D12), reads the
-# checks.txt kept from before and never overwrites it. A case needs exactly 3 runs (run-1 to run-3)
+# run-K/inputs.sha256 are all there, or when no checks.txt exists yet; once the sources were
+# deleted after the phase (D12), reads the checks.txt kept from before and never overwrites it. A case needs exactly 3 runs (run-1 to run-3)
 # and passes with 2 or more approved.
 # Usage: bash check-e2e.sh <skill> <id> [--iteration <name>]
 #        bash check-e2e.sh <skill> --all [--iteration <name>]
@@ -98,16 +98,14 @@ check_case() {
       echo "$sk $cid ${r##*/}: pulado: $(head -n 1 "$r/skipped.txt")"
       continue
     fi
-    if sources_present "$r"; then
+    rc=""
+    if [ -f "$r/checks.txt" ] && ! sources_present "$r"; then
+      rc=$(sed -n 's/^# exit=\([0-9]*\)$/\1/p' "$r/checks.txt" | tail -n 1)
+    fi
+    if [ -z "$rc" ]; then
       bash "$check_evals" "$evals" "$cid" "$r/inputs/edit" > "$r/checks.txt" 2>&1
       rc=$?
       printf '# exit=%s\n' "$rc" >> "$r/checks.txt"
-    elif [ -f "$r/checks.txt" ]; then
-      rc=$(sed -n 's/^# exit=\([0-9]*\)$/\1/p' "$r/checks.txt" | tail -n 1)
-      [ -n "$rc" ] || rc=2
-    else
-      echo "$sk $cid ${r##*/}: sem as mídias de origem nem checks.txt"
-      continue
     fi
     if [ "$rc" -eq 0 ]; then
       approved=$((approved + 1)); echo "$sk $cid ${r##*/}: aprovada"
