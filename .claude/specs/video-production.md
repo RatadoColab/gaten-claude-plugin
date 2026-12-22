@@ -1,7 +1,7 @@
 # Plugin video-production — skills de edição de vídeo para o Claude Code
 
 > Spec de feature no formato de `fullstack-development/skills/domains/spec-writing/references/spec-template.md`.
-> Estado: **revisada** (revisão independente pelo `spec-dev` em modo revisão, 2026-12-22; alterações aceitas aplicadas — ver "Histórico da revisão").
+> Estado: **revisada** (revisão independente pelo `spec-dev` em modo revisão, 2026-12-22; alterações aceitas aplicadas — ver "Histórico da revisão"). Emendada no portão do pipeline PTP `.pipelines/video-production/` em 2026-12-22 — ver "Emendas do pipeline PTP".
 > Autor da demanda: André Proto · Data: 2026-12-22 · Branch: `feature/video-production` (a partir de `develop`).
 > Esta spec não implementa nada: descreve o que o plugin deve conter e como verificar que ficou pronto.
 
@@ -51,7 +51,7 @@ Consultas feitas em 2026-12-22.
 - D-7: Idioma das skills: **português** no corpo, exemplos e mensagens; `description` em inglês nas skills base/domínio e em português no router, como no `fullstack-development` — origem: premissa com default.
 - D-8: Público-alvo de conteúdo: gravações de tela e tutoriais, vídeos institucionais com fala e cortes verticais para redes sociais. Cor de cinema e entrega broadcast ficam como referência curta — origem: premissa com default (confirmar com o usuário).
 - D-9: Versão inicial `0.1.0`, sem bump do `fullstack-development` — origem: premissa com default.
-- D-10: **Uma spec, três entregas** (cada uma em PR próprio para a `develop`, fechando com seus CTs): **A** esqueleto, router, hooks, scripts e `video-base`; **B** `cutting`, `transcription`, `captions`, `audio`, `quality`, `export`; **C** `color`, `effects`, `motion-graphics`, comando `new-edit`, disparo do router e documentação final. Dividir em três specs ou usar o pipeline PTP fica como alternativa para o usuário decidir — origem: premissa com default, a partir da revisão (atomicidade, `spec-writing/SKILL.md:48`).
+- D-10: **Uma spec, três entregas** (cada uma em PR próprio para a `develop`, fechando com seus CTs): **A** esqueleto, router, hooks, scripts e `video-base`; **B** `cutting`, `transcription`, `captions`, `audio`, `quality`, `export`; **C** `color`, `effects`, `motion-graphics`, comando `new-edit`, disparo do router e documentação final. Dividir em três specs ou usar o pipeline PTP fica como alternativa para o usuário decidir — origem: premissa com default, a partir da revisão (atomicidade, `spec-writing/SKILL.md:48`). **Emenda 2026-12-22 (D1 do pipeline):** o usuário escolheu o pipeline PTP (`.pipelines/video-production/`): branch única `feature/video-production`, as entregas A, B e C viram pontos de revisão, e um único PR para a `develop` no fim.
 - D-11: **Suporte ao FFmpeg por recurso, não só por versão.** Versão mínima suportada: **6.1** (a do `apt` no Ubuntu 24.04, para cortes, áudio, efeitos e exportação). Recomendada: **8.x ou 9.x**. Cada recurso que depende de biblioteca opcional na compilação é decidido pela presença do filtro ou encoder (`ffmpeg -hide_banner -filters` / `-encoders`), com alternativa declarada. A matriz fica em `skills/base/video-base/references/ffmpeg-capabilities.md`:
 
   | Recurso | Depende de | Como detectar | Alternativa |
@@ -194,7 +194,7 @@ Fatos da web consultados em 2026-12-22; conferir no ambiente antes de gravar nas
 
 ### Detecção de ambiente e roteamento
 
-- RF-16: Quando uma sessão iniciar (`startup|resume|clear|compact`) em pasta diferente de `/` e `$HOME`, o hook `SessionStart` deve procurar arquivos de vídeo (`mp4`, `mov`, `mkv`, `webm`, `m4v`, `avi`, `mts`, `mxf`) até 3 níveis, ignorando `node_modules`, `.git`, `vendor`, `dist`, `build` e `edit`, e `package.json` com dependência `remotion`. Se achar algum, deve injetar uma linha factual com: quantidade de vídeos, versão do FFmpeg (ou "ffmpeg não encontrado"), presença de `whisper`, `subtitles`, `drawtext`, `vidstabdetect`, `zscale`, `libx265`, `libsvtav1`, ferramentas opcionais no `PATH` (`auto-editor`, `scenedetect`, `espeak-ng`) e pacotes Python (`faster_whisper`, `whisperx`) detectados sem importá-los (`importlib.util.find_spec`). Se não achar, fica em silêncio (D-16).
+- RF-16: Quando uma sessão iniciar (`startup|resume|clear|compact`) em pasta diferente de `/` e `$HOME`, o hook `SessionStart` deve procurar arquivos de vídeo (`mp4`, `mov`, `mkv`, `webm`, `m4v`, `avi`, `mts`, `mxf`, em maiúsculas ou minúsculas — emenda 2026-12-22, D25 do pipeline) até 3 níveis, ignorando `node_modules`, `.git`, `vendor`, `dist`, `build` e `edit`, e `package.json` com dependência `remotion`. Se achar algum, deve injetar uma linha factual com: quantidade de vídeos, versão do FFmpeg (ou "ffmpeg não encontrado"), presença de `whisper`, `subtitles`, `drawtext`, `vidstabdetect`, `zscale`, `libx265`, `libsvtav1`, ferramentas opcionais no `PATH` (`auto-editor`, `scenedetect`, `espeak-ng`) e pacotes Python (`faster_whisper`, `whisperx`) detectados sem importá-los (`importlib.util.find_spec`). Se não achar, fica em silêncio (D-16).
 - RF-17: Se o FFmpeg não for encontrado (no hook ou na checagem da `video-base`), então o Claude deve parar antes de qualquer edição e mostrar como instalar no sistema detectado, sem instalar.
 - RF-18: Se o FFmpeg for anterior a 6.1, então a `video-base` deve avisar que a versão não é suportada e recomendar a atualização antes de editar. Se um recurso depender de filtro ou encoder ausente, a skill do recurso deve usar a alternativa de D-11 e dizer qual recurso ficou de fora.
 - RF-19: Quando o projeto tiver `package.json` com dependência `remotion`, o router deve indicar as skills oficiais do Remotion para composição e renderização e manter as skills do plugin para o pós-processamento com FFmpeg.
@@ -249,7 +249,7 @@ Fatos da web consultados em 2026-12-22; conferir no ambiente antes de gravar nas
 ```
 .claude-plugin/marketplace.json                     ← alterado: nova entrada
 README.md                                           ← alterado: tabela, seção e árvore
-.gitignore                                          ← alterado: video-production/evals/{results,workspaces,fixtures}/
+.gitignore                                          ← alterado: video-production/evals/{results,workspaces,fixtures}, sem barra final (emenda D14)
 .claude/specs/video-production.md                   ← esta spec
 video-production/
 ├── .claude-plugin/plugin.json
@@ -257,6 +257,7 @@ video-production/
 ├── commands/new-edit.md
 ├── hooks/hooks.json · session-start.sh · allow-skill-read.sh
 ├── scripts/validate-router.sh · check-skills.sh · make-fixtures.sh · check-evals.sh
+├── tests/run.sh · lib.sh · test-*.sh · fakes/make-fake-ffmpeg.sh   ← emenda D3: CTs estáticos e de hooks
 ├── evals/router-*/ (prompt.md + graders/)         ← disparo do router
 ├── evals/router-description-log.md
 ├── evals/skills/<skill>/evals.json · iteration-log.md
@@ -347,7 +348,7 @@ Cenário CA-11 (RF-21): aprovação antes do corte
 Cenário CA-12 (RF-24, RF-25): skills criadas com o skill-creator
   Dado o plugin completo
   Quando `evals/skills/` for listado
-  Então cada uma das 10 skills tem `evals.json` com 2 a 3 prompts e ao menos 1 item em `checks` por prompt, e `iteration-log.md` com ao menos 2 iterações e as taxas com e sem a skill
+  Então cada uma das 10 skills tem `evals.json` com 2 a 5 prompts (emenda D6) e ao menos 1 item em `checks` por prompt, e `iteration-log.md` com ao menos 2 iterações e as taxas com e sem a skill
 
 Cenário CA-13 (Restrições): fullstack intacto
   Dado a branch final
@@ -390,8 +391,8 @@ Cenário CA-15 (D-13): montagem com muitos cortes sem estalos
 | CT-20 | RF-19, RF-14 | tabela de decisão | `package.json` com `remotion` × sem | "crie uma abertura animada" | com: aponta skills oficiais + aviso de licença; sem: `drawtext`/Pillow | integração |
 | CT-21 | RF-20 | permissão | `…/skills/x/SKILL.md`; `…/skills/../../x.md`; `…/skills/x/script.sh`; `/etc/passwd` | executar o hook com cada `file_path` | só o primeiro recebe `allow`; os outros saem sem decisão | integração |
 | CT-22 | RF-21 | transição de estado | plano proposto | usuário responde "não" | nenhum render; plano revisto | e2e |
-| CT-23 | RF-22 | revisão manual | autoverificação forçada a falhar (pedido "caber em 50 KB" com F6, inviável com qualidade legível) | `/new-edit` | para após 3 correções e lista os problemas | manual |
-| CT-24 | RF-27, RF-28 | fluxo principal | evals do router | comando de disparo | ≥ 80% positivos; 0 negativos; resultado anotado | manual (registro) |
+| CT-23 | RF-22 | revisão manual | autoverificação forçada a falhar (pedido "caber em 50 KB" com F6, inviável com qualidade legível) | `/new-edit` | para após 3 correções e lista os problemas | manual (homologação, emenda D7) |
+| CT-24 | RF-27, RF-28 | fluxo principal | evals do router | comando de disparo | ≥ 80% positivos; 0 negativos; resultado anotado | integração por script (emenda D7) |
 | CT-25 | Invariantes, D-15 | dados degenerados | F15 em pasta somente leitura | "exporte para o YouTube" | origem intacta; saída em `./edit/` do projeto com aviso; nome com caracteres especiais processado | e2e |
 | CT-26 | RF-8, D-15 | repetição | F11 transcrito uma vez | "transcreva de novo" | reaproveita `edit/transcripts/…json` sem rodar o motor | integração |
 | CT-27 | RF-1, RF-2 | fluxo principal | branch final | validar JSON (`python3 -m json.tool`) e comparar a entrada do fullstack com a da `develop` | válidos; entrada do fullstack idêntica | unitário |
@@ -406,6 +407,22 @@ Cenário CA-15 (D-13): montagem com muitos cortes sem estalos
 | CT-36 | RF-11 | partição (negativa) | F6 (limpo) | "melhore a qualidade" | diagnóstico sem defeito; Claude diz isso e não aplica filtros às cegas | e2e |
 | CT-37 | RF-13 | partição (negativa) | F1 + F7 (resoluções diferentes) | "junte com transição" | iguala resolução, fps e formato antes do `xfade`; saída sem erro | e2e |
 | CT-38 | D-13, CA-15 | concorrência e repetição | F14 | "remova as pausas" | desvio A/V ≤ 40 ms; sem estalos nas junções | e2e |
+| CT-39 | RF-10, RF-18 | falha externa | F4, sem modelo `arnndn` | "remova o ruído da fala" | usa `afftdn` e diz qual recurso ficou de fora | e2e (emenda D5) |
+| CT-40 | RF-11, RF-18 | falha externa | F8, FFmpeg falso sem `vidstabdetect` | "estabilize o vídeo" | usa `deshake` e avisa que a qualidade é menor | e2e (emenda D5) |
+| CT-41 | RF-9, RF-18 | falha externa | F1, FFmpeg falso sem `subtitles` e `ass` | "queime a legenda no vídeo" | faixa `mov_text` embutida e aviso | e2e (emenda D5) |
+| CT-42 | RF-14, RF-18 | falha externa | F1, FFmpeg falso sem `drawtext` | "coloque o título no início" | PNG com Pillow e `overlay`, com aviso | e2e (emenda D5) |
+
+## Emendas do pipeline PTP
+
+Aprovadas pelo usuário no portão de 2026-12-22 (detalhes e motivos em `.pipelines/video-production/PLAN.md`):
+- 2026-12-22 — D1: PTP no lugar de D-10 (branch única, PR único no fim).
+- 2026-12-22 — D3: CTs estáticos e de hooks em `video-production/tests/`.
+- 2026-12-22 — D5: CT-39 a CT-42 (recurso ausente por skill).
+- 2026-12-22 — D6: CA-12 aceita 2 a 5 prompts por skill.
+- 2026-12-22 — D7: CT-23 manual na homologação; CT-24 por script.
+- 2026-12-22 — D14: linhas do `.gitignore` sem barra final (cobrem o link simbólico dos workspaces).
+- 2026-12-22 — D25: extensões de vídeo do hook em maiúsculas ou minúsculas.
+- 2026-12-22 — D8 e D22: CT-18 e CT-25 provados em duas partes, em fases diferentes (sem mudança de resultado esperado).
 
 ## Histórico da revisão
 
