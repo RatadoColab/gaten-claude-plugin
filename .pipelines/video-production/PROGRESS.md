@@ -2,9 +2,9 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 enviadas (`origin/feature/video-production` = `2b95989`). Fase 05 adiada (sem vídeos reais, D26).
-- Fase em andamento: nenhuma. Fase 06 concluída com commits locais, sem push: o André aprovou as saídas com o ajuste (D40, D41).
-- Próximo passo exato: com o ok do André, `git push origin feature/video-production`; depois, a sequência autônoma 07 a 15 (D28), começando pela 07.
+- Etapa: 2 — Execução. Fases 01 a 04 e 06 enviadas (fase 06 em `81d01b6`, enviada em 2026-12-22 com o ok do André). Fase 05 adiada (sem vídeos reais, D26).
+- Fase em andamento: nenhuma. Sessão encerrada em 2026-12-22 a pedido do André; a fase 07 não foi iniciada.
+- Próximo passo exato: quando o André pedir, começar a fase 07 (`phases/07-transcription.md`), na sequência autônoma 07 a 15 (D28). O JSON de palavras deve sair no formato que a `cutting` lê (`words` com `word`, `start` e `end`).
 - Arquivos não commitados: nenhum.
 - Pendências abertas: P-001, P-002, P-003, P-004 (caso do hook que falha às vezes sob carga, fase 03).
 - Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos da `cutting` que medem pouco (F14 com silêncio digital, regex do `ct-05`), registrados no `iteration-log.md`.
@@ -16,6 +16,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-22 | 06 | Push de `946db47`, `d1951c3` e `81d01b6` para `origin/feature/video-production` com o ok do André; Retomada atualizada; sessão encerrada a pedido dele | `origin/feature/video-production` = `81d01b6` antes deste commit; `develop` intocada; sem PR | Fase 07, quando o André pedir |
 | 2026-12-22 | 06 | Fechamento: ajuste aprovado pelo André (pelo menos 0,05 s antes da fala que volta; aviso de frase quebrada) e iteração 3; revisão `high` de `2b95989..HEAD` com 10 achados corrigidos (D41) e iteração 4 (com o plugin 100%, sem 51,0%); revisão `high` de integração `Base..HEAD` com 9 achados corrigidos (D42) e iteração 5 (com o plugin 100%, sem 55,0%); checagem de impacto; matriz com CT-4, CT-5, CT-6 e CT-38 provados | suíte verde, `check-assertions` OK, `check-proofs --run` 15/15, `check-e2e` 3/3 nos 5 casos, `check-skill-evidence` OK (5 iterações); não exercitado: `shellcheck` (ausente), auto-editor e PySceneDetect (ausentes), fala real; `test-session-start.sh` falhou 1 vez em cerca de 10 rodadas da suíte sob carga (P-004) | Push com o ok do André; depois a fase 07 |
 | 2026-12-22 | 06 | Skill `cutting` (SKILL.md com 1.590 palavras e 4 referências com 4 scripts conferidos no F1, F3 e F14), `evals.json` com 5 casos, `words-f3.json`, oráculo e termos nos testes, linha no router; 2 iterações do skill-creator (com o plugin 100% nas duas; sem 58,3% e 50,0%); D39, D40; emenda conferida no RUNBOOK | suíte verde, `check-assertions` OK, `check-proofs --run` 15/15, `check-e2e` 3/3 nos 5 casos, `check-skill-evidence` OK; não exercitado: `shellcheck` (ausente; `bash -n`), auto-editor e PySceneDetect (ausentes) | Revisão do André (D40) |
 | 2026-12-22 | 04 | Skill `video-base` com 4 referências, `evals.json` com 4 casos, 3 testes novos e 3 iterações do skill-creator (com o plugin 100% nas 3; sem o plugin 61,9%, 58,5% e 58,5%); revisão `xhigh` em 2 rodadas (15 e 15 achados, D37 e D38); workspaces fora da pasta do projeto (D35) | suíte verde (587 assertivas), `check-proofs --run` 14/14, `check-e2e` 3/3 nos 4 casos, `check-skill-evidence` OK; não exercitado: `shellcheck` (ausente), versões do `apt` por distribuição (do conhecimento do modelo) | Parada da sequência: push com o ok do André |
