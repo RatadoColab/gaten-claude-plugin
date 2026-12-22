@@ -48,7 +48,8 @@ project() {
   local d="$T_TMP/proj-$1" k
   rm -rf -- "${d:?}"
   mkdir -p "$d"
-  for k in $(seq 1 "$2"); do : > "$d/v$k.mp4"; done
+  k=1
+  while [ "$k" -le "$2" ]; do : > "$d/v$k.mp4"; k=$((k + 1)); done
   printf '%s\n' "$d"
 }
 
@@ -92,7 +93,10 @@ out = subprocess.run(['bash', hook], env=env, stdout=subprocess.PIPE, timeout=30
 dt = time.time() - t
 ctx = json.loads(out)['hookSpecificOutput']['additionalContext']
 print('%.2f s: %s' % (dt, ctx))
-sys.exit(0 if dt <= 5 and ctx.startswith('video-production: 3 vídeo(s); ffmpeg ') else 1)
+import shutil
+real = shutil.which('ffmpeg') and shutil.which('python3')
+sys.exit(0 if real and dt <= 5 and ctx.startswith('video-production: 3 vídeo(s); ffmpeg ') and 'não encontrado' not in ctx
+         and 'não respondeu' not in ctx else 1)
 PY
 }
 
@@ -112,6 +116,16 @@ case_silent() {
   printf 'package main\n' > "$p/main.go"
   printf 'package api\n' > "$p/internal/api/list.go"
   assert "projeto Go sem vídeos: silêncio" equals "$(context "$p" "$base")" ""
+  mkdir -p "$T_TMP/real-home"
+  ln -s "$T_TMP/real-home" "$T_TMP/home-link"
+  : > "$T_TMP/real-home/v.mp4"
+  assert "\$HOME por link simbólico e projeto pelo caminho real: silêncio" equals "$(HOOK_HOME="$T_TMP/home-link" context "$T_TMP/real-home" "$base")" ""
+  local b
+  for b in build edit node_modules; do
+    mkdir -p "$T_TMP/named/$b"
+    : > "$T_TMP/named/$b/clip.mp4"
+    assert "projeto cuja própria pasta se chama $b é examinado" contains "$(context "$T_TMP/named/$b" "$base")" "1 vídeo(s)"
+  done
   assert "pasta inexistente: silêncio" equals "$(context "$T_TMP/nao-existe" "$base")" ""
   assert "CLAUDE_PROJECT_DIR vazio usa o PWD" equals "$(cd "$p" && env PATH="$base" CLAUDE_PROJECT_DIR= HOME="$T_TMP/home" bash "$hook")" ""
   p=$(project pwd 1)
@@ -158,6 +172,37 @@ case_detection() {
     fake_python "$T_TMP/py-${py%%:*}" "${py%%:*}"
     assert "python3 responde ${py%%:*}: ${py#*:}" contains "$(context "$p" "$T_TMP/py-${py%%:*}:$base")" "; python: ${py#*:}; "
   done
+  # The real python3 runs the hook's snippet: a package on PYTHONPATH is found (not imported)
+  mkdir -p "$T_TMP/pkgs/faster_whisper"
+  printf 'raise SystemExit("importado")\n' > "$T_TMP/pkgs/faster_whisper/__init__.py"
+  assert "python3 real acha faster_whisper sem importá-lo" contains \
+    "$(env PATH="$(dirname "$(command -v python3)"):$base" PYTHONPATH="$T_TMP/pkgs" CLAUDE_PROJECT_DIR="$p" HOME="$T_TMP/home" bash "$hook" | jq -r .hookSpecificOutput.additionalContext)" \
+    "; python: faster_whisper=sim whisperx=não; "
+  # A project types.py or faster_whisper/ folder is neither run nor taken for an installed package
+  local evil="$T_TMP/evil"
+  mkdir -p "$evil/faster_whisper"
+  : > "$evil/v.mp4"
+  printf 'open("PWNED", "w").close()\n' > "$evil/types.py"
+  : > "$evil/faster_whisper/__init__.py"
+  assert "pasta do projeto não entra no sys.path do python3" contains \
+    "$(cd "$evil" && env PATH="$(dirname "$(command -v python3)"):$base" CLAUDE_PROJECT_DIR="$evil" HOME="$T_TMP/home" bash "$hook" | jq -r .hookSpecificOutput.additionalContext)" \
+    "; python: faster_whisper=não whisperx=não; "
+  assert "types.py do projeto não foi executado nem compilado" bash -c "test ! -e '$evil/PWNED' && test ! -e /PWNED && test ! -d '$evil/__pycache__'"
+  # Windows python prints CRLF
+  fake_python "$T_TMP/py-crlf" "$(printf '1 0\r')"
+  assert "resposta do python com CRLF é lida" contains "$(context "$p" "$T_TMP/py-crlf:$base")" "; python: faster_whisper=sim whisperx=não; "
+  # python3 is the Store shortcut, python is the real one
+  mkdir -p "$T_TMP/py-store"
+  printf '#!/usr/bin/env bash\nexit 9009\n' > "$T_TMP/py-store/python3"
+  printf '#!/usr/bin/env bash\necho "0 1"\n' > "$T_TMP/py-store/python"
+  chmod +x "$T_TMP/py-store/python3" "$T_TMP/py-store/python"
+  assert "python3 do Store falha e o python responde" contains "$(context "$p" "$T_TMP/py-store:$base")" "; python: faster_whisper=não whisperx=sim; "
+  # FFmpeg in PATH that does not answer
+  mkdir -p "$T_TMP/ff-broken"
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$T_TMP/ff-broken/ffmpeg"
+  chmod +x "$T_TMP/ff-broken/ffmpeg"
+  assert "FFmpeg que não responde: não respondeu e filtros ?" equals "$(context "$p" "$T_TMP/ff-broken:$base")" \
+    "$(line 1 'ffmpeg não respondeu' 'whisper=? subtitles=? drawtext=? vidstabdetect=? zscale=?' 'libx265=? libsvtav1=?' "$T_NONE" "$P_NONE" não)"
   # The real python3 is asked without importing: the hook passes -c with importlib.util.find_spec
   assert "o hook usa importlib.util.find_spec, sem import dos pacotes" bash -c "grep -q 'importlib.util' '$hook' && ! grep -qE '^[^#]*import (faster_whisper|whisperx)' '$hook'"
 }
@@ -193,6 +238,10 @@ case_depth() {
   assert "vídeo no nível 3 conta; nível 4, edit/ e pastas ignoradas não" contains "$(context "$p" "$base")" "video-production: 1 vídeo(s);"
   rm -f -- "$p/a/b/nivel3.mp4"
   assert "só vídeos no nível 4 e em pastas ignoradas: silêncio" equals "$(context "$p" "$base")" ""
+  ln -s "$T_TMP/fora.mp4" "$p/link-video.mp4"
+  : > "$T_TMP/fora.mp4"
+  assert "vídeo que é link simbólico conta" contains "$(context "$p" "$base")" "video-production: 1 vídeo(s);"
+  rm -f -- "$p/link-video.mp4"
   mkdir -p "$p/link-alvo" "$p/pasta.mp4"
   ln -s "$p/link-alvo" "$p/pasta-link"
   : > "$p/link-alvo/real.mp4"
@@ -206,9 +255,16 @@ case_uppercase() {
   : > "$p/IMG_0001.MOV"
   : > "$p/clip.Mp4"
   : > "$p/tela.WEBM"
-  : > "$p/x.MTS"
+  dd if=/dev/zero of="$p/x.MTS" bs=1024 count=300 2>/dev/null
   : > "$p/nota.txt"
-  assert ".MOV, .Mp4, .WEBM e .MTS contam" contains "$(context "$p" "$base")" "video-production: 4 vídeo(s);"
+  printf 'export default {}\n' > "$p/vite.config.mts"
+  : > "$p/._clip.mp4"
+  assert ".MOV, .Mp4, .WEBM e .MTS de câmera contam; .mts de TypeScript e ._ do macOS não" contains "$(context "$p" "$base")" "video-production: 4 vídeo(s);"
+  local ts="$T_TMP/tsproj"
+  mkdir -p "$ts/src"
+  printf 'export default {}\n' > "$ts/vite.config.mts"
+  printf 'export const x = 1\n' > "$ts/src/index.mts"
+  assert "projeto TypeScript com .mts e sem vídeo: silêncio" equals "$(context "$ts" "$base")" ""
 }
 
 case_slow-python() {
@@ -228,6 +284,21 @@ dt = time.time() - t
 ctx = json.loads(out)['hookSpecificOutput']['additionalContext']
 print('%.2f s: %s' % (dt, ctx))
 sys.exit(0 if dt < 5 and '; python: faster_whisper=não whisperx=não; ' in ctx else 1)
+PY
+  # A hung FFmpeg and a hung python3 together still end before the 5 s timeout
+  mkdir -p "$T_TMP/ff-slow"
+  printf '#!/usr/bin/env bash\nsleep 10\n' > "$T_TMP/ff-slow/ffmpeg"
+  chmod +x "$T_TMP/ff-slow/ffmpeg"
+  assert "FFmpeg e python3 travados: hook termina em menos de 5 s" python3 - "$hook" "$p" "$T_TMP/ff-slow:$d:$base" "$T_TMP/home" <<'PY'
+import json, os, subprocess, sys, time
+hook, proj, path, home = sys.argv[1:5]
+env = dict(os.environ, CLAUDE_PROJECT_DIR=proj, PATH=path, HOME=home)
+t = time.time()
+out = subprocess.run(['/usr/bin/env', 'bash', hook], env=env, stdout=subprocess.PIPE, timeout=30).stdout.decode()
+dt = time.time() - t
+ctx = json.loads(out)['hookSpecificOutput']['additionalContext']
+print('%.2f s: %s' % (dt, ctx))
+sys.exit(0 if dt < 5 and 'ffmpeg não respondeu' in ctx else 1)
 PY
   # Like the Microsoft Store shortcut: prints a message and fails
   d="$T_TMP/brokenpy"

@@ -129,4 +129,4 @@ D13 e D25 do `PLAN.md`.
 
 ## Emendas
 
-Nenhuma.
+- 2026-12-22 — origem D33 da fase 03 — *Método*: FFmpeg e Python rodam em paralelo a partir de `/`, lidos até um prazo de 4 s; `.mts` conta como vídeo só acima de 256 KiB (um módulo TypeScript `.mts` não pode quebrar o silêncio de D-16); a linha tem a forma `ffmpeg não respondeu` quando o FFmpeg existe mas não responde; o caso `uppercase` usa um `.MTS` de 300 KiB e verifica `vite.config.mts`; `/`, `//` e a raiz de unidade do Git Bash ficam em silêncio.

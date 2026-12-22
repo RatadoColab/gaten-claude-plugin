@@ -357,8 +357,16 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Origem: testes
 - Descrição: com `kill` depois de 2 s, um `python3` que cria processo filho (um atalho em script, por exemplo) mantém aberta a saída da substituição de comando, e o hook espera o filho terminar (10 s no caso `slow-python`).
 - Opções: A) ler a resposta por `exec 3< <(...)` com `read -t 2` e parar o processo pelo PID que ele mesmo informa; B) arquivo temporário (o hook não pode escrever em disco); C) `pkill -P` (não existe no Git Bash).
-- Decisão: A (modo autônomo). O hook fica em cerca de 2 s no pior caso. Versão do FFmpeg na linha: o terceiro campo de `ffmpeg -version`, sem prefixo `n` e sem o sufixo depois do primeiro `-` (`6.1.1-3ubuntu5` → `6.1.1`), como no exemplo da spec da fase.
+- Decisão: A (modo autônomo). Depois da revisão (D33) a leitura vale também para as três chamadas do FFmpeg, todas em paralelo e lidas até um prazo único de 4 s. Versão do FFmpeg na linha: o terceiro campo de `ffmpeg -version`, sem prefixo `n` e sem o sufixo depois do primeiro `-` (`6.1.1-3ubuntu5` → `6.1.1`), como no exemplo da spec da fase.
 - Arquivos afetados: `video-production/hooks/session-start.sh`, `tests/test-session-start.sh`.
+
+## D33 — Achados da revisão da fase 03
+- Data: 2026-12-22
+- Origem: code-review
+- Descrição: a revisão `xhigh` da fase 03 trouxe 15 achados (9 importantes), todos introduzidos pela fase: o `python3` rodava na pasta do projeto (um `types.py` do projeto seria executado, e uma pasta `faster_whisper/` seria tomada por pacote instalado); CR do Python do Windows; `.mts` minúsculo também é módulo TypeScript (quebrava o silêncio de D-16 em projetos web); `$HOME` comparado por caminho lógico; projeto cuja pasta se chama `build` ou `edit` nunca era examinado; FFmpeg que não responde aparecia como instalado sem filtros; chamadas do FFmpeg sem limite de tempo; atalho `/usr/bin/python3` do macOS sem as Command Line Tools; raiz de unidade no Git Bash; `seq 1 0` do macOS nos testes; prova de tempo que passava sem FFmpeg; trecho Python real sem teste; prazo de até 4 s só do Python; vídeo por link simbólico; Python do Windows como `python`.
+- Opções: A) corrigir todos, com teste; B) corrigir só os importantes.
+- Decisão: A (modo autônomo). FFmpeg e Python rodam a partir de `/`, sem entrada, com `-B`, em paralelo, lidos até um prazo de 4 s e parados depois; `python` é tentado quando o `python3` não dá resposta válida; a linha diz `ffmpeg não respondeu` (filtros e encoders `?`) quando o FFmpeg existe mas não responde; caminhos comparados com `pwd -P`; `/`, `//` e `/c` (raiz de unidade) são pulados; a busca começa em `"$root/."`, conta links e ignora `._*`. O `.mts` só conta acima de 256 KiB (vídeo de câmera; um módulo TypeScript tem poucos KB): a extensão continua na busca de RF-16, e a escolha do limite fica para o André confirmar no fim da sequência.
+- Arquivos afetados: `video-production/hooks/session-start.sh`, `tests/test-session-start.sh`; emenda na fase 03 (*Método*).
 
 ## Riscos e pontos a validar
 
