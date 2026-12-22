@@ -24,9 +24,9 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-14 | RF-15 | 11 | `check-e2e.sh export ct-14` | pendente |
 | CT-15 | RF-13 | 13 | `check-e2e.sh effects ct-15` | pendente |
 | CT-16 | RF-11 | 10 | `check-e2e.sh quality ct-16` | pendente |
-| CT-17 | RF-16, RF-17 | 03 | `test-session-start.sh no-ffmpeg` | pendente |
+| CT-17 | RF-16, RF-17 | 03 | `test-session-start.sh no-ffmpeg` | provado (fase 03, 2026-12-22) |
 | CT-18 | RF-18, RF-8 | 04 + 07 | `check-e2e.sh video-base ct-18-version` e `check-e2e.sh transcription ct-18-whisper` (D8) | pendente |
-| CT-19 | RF-16, RNF-2 | 03 | `test-session-start.sh timing` | pendente |
+| CT-19 | RF-16, RNF-2 | 03 | `test-session-start.sh timing` | provado (fase 03, 2026-12-22) |
 | CT-20 | RF-19, RF-14 | 14 | `check-e2e.sh motion-graphics ct-20-remotion` e `ct-20-plain` | pendente |
 | CT-21 | RF-20 | 01 (de novo na 18) | `tests/test-allow-skill-read.sh` | provado (fase 01, 2026-12-22) |
 | CT-22 | RF-21 | 15 | `check-e2e.sh new-edit ct-22` | pendente |

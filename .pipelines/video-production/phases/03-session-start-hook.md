@@ -40,6 +40,8 @@ Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela ac
 
 - No Git Bash, `python3` pode ser o atalho da Microsoft Store, que não executa (P16): o caso `slow-python` cobre o tratamento; a confirmação real fica para a fase 19
 
+Resultado do pré-voo (2026-12-22, nuvem): `ffmpeg -hide_banner -filters | awk '$2=="whisper"'` vazio e `subtitles`, `drawtext`, `vidstabdetect`, `zscale` presentes; `-encoders` lista `libx265` e `libsvtav1`; `ffmpeg -version` informa `6.1.1-3ubuntu5` (o hook mostra `6.1.1`, sem o sufixo da distribuição). Um `python3` falso que dorme 10 s deixou o hook preso 10 s na primeira versão, porque o processo filho (`sleep`) segurava a saída da substituição de comando: a resposta passou a ser lida de um descritor próprio com `read -t 2` (D32).
+
 ## Requisitos não funcionais
 
 | Requisito | Marca |

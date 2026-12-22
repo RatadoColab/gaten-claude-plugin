@@ -80,7 +80,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | Fase | Estado | Data | Commits | Revisão | Gasto |
 |---|---|---|---|---|---|
 | 01 | concluída | 2026-12-22 | `889a48e`, `76032c3`, `6f873e0` | `xhigh` (autônomo), 2 rodadas: 15 + 14 achados corrigidos (D29) | sem gasto externo; tokens não medido |
-| 02 | pendente | | | | |
+| 02 | concluída | 2026-12-22 | `c072eaa`, `dffb974`, `1126b8d` | `xhigh` (autônomo), 2 rodadas: 15 + 15 achados corrigidos (D31) | sem gasto externo; tokens não medido |
 | 03 | pendente | | | | |
 | 04 | pendente | | | | |
 | 05 | pendente | | | | |
@@ -351,6 +351,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Decisão: A (modo autônomo). `junction_peaks` mede o pico de cada janela de 20 ms depois de um passa-alta de 3 kHz (3 estágios), com piso de −40 dBFS, compara cada janela com as que estão a 2 e 3 janelas de distância e ignora a primeira e a última (emenda no *Método* da fase 02). O FFmpeg falso responde `-h filter=X` e `-h encoder=X` como o FFmpeg 6.1 (mensagem na saída padrão, código 0) e recebe o caminho do log como 5º argumento (emenda nos *Entregáveis* da fase 02 e no RUNBOOK). Limite registrado: o encoder padrão de um contêiner não é conferido pelo falso (os encoders ocultos dos casos são `libx265` e `libsvtav1`, que nenhum contêiner usa como padrão).
 - Segunda rodada (foco no commit `dffb974`): 15 achados, 8 importantes, todos corrigidos com teste. O falso mostra o banner falso também nas listagens, esconde o encoder oculto em `-h encoder=<codec>`, `-codecs` (sem a flag E quando não sobra encoder) e `ffprobe -show_program_version`, aceita qualquer nome de instância depois de `@` e só aplica a recusa de encoder às opções de saída (depois do último `-i`). `check-evals.sh`: duração de faixa em MKV contada do início (que é negativo com AAC), intervalo da legenda com tolerância só para o truncamento em milissegundos, `silence_gaps` com emparelhamento máximo, `silencedetect` sem exigir a duração da faixa, e o aviso de que `junction_peaks` é para os fixtures de tom. `check-e2e.sh` confere sempre que não há `checks.txt` (uma origem movida pela própria skill vira `FAIL source_unchanged`). Os testes rodam dentro da pasta temporária (um `x.trf` gerado por um teste antigo tinha entrado no commit `dffb974` e foi removido).
 - Arquivos afetados: `video-production/scripts/check-evals.sh`, `tests/fakes/make-fake-ffmpeg.sh`, `tests/lib.sh`, `tests/test-check-evals.sh`, `tests/test-fake-ffmpeg.sh`, `.pipelines/video-production/tools/*`; emendas na fase 02 e no RUNBOOK.
+
+## D32 — Leitura do python3 com limite de tempo no hook (fase 03)
+- Data: 2026-12-22
+- Origem: testes
+- Descrição: com `kill` depois de 2 s, um `python3` que cria processo filho (um atalho em script, por exemplo) mantém aberta a saída da substituição de comando, e o hook espera o filho terminar (10 s no caso `slow-python`).
+- Opções: A) ler a resposta por `exec 3< <(...)` com `read -t 2` e parar o processo pelo PID que ele mesmo informa; B) arquivo temporário (o hook não pode escrever em disco); C) `pkill -P` (não existe no Git Bash).
+- Decisão: A (modo autônomo). O hook fica em cerca de 2 s no pior caso. Versão do FFmpeg na linha: o terceiro campo de `ffmpeg -version`, sem prefixo `n` e sem o sufixo depois do primeiro `-` (`6.1.1-3ubuntu5` → `6.1.1`), como no exemplo da spec da fase.
+- Arquivos afetados: `video-production/hooks/session-start.sh`, `tests/test-session-start.sh`.
 
 ## Riscos e pontos a validar
 
