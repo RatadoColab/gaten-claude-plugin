@@ -1,0 +1,264 @@
+{
+  "skills": [
+    {
+      "name": "backend-base",
+      "path": "skills/base/backend-base/SKILL.md",
+      "last_reviewed": "2026-12-22"
+    },
+    {
+      "name": "devops-base",
+      "path": "skills/base/devops-base/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "frontend-base",
+      "path": "skills/base/frontend-base/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "mobile-base",
+      "path": "skills/base/mobile-base/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "spec-base",
+      "path": "skills/base/spec-base/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "android-architecture",
+      "path": "skills/domains/android-architecture/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "api-rest",
+      "path": "skills/domains/api-rest/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "azure-devops",
+      "path": "skills/domains/azure-devops/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "ci-cd",
+      "path": "skills/domains/ci-cd/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "containers",
+      "path": "skills/domains/containers/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "database",
+      "path": "skills/domains/database/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "debugging",
+      "path": "skills/domains/debugging/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "devsecops",
+      "path": "skills/domains/devsecops/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "flutter",
+      "path": "skills/domains/flutter/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "forms",
+      "path": "skills/domains/forms/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-10",
+      "path": "skills/domains/glpi-10/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-10-ajax-handlers",
+      "path": "skills/domains/glpi-10/ajax-handlers/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-10-form-templates",
+      "path": "skills/domains/glpi-10/form-templates/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-10-plugin-creation",
+      "path": "skills/domains/glpi-10/plugin-creation/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-10-vue",
+      "path": "skills/domains/glpi-10/vue/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-11",
+      "path": "skills/domains/glpi-11/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-11-ajax-handlers",
+      "path": "skills/domains/glpi-11/ajax-handlers/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-11-form-templates",
+      "path": "skills/domains/glpi-11/form-templates/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-11-plugin-creation",
+      "path": "skills/domains/glpi-11/plugin-creation/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-11-vue",
+      "path": "skills/domains/glpi-11/vue/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-12",
+      "path": "skills/domains/glpi-12/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-12-ajax-handlers",
+      "path": "skills/domains/glpi-12/ajax-handlers/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-12-form-templates",
+      "path": "skills/domains/glpi-12/form-templates/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-12-plugin-creation",
+      "path": "skills/domains/glpi-12/plugin-creation/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "glpi-12-vue",
+      "path": "skills/domains/glpi-12/vue/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "iac",
+      "path": "skills/domains/iac/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "jetpack-compose",
+      "path": "skills/domains/jetpack-compose/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "kubernetes",
+      "path": "skills/domains/kubernetes/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "observability",
+      "path": "skills/domains/observability/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "openshift",
+      "path": "skills/domains/openshift/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "podman",
+      "path": "skills/domains/podman/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "security",
+      "path": "skills/domains/security/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "spec-review",
+      "path": "skills/domains/spec-review/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "spec-writing",
+      "path": "skills/domains/spec-writing/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "ui-components",
+      "path": "skills/domains/ui-components/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "user-experience",
+      "path": "skills/domains/user-experience/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "dart",
+      "path": "skills/languages/dart/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "golang",
+      "path": "skills/languages/golang/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "gradle",
+      "path": "skills/languages/gradle/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "html",
+      "path": "skills/languages/html/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "javascript",
+      "path": "skills/languages/javascript/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "kotlin",
+      "path": "skills/languages/kotlin/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "nodejs",
+      "path": "skills/languages/nodejs/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "php",
+      "path": "skills/languages/php/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "python",
+      "path": "skills/languages/python/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "twig",
+      "path": "skills/languages/twig/SKILL.md",
+      "last_reviewed": null
+    },
+    {
+      "name": "vue",
+      "path": "skills/languages/vue/SKILL.md",
+      "last_reviewed": null
+    }
+  ]
+}
