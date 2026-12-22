@@ -14,11 +14,13 @@ patterns='(^|[^A-Za-z0-9_])(mapfile|readarray|coproc)([^A-Za-z0-9_]|$)
 \|&
 \$EPOCH(REAL)?TIME|\$EPOCHSECONDS
 wait[[:space:]]+-n
-\[\[[[:space:]]+-v[[:space:]]
+(\[\[?|(^|[^A-Za-z0-9_])test)[[:space:]]+-v[[:space:]]
+\$\{[A-Za-z_][A-Za-z0-9_]*:[^:}]*:[[:space:]]*-[0-9]
 (^|[^A-Za-z0-9_])(declare|local|typeset)[[:space:]]+-[A-Za-z]*[glu]
-;;&|;&[[:space:]]*$
-\{[A-Za-z_][A-Za-z0-9_]*\}[<>]
-shopt[[:space:]]+-s[[:space:]]+(globstar|lastpipe|direxpand)
+;;&|;&[[:space:]]*(#.*)?$
+(^|[^$A-Za-z0-9_])\{[A-Za-z_][A-Za-z0-9_]*\}[<>]
+shopt[[:space:]]+-s[[:space:]]+([A-Za-z_]+[[:space:]]+)*(globstar|lastpipe|direxpand)
+(^|[^A-Za-z0-9_])read[[:space:]].*-t[[:space:]]*[0-9]*\.[0-9]
 \$\{?BASHPID
 (^|[^A-Za-z0-9_])read[[:space:]]+(-[A-Za-z]+[[:space:]]+)*-[A-Za-z]*[iN]
 %\([^)]*\)T'
@@ -78,8 +80,14 @@ echo $BASHPID
 read -r -i default x
 read -N 3 x
 printf '%(%F)T' -1
+[ -v FOO ]
+test -v FOO
+echo ${v:0:-1}
+shopt -s nullglob globstar
+  a) x ;& # fall
+read -r -t 0.5 x
 SAMPLES
-  printf '# mapfile only in a comment\necho "${v:-x}" "${#v}" "${v//a/b}"\nread -r line\nlocal name="x"\ncase "$a" in b) echo ;; esac\n' > "$s"
+  printf '# mapfile only in a comment\necho "${v:-x}" "${#v}" "${v//a/b}"\nread -r line\nlocal name="x"\ncase "$a" in b) echo ;; esac\ncat ${in}>${out}\necho "${v:0:3}" "${v: -1}"\nread -r -t 5 x\n' > "$s"
   assert "aceita comentário e expansões de bash 3.2" bash32_clean "$s"
 }
 

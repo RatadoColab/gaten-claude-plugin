@@ -144,4 +144,4 @@ D6 (5 casos), D16 a D20 e D28 do `PLAN.md`.
 
 ## Emendas
 
-Nenhuma.
+- 2026-12-22 — origem D29 da fase 01 — *Método*: no molde, ponteiro para reference de outra skill (ex.: a `video-base`) usa `${CLAUDE_PLUGIN_ROOT}/skills/<caminho>/references/x.md`; ponteiro com `..` é reprovado pelo `check-skills.sh`.

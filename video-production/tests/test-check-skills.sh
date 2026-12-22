@@ -75,15 +75,27 @@ case_pointers() {
   assert "ponteiro para arquivo existente passa" bash "$check" "$d"
   d=$(make_skill 'Ver [x](references/nao-existe.md).')
   assert "ponteiro para arquivo inexistente reprova" fails_saying "$d" 'references/nao-existe.md'
-  d=$(make_skill 'Ver [g](../base/b/references/g.md).')
+  d=$(make_skill 'Ler `${CLAUDE_PLUGIN_ROOT}/skills/base/b/references/g.md`.')
   mkdir -p "$d/base/b/references"
   printf -- '---\nname: b\ndescription: d\n---\n' > "$d/base/b/SKILL.md"
   : > "$d/base/b/references/g.md"
-  assert "ponteiro para reference de outra skill passa" bash "$check" "$d"
+  assert "ponteiro \${CLAUDE_PLUGIN_ROOT}/skills/ para reference de outra skill passa" bash "$check" "$d"
   rm -f -- "$d/base/b/references/g.md"
   mkdir -p "$d/s/references"
   : > "$d/s/references/g.md"
-  assert "ponteiro quebrado para outra skill reprova mesmo com homônimo local" fails_saying "$d" '../base/b/references/g.md'
+  assert "ponteiro quebrado para outra skill reprova mesmo com homônimo local" fails_saying "$d" 'skills/base/b/references/g.md, que não existe'
+  d=$(make_skill 'Ler `${CLAUDE_PLUGIN_ROOT}/skills/s/references/own.md` e ./references/own.md')
+  mkdir -p "$d/s/references"
+  : > "$d/s/references/own.md"
+  assert "ponteiro para a própria reference pela raiz do plugin e por ./ passa" bash "$check" "$d"
+  d=$(make_skill 'Ver ../b/references/g.md')
+  mkdir -p "$d/b/references"
+  : > "$d/b/references/g.md"
+  assert "ponteiro com .. reprova (o hook não aprova caminho com ..)" fails_saying "$d" "com '..'"
+  d=$(make_skill 'Ver /abs/x/references/own.md')
+  mkdir -p "$d/s/references"
+  : > "$d/s/references/own.md"
+  assert "ponteiro absoluto é lido como references/ da própria skill" bash "$check" "$d"
 }
 
 case_unreadable() {

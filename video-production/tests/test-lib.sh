@@ -35,6 +35,7 @@ case_fails_with() {
   assert "fails_with aceita o código pedido" fails_with 3 bash -c 'exit 3'
   assert "fails_with recusa outro código" must_fail fails_with 1 bash -c 'exit 2'
   assert "fails_with recusa sucesso" must_fail fails_with 1 true
+  assert "fails_with recusa código não numérico" must_fail fails_with bash -c 'exit 1'
 }
 
 case_path_without() {

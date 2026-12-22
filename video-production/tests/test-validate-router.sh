@@ -61,10 +61,12 @@ case_row_format() {
   d=$(copy_plugin)
   router="$d/skills/video-production-router/SKILL.md"
   sed 's#| base/video-base/SKILL.md |#|   base/video-base/SKILL.md     |#' "$router" > "$router.new" && mv "$router.new" "$router"
+  assert "a cópia tem a linha com espaços extras" grep -qF '|   base/video-base/SKILL.md     |' "$router"
   assert "linha da tabela com espaços extras é lida" bash "$d/scripts/validate-router.sh"
   d=$(copy_plugin)
   router="$d/skills/video-production-router/SKILL.md"
-  sed 's/$/\r/' "$router" > "$router.new" && mv "$router.new" "$router"
+  awk '{ printf "%s\r\n", $0 }' "$router" > "$router.new" && mv "$router.new" "$router"
+  assert "a cópia do router tem fim de linha CRLF" grep -q "$(printf '\r')\$" "$router"
   assert "router com fim de linha CRLF é lido" bash "$d/scripts/validate-router.sh"
   d=$(copy_plugin)
   mkdir -p "$d/skills/domains/export/youtube"

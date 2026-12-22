@@ -106,4 +106,4 @@ D11, D21 e D22 do `PLAN.md`.
 
 ## Emendas
 
-Nenhuma.
+- 2026-12-22 — origem D29 da fase 01 — *Método*: no Git Bash (CT-32), conferir também que o hook de leitura aprova uma skill com a raiz do plugin em forma `C:\...` (a conversão para `/c/...` só foi testada em Linux, com pastas que não existem).

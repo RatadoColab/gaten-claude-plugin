@@ -67,11 +67,18 @@ while IFS= read -r rel; do
     status=1
   fi
 
-  # Pointers keep the folders written before references/ and are resolved from the SKILL.md folder
-  pointers=$(grep -oE '([A-Za-z0-9_.-]+/)*references/[A-Za-z0-9_-]+\.md' "$f" | LC_ALL=C sort -u)
+  # Pointers: references/x.md (or ./references/x.md) from the SKILL.md folder, and
+  # ${CLAUDE_PLUGIN_ROOT}/skills/<path>/references/x.md from the skills root. A ../ pointer is
+  # refused: the read hook gives no automatic approval to a path with "..".
+  pointers=$(grep -oE '(\$\{CLAUDE_PLUGIN_ROOT\}/skills/([A-Za-z0-9_-]+/)*|(\.\.?/)+([A-Za-z0-9_.-]+/)*)?references/[A-Za-z0-9_-]+\.md' "$f" | LC_ALL=C sort -u)
   if [ -n "$pointers" ]; then
     while IFS= read -r p; do
-      if [ ! -f "$dir/$p" ]; then
+      case "$p" in
+        '${CLAUDE_PLUGIN_ROOT}/skills/'*) target="$skills_dir/${p#'${CLAUDE_PLUGIN_ROOT}/skills/'}" ;;
+        *../*) echo "FALHA: $rel aponta para $p com '..': use \${CLAUDE_PLUGIN_ROOT}/skills/<caminho>"; status=1; continue ;;
+        *) target="$dir/$p" ;;
+      esac
+      if [ ! -f "$target" ]; then
         echo "FALHA: $rel aponta para $p, que não existe"; status=1
       fi
     done <<<"$pointers"

@@ -135,4 +135,4 @@ D6, D8, D16, D19 e D20 do `PLAN.md`.
 
 ## Emendas
 
-Nenhuma.
+- 2026-12-22 — origem D29 da fase 01 — *Método*: ponteiro para reference de outra skill usa `${CLAUDE_PLUGIN_ROOT}/skills/<caminho>/references/x.md`; ponteiro com `..` é reprovado pelo `check-skills.sh`, porque o hook de leitura não aprova caminho com `..`.

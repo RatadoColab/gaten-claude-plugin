@@ -47,11 +47,13 @@ case_gitignore() {
   # repository with the same .gitignore, so the real checkout is never touched
   local r="$T_TMP/ignore-repo"
   mkdir -p "$r/video-production/evals" "$T_TMP/ws"
-  git -C "$r" init -q
+  git -C "$r" -c core.excludesFile=/dev/null init -q
   cp "$REPO_ROOT/.gitignore" "$r/.gitignore"
   ln -s "$T_TMP/ws" "$r/video-production/evals/workspaces"
-  assert "git ignora o link simbólico dos workspaces" git -C "$r" check-ignore -q video-production/evals/workspaces
-  assert "git status não lista o link dos workspaces" equals "$(git -C "$r" status --porcelain -- video-production)" ""
+  assert "git ignora o link simbólico dos workspaces" git -C "$r" -c core.excludesFile=/dev/null check-ignore -q video-production/evals/workspaces
+  assert "git status não lista o link dos workspaces" equals "$(git -C "$r" -c core.excludesFile=/dev/null status --porcelain -- video-production)" ""
+  printf 'video-production/evals/workspaces/\n' > "$r/.gitignore"
+  assert "controle: regra com barra final não ignora o link" fails_with 1 git -C "$r" -c core.excludesFile=/dev/null check-ignore -q video-production/evals/workspaces
   if [ -L "$VP_DIR/evals/workspaces" ] || [ -d "$VP_DIR/evals/workspaces" ]; then
     assert "git ignora os workspaces reais do checkout" git -C "$REPO_ROOT" check-ignore -q video-production/evals/workspaces
   fi
@@ -65,7 +67,7 @@ case_line_endings() {
   for f in hooks/allow-skill-read.sh scripts/validate-router.sh skills/video-production-router/SKILL.md .claude-plugin/plugin.json; do
     assert "fim de linha LF fixado pelo .gitattributes: $f" equals "$(git -C "$REPO_ROOT" check-attr eol -- "video-production/$f" | sed 's/.*: //')" lf
   done
-  assert "scripts do plugin sem CR" must_fail grep -rlI $'\r' "$VP_DIR/hooks" "$VP_DIR/scripts" "$VP_DIR/tests" "$VP_DIR/skills"
+  assert "arquivos do plugin sem CR" fails_with 1 grep -rlI "$(printf '\r')" "$VP_DIR/.claude-plugin" "$VP_DIR/hooks" "$VP_DIR/scripts" "$VP_DIR/tests" "$VP_DIR/skills"
 }
 
 # Copies only what the manifest describes (never the ignored eval media) into a new folder
@@ -76,6 +78,8 @@ copy_manifest_parts() {
 
 case_validate() {
   assert "claude plugin validate aceita o plugin" claude plugin validate "$VP_DIR"
+  copy_manifest_parts "$T_TMP/control"
+  assert "controle: a cópia parcial sem alteração é aceita" claude plugin validate "$T_TMP/control"
   copy_manifest_parts "$T_TMP/no-name"
   jq 'del(.name)' "$manifest" > "$T_TMP/no-name/.claude-plugin/plugin.json"
   assert "claude plugin validate reprova manifesto sem name" fails_with 1 claude plugin validate "$T_TMP/no-name"

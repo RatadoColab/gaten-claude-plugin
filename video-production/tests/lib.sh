@@ -52,6 +52,9 @@ must_fail() {
 fails_with() {
   local want="$1" rc
   shift
+  case "$want" in
+    ''|*[!0-9]*) echo "fails_with: código esperado inválido: $want"; return 1 ;;
+  esac
   "$@"
   rc=$?
   if [ "$rc" -ne "$want" ]; then
