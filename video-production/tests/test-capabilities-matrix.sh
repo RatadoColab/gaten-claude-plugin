@@ -12,11 +12,11 @@ matrix="$VP_DIR/skills/base/video-base/references/ffmpeg-capabilities.md"
 oracle() {
   cat <<'EOF'
 Transcrição no FFmpeg|whisper,ggml|-filters,whisper|faster-whisper,whisperx,SRT
-Legenda queimada|subtitles,ass,libass|-filters|mov_text
+Legenda queimada|`subtitles`,`ass`,libass|-filters|mov_text
 Títulos e textos|drawtext,libfreetype|-filters|Pillow,overlay
 Estabilização|vidstabdetect,vidstabtransform,libvidstab|-filters|deshake
 Conversão de cor e HDR→SDR|zscale,libzimg|-filters|colorspace,scale
-Ruído de fala por rede neural|arnndn,modelo|-filters,arnndn|afftdn
+Ruído de fala por rede neural|arnndn,modelo|-filters,arquivo|afftdn
 AV1 / H.265|libsvtav1,libx265|-encoders|libx264
 Encoder de hardware|h264_nvenc,h264_qsv,h264_videotoolbox,h264_vaapi|-encoders,1 quadro|libx264
 EOF
@@ -77,6 +77,9 @@ case_broken() {
   assert "alternativa vazia é reprovada" must_fail matrix_ok "$f"
   sed 's/`deshake`/`outro`/' "$matrix" > "$f"
   assert "alternativa diferente da spec é reprovada" must_fail matrix_ok "$f"
+  sed 's/ e o arquivo de modelo existe//' "$matrix" > "$f"
+  assert "controle: a remoção do arquivo de modelo mudou o arquivo" must_fail cmp -s "$f" "$matrix"
+  assert "detecção do ruído sem o arquivo de modelo é reprovada" must_fail matrix_ok "$f"
   { cat "$matrix"; printf '\n'; } | sed '/^| Encoder de hardware/a\
 | Recurso extra | x | y | z |' > "$f"
   assert "recurso a mais é reprovado" must_fail matrix_ok "$f"

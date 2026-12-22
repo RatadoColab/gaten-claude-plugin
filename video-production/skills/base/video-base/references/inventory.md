@@ -27,7 +27,7 @@ ffprobe -v error -select_streams v:0 -of json \
 - `rotation` 180: mesmas dimensões, de cabeça para baixo na gravação; o player corrige.
 - Sem side data: sem rotação.
 - O `ffmpeg` aplica a rotação ao recodificar (padrão `autorotate`), e a saída sai sem a marca; com `-c copy`, a marca segue.
-- Conferir se a marca está certa: extrair um quadro com a rotação aplicada (`ffmpeg -ss 1 -i "entrada.mp4" -frames:v 1 "edit/verificacao/rotacao.png"`) e olhar. Texto, rosto ou horizonte de lado indicam marca errada (conteúdo gravado deitado e marcado como em pé). Avisar e oferecer só trocar a marca, sem recodificar: `ffmpeg -n -display_rotation 0 -i "entrada.mp4" -c copy "edit/entrada-sem-rotacao.mp4"`.
+- Conferir se a marca está certa: extrair um quadro com a rotação aplicada numa pasta temporária (`t=$(mktemp -d)`, depois `ffmpeg -n -ss 1 -i "entrada.mp4" -frames:v 1 "$t/rotacao.png"`) e olhar. Texto, rosto ou horizonte de lado indicam marca errada (conteúdo gravado deitado e marcado como em pé). Avisar e oferecer só trocar a marca, sem recodificar: `ffmpeg -n -display_rotation 0 -i "entrada.mp4" -c copy "edit/entrada-sem-rotacao.mp4"`.
 
 ## VFR × CFR
 
@@ -38,7 +38,7 @@ ffprobe -v error -select_streams v:0 -read_intervals %+2 \
   -show_entries frame=pts_time -of csv=p=0 "entrada.mp4"
 ```
 
-Intervalos diferentes entre quadros (por exemplo, 20 ms e 46 ms alternados) = VFR. Intervalos iguais = CFR. Antes de `concat`, `xfade` e `trim`, normalizar VFR para CFR com `-fps_mode cfr -r <fps>` ou o filtro `fps=<fps>`.
+Intervalos diferentes entre quadros (por exemplo, 17 ms e 50 ms alternados) = VFR. Intervalos iguais = CFR. Antes de `concat`, `xfade` e `trim`, normalizar VFR para CFR no fps nominal da origem: numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia do filtergraph.
 
 ## Modelo de relatório para o usuário
 
@@ -47,6 +47,6 @@ Uma linha por arquivo, em português simples, com a dúvida no fim:
 - `tela.mp4`: 12,4 s, H.264 1920×1080, **VFR** (taxa de quadros variável: declara 60 fps, média de 30), áudio AAC estéreo 48 kHz com fala.
 - `celular.mp4`: 31,0 s, H.264 gravado em 1920×1080 com rotação de 90°, exibido em **1080×1920** (vertical), 30 fps CFR, áudio AAC.
 
-Num pedido só de análise, dizer também o que há no conteúdo: 2 ou 3 quadros olhados como imagem (cena, texto na tela) e o tipo de áudio pelo nível (`ebur128`, `silencedetect`): fala, música, tom constante ou silêncio. Deixar claro que o áudio foi medido, não ouvido.
+Num pedido só de análise, dizer também o que há no conteúdo: 2 ou 3 quadros, extraídos numa pasta temporária (`mktemp -d`) e olhados como imagem (cena, texto na tela) e o tipo de áudio pelo nível (`ebur128`, `silencedetect`): fala, música, tom constante ou silêncio. Deixar claro que o áudio foi medido, não ouvido.
 
 Dizer também o que chama a atenção para a edição pedida (VFR antes de juntar arquivos, vertical para redes, sem áudio, marca de rotação suspeita).

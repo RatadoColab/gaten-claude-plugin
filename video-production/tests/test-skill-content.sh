@@ -62,7 +62,7 @@ description_english() {
   desc=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } /^description:/ { sub(/^description:[[:space:]]*/, ""); print }' "$d/SKILL.md")
   [ -n "$desc" ] || { echo "sem description"; return 1; }
   printf '%s' "$desc" | LC_ALL=C grep -q '[^ -~]' && { echo "description com caracteres fora do ASCII: $desc"; return 1; }
-  printf '%s' "$desc" | grep -qiE '(^| )(o|a|de|para|com|vídeo|edição)( |$)' && { echo "description parece português: $desc"; return 1; }
+  printf '%s' "$desc" | grep -qiE '(^| )(de|do|da|para|com|uma|um|em|que|não|nao|vídeo|video[s]? de|edição|edicao|arquivo)( |$)' && { echo "description parece português: $desc"; return 1; }
   return 0
 }
 
@@ -82,6 +82,10 @@ check_skill() {
   assert "$s: cópia sem o termo \"$first\" é reprovada" must_fail terms_ok "$s" "$copy"
   printf -- '---\nname: x\ndescription: Skill base para edição de vídeo.\n---\n' > "$d/SKILL.md"
   assert "$s: description em português é reprovada" must_fail description_english "$s" "$copy"
+  printf -- '---\nname: x\ndescription: Skill base para editar arquivo com o FFmpeg.\n---\n' > "$d/SKILL.md"
+  assert "$s: description em português sem acento é reprovada" must_fail description_english "$s" "$copy"
+  printf -- '---\nname: x\ndescription: Cuts, joins and trims a video with FFmpeg, then checks the result.\n---\n' > "$d/SKILL.md"
+  assert "$s: description em inglês com artigo a passa" description_english "$s" "$copy"
 }
 
 list="${*:-$SKILLS}"

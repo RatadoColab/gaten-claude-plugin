@@ -14,7 +14,7 @@ Duas regras que nunca mudam:
 
 ## 1. Checagem do FFmpeg no primeiro pedido
 
-Se o contexto da sessão trouxer a linha `video-production: ...` do hook, partir dela. Senão, conferir antes de qualquer outra coisa a versão (`ffmpeg -version`), os filtros (`-filters`) e os encoders (`-encoders`):
+A linha `video-production: ...` do hook, se estiver no contexto, é só um ponto de partida: ela foi escrita no início da sessão. Conferir de novo antes de editar quando ela disser `ffmpeg não encontrado` ou `ffmpeg não respondeu`, quando um filtro ou encoder necessário estiver como `?`, quando o usuário disser que instalou ou atualizou o FFmpeg, e sempre que não houver linha. Conferir a versão (`ffmpeg -version`, e também `ffprobe -version`), os filtros (`-filters`) e os encoders (`-encoders`):
 
 ```bash
 ffmpeg -hide_banner -version | head -n 1
@@ -22,17 +22,17 @@ ffmpeg -hide_banner -filters | awk '$2=="drawtext"'
 ffmpeg -hide_banner -encoders | awk '$2=="libx265"'
 ```
 
-**FFmpeg não encontrado** (`command not found`, ou `ffmpeg` fora do `PATH`): parar antes de qualquer edição. Não criar `edit/`, não gerar arquivo. Descobrir o sistema (`uname -s`; no Linux, `/etc/os-release`) e mostrar o comando de instalação dele, sem rodar:
+**FFmpeg não encontrado** (`command not found` para `ffmpeg` ou para `ffprobe`): parar antes de qualquer edição. Não criar `edit/`, não gerar arquivo. Descobrir o sistema (`uname -s`; no Linux, `/etc/os-release`) e mostrar o comando de instalação dele, sem rodar:
 
-- Ubuntu ou Debian: `sudo apt install ffmpeg`
+- Ubuntu 24.04 ou mais novo, Debian 13 ou mais novo: `sudo apt install ffmpeg`
 - macOS: `brew install ffmpeg`
 - Windows: `winget install -e --id Gyan.FFmpeg`
 
-Outros sistemas: `references/ffmpeg-capabilities.md`. Explicar que, depois de instalar, é só repetir o pedido.
+O FFmpeg do `apt` de distribuições mais antigas é anterior a 6.1 (Ubuntu 22.04 traz 4.4, Debian 12 traz 5.1): nelas, oferecer a compilação estática (`references/ffmpeg-capabilities.md`), sem baixar. Outros sistemas: mesma referência. Explicar que, depois de instalar, é só repetir o pedido.
 
 **Versão.** Ler o número em `ffmpeg version X` (`n7.1` vale 7.1; `6.1.1-3ubuntu5` vale 6.1.1):
 
-- Anterior a **6.1**: a versão não é suportada pelo plugin. Avisar isso ao usuário, recomendar atualizar para 8.x ou 9.x (com o comando do sistema dele) e **não editar**, mesmo que o plano já tenha sido aprovado: a aprovação do plano não cobre uma versão sem suporte. Só seguir se o usuário, depois do aviso, pedir explicitamente para tentar assim mesmo.
+- Anterior a **6.1**: a versão não é suportada pelo plugin. Avisar isso ao usuário, recomendar atualizar para 8.x ou 9.x (pelo caminho do sistema dele, conferindo que o pacote da distribuição chega a 6.1) e **não editar**, mesmo que o plano já tenha sido aprovado: a aprovação do plano não cobre uma versão sem suporte. Só seguir se o usuário, depois do aviso, pedir explicitamente para tentar assim mesmo.
 - 6.1 ou mais nova: seguir sem aviso de versão; basta citar a versão no inventário ("FFmpeg 6.1, suportado"). 8.x e 9.x são as recomendadas.
 - Compilação de desenvolvimento (`N-12345-g...`, `git-2026-...`): tratar como recente e seguir.
 
@@ -51,7 +51,8 @@ ffprobe -v error -of json -show_entries \
 Informar ao usuário, em linguagem simples: codec, resolução, fps, CFR ou VFR, duração, faixas de áudio e rotação.
 
 - **Rotação:** o `ffprobe` informa largura e altura **sem** aplicar a rotação. A rotação vem do side data `Display Matrix` (o displaymatrix), campo `rotation`. Com 90, 270 ou −90, o vídeo aparece de pé: informar as dimensões exibidas já rotacionadas (gravado 1920×1080 com rotação de 90° → exibido **1080×1920**, vertical). Conferir num quadro extraído se a imagem fica de pé com a rotação aplicada; se texto ou horizonte ficarem de lado, a marca provavelmente está errada: avisar e oferecer corrigir só a marca.
-- **VFR:** `r_frame_rate` diferente de `avg_frame_rate` é indício de taxa variável; confirmar pelos intervalos entre quadros. Celular e gravação de tela costumam ser VFR. Escrever "VFR (taxa de quadros variável)" no inventário, com o fps declarado e o médio ("declara 45 fps, média de 30").
+- **Quadros do inventário e da análise** vão para uma pasta temporária (`mktemp -d`), nunca para `edit/`: antes da aprovação, `edit/` só recebe o inventário e `edit/transcripts/`.
+- **VFR:** `r_frame_rate` diferente de `avg_frame_rate` é indício de taxa variável; confirmar pelos intervalos entre quadros. Celular e gravação de tela costumam ser VFR. Escrever "VFR (taxa de quadros variável)" no inventário, com o fps declarado e o médio (por exemplo, "declara 60 fps, média de 29,97").
 - Sem faixa de áudio, ou sem vídeo: dizer isso antes de planejar.
 
 Comandos de cada medida, confirmação de VFR e modelo de relatório: `references/inventory.md`.
@@ -65,7 +66,7 @@ Pedido só de análise ("analise", "o que tem neste vídeo"): entregar o invent�
 1. Inventário (seção 2).
 2. Plano em 4 a 8 frases sem jargão: o que será feito, o arquivo que vai sair e o que pode ficar diferente do pedido.
 3. Aprovação explícita do usuário. Se ele já disse de antemão que aprova o plano, seguir e escrever "segui porque você já tinha aprovado o plano"; nunca citar uma aprovação que não aconteceu. Isso não dispensa as paradas da seção 1.
-4. Prévia curta (menor lado em 720 px) quando o render final for demorado.
+4. Prévia com o menor lado em 720 px (1280×720 ou 720×1280), sempre, antes do render final.
 5. Autoverificação (seção 7) na prévia e depois no arquivo final.
 6. Final: dizer os arquivos gerados, as medidas e o que não pôde ser verificado.
 
@@ -96,14 +97,14 @@ ffmpeg -n -i "entrada.mp4" -c:v libx264 -crf 20 -pix_fmt yuv420p \
 - `-movflags +faststart`: começa a tocar antes de baixar inteiro.
 - BT.709 marcado na saída (`bt709` nas três marcas), para a cor não mudar no player. Origem com outra marca (`bt2020`, `smpte170m`): manter a da origem ou converter de propósito (skill `color`), nunca só trocar a etiqueta.
 
-**VFR para CFR antes de `concat`, `xfade` e `trim`:** normalizar com `-fps_mode cfr -r 30` (ou o filtro `fps=30`). `-vsync` é obsoleto; não usar.
+**VFR para CFR antes de `concat`, `xfade` e `trim`:** normalizar no fps nominal da origem, numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia. `-fps_mode` é opção de saída: no mesmo comando do `xfade` ele não muda o que o filtro recebe. `-vsync` é obsoleto; não usar.
 
 ## 7. Verificação sem ver nem ouvir
 
 Não há como assistir nem ouvir o resultado. Verificar por medida:
 
 - `ffprobe` no arquivo final: duração, resolução, fps, codecs, `pix_fmt`.
-- Quadros PNG em pontos-chave (`-ss T -frames:v 1 edit/verificacao/quadro-T.png`), lidos como imagem; ficam em `edit/verificacao/`, separados da entrega.
+- Quadros PNG em pontos-chave (`-ss T -frames:v 1 edit/verificacao/<base>-T.png`), lidos como imagem; ficam em `edit/verificacao/`, separados da entrega, com o nome do arquivo conferido (prévia e final não dividem nome). Com `-n`, um arquivo que já existe não é regravado e o FFmpeg sai com 0: ler a mensagem `already exists` e dar nome novo.
 - Loudness e pico com `ebur128=peak=true`.
 
 Dizer sempre ao usuário o que não pôde ser verificado (por exemplo: "não consigo ouvir o áudio; os números estão dentro do alvo"). Comandos e limites: `references/verification.md`.

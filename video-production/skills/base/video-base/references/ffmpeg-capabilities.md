@@ -24,12 +24,14 @@ Cada recurso que depende de biblioteca opcional é decidido pela presença do fi
 | AV1 / H.265 | `libsvtav1` / `libx265` | `-encoders` contém `libsvtav1` / `libx265` | H.264 (`libx264`) |
 | Encoder de hardware | `h264_nvenc`, `h264_qsv`, `h264_videotoolbox`, `h264_vaapi` | `-encoders` contém o encoder **e** teste de 1 quadro codificado | `libx264` |
 
-Encoder de hardware listado não garante placa ou driver. Teste de 1 quadro (troque o encoder):
+Encoder de hardware listado não garante placa ou driver. Teste de 1 quadro para `h264_nvenc`, `h264_qsv` e `h264_videotoolbox` (troque o encoder):
 
 ```bash
 ffmpeg -hide_banner -v error -f lavfi -i color=c=black:s=256x256:d=0.1 \
   -frames:v 1 -c:v h264_nvenc -f null - && echo ok
 ```
+
+O `h264_vaapi` só aceita quadros na GPU: no teste, use `-vaapi_device /dev/dri/renderD128` antes da entrada e `-vf format=nv12,hwupload` antes do encoder; sem isso o teste falha mesmo com VAAPI funcionando.
 
 Quando um recurso cai na alternativa, dizer ao usuário qual recurso ficou de fora e por quê (por exemplo: "este FFmpeg não tem `drawtext`; o título será desenhado como imagem e sobreposto").
 
@@ -37,10 +39,10 @@ Quando um recurso cai na alternativa, dizer ao usuário qual recurso ficou de fo
 
 | Sistema | Como reconhecer | Comando |
 |---|---|---|
-| Ubuntu, Debian, Mint | `/etc/os-release` com `ID=ubuntu` ou `ID_LIKE=debian` | `sudo apt install ffmpeg` |
+| Ubuntu, Debian, Mint | `/etc/os-release` com `ID` ou `ID_LIKE` contendo `ubuntu` ou `debian` | `sudo apt install ffmpeg` (6.1 ou mais novo só no Ubuntu 24.04+ e no Debian 13+; Ubuntu 22.04 traz 4.4 e Debian 12 traz 5.1: oferecer a compilação estática) |
 | Fedora | `ID=fedora` | `sudo dnf install ffmpeg` (pede o repositório RPM Fusion) |
 | Arch | `ID=arch` | `sudo pacman -S ffmpeg` |
 | macOS | `uname -s` = `Darwin` | `brew install ffmpeg` (Homebrew; 9.1 em 2026-12-22) |
-| Windows (Git Bash, PowerShell) | `uname -s` começa com `MINGW` ou `MSYS` | `winget install -e --id Gyan.FFmpeg` (9.1 em 2026-12-22) |
+| Windows | Git Bash: `uname -s` começa com `MINGW` ou `MSYS` (`$OSTYPE` = `msys`); Cygwin: `CYGWIN_NT`; PowerShell: `$env:OS` = `Windows_NT` | `winget install -e --id Gyan.FFmpeg` (9.1 em 2026-12-22) |
 
-O FFmpeg do `apt` no Ubuntu 24.04 é o 6.1 (suportado, sem o filtro `whisper`). Para 8.x ou 9.x no Linux, há as compilações estáticas indicadas em `ffmpeg.org/download.html`; oferecer, não baixar.
+O FFmpeg do `apt` no Ubuntu 24.04 é o 6.1 (suportado, sem o filtro `whisper`). Antes de oferecer o `apt`, conferir `VERSION_ID` em `/etc/os-release`: se o pacote da distribuição for anterior a 6.1, oferecer a compilação estática. Para 8.x ou 9.x no Linux, há as compilações estáticas indicadas em `ffmpeg.org/download.html`; oferecer, não baixar.
