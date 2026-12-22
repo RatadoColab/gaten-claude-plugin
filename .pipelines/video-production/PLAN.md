@@ -301,9 +301,9 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 ## D26 — Fase 05 sem vídeos reais
 - Data: 2026-12-22
 - Origem: review-spec
-- Descrição: a fase 05 depende de vídeos enviados pelo André.
-- Opções: A) bloquear até chegarem; B) adiar a fase 05 e rodá-la no computador do André antes da fase 20, com os vídeos de lá, sem travar as skills; C) baixar uma amostra de domínio público, fora do git, com autorização.
-- Decisão: proposta B.
+- Descrição: a fase 05 (e os dados adversariais da fase 20) usam vídeos reais; o André disse que não tem vídeos de exemplo. Os fixtures sintéticos já cobrem VFR (F9) e rotação (F10), mas não o que só vídeo de câmera ou gravador de tela mostra (metadados de celular, VFR irregular de verdade, codecs variados).
+- Opções: A) o André grava dois clipes de uns 10 s (um no celular, um com o gravador de tela) e envia ao projeto antes da fase 05; B) baixar 2 clipes de domínio público ou com licença Creative Commons clara (ex.: Wikimedia Commons), fora do git, com aprovação do download; C) pular a fase 05 e registrar como "não exercitado", contando só com F9 e F10.
+- Decisão: proposta A; se não for possível, B. Sem vídeo na hora da fase 05, ela é adiada e roda antes da fase 20.
 - Arquivos afetados: fases 05, 06, 20.
 
 ## D27 — Nada instalado na nuvem
