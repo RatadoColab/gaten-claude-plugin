@@ -215,9 +215,17 @@ Para conter o consumo de tokens (o corpo do SKILL.md é sempre carregado quando 
 - **Código inline:** no máximo **1 bloco curto (<8 linhas) por seção**; exemplos maiores ou repetidos vão para `references/`.
 - **Sem duplicação:** uma informação vive em um único lugar — não repetir no corpo o que já está num reference (nem entre skills). Tópicos transversais têm fonte autoritativa única (ex.: segurança de aplicação → `domains/security`; acessibilidade WCAG 2.2 → `domains/ui-components`; performance Vue → `languages/vue`; UX de formulários → `domains/forms`); as demais skills apenas apontam.
 
+## Pendências
+
+Pendências deste repositório são registradas só como issues do GitHub (`RatadoColab/gaten-claude-plugin`). Não criar arquivo de pendências no repositório.
+
+- Uma issue por pendência. O corpo traz: **Registrado em**, **Dono** (ou "sem dono"), **Contexto** suficiente para retomar sem reinvestigar, **Ação** e **Critério de pronto**.
+- Labels: `bug` (defeito), `enhancement` (melhoria ou ideia), `documentation` (documentação ou validação de instalação), `question` (decisão em aberto).
+- Fatos novos entram como comentário na issue.
+- Ao resolver, fechar a issue citando o commit ou o PR. Se a decisão for não fazer, fechar como "not planned" com a justificativa.
+- **Migração em andamento:** ainda há pendências antigas em `docs/pending/` (diretório fora do git, só na máquina do mantenedor). Elas devem ser migradas para issues; não acrescentar novas entradas lá. As que já estavam versionadas (`PENDENCIAS.md`/`PENDING.md`) são as issues #1 a #6.
+
 ## Autores
 
 - André Proto <andre.proto@gmail.com>
 - Aparecido Hermogenes Leite <soulrunna@gmail.com>
-
-Pendências abertas: ver `docs/pending/PENDING.md` (diretório fora do git).
