@@ -10,6 +10,12 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 
 ## P-002 — Invariante 3 (ordem de queima) sem check por script
 - Registrada em: 2026-12-22
-- Contexto: a spec não define check que prove a ordem de queima da legenda; hoje depende das `expectations` do grader e da revisão R4.
+- Contexto: a spec não define check que prove a ordem de queima da legenda; hoje depende das `expectations` do grader e das revisões R4 e R6.
 - Dono: sem dono
 - Pronto quando: o André decide se aceita a cobertura por grader e revisão ou se a fase 08 ganha um check (ex.: comparar quadro com legenda × quadro reenquadrado).
+
+## P-003 — Formato da tag: D-20 × `claude plugin tag`
+- Registrada em: 2026-12-22
+- Contexto: D-20 da spec define `video-production-v0.1.0`; o `claude plugin tag` do Claude Code cria `video-production--v0.1.0`. O `CHANGELOG.md` (fase 17) cita o link da tag.
+- Dono: André
+- Pronto quando: formato escolhido e, se mudar, emenda em D-20 e na fase 17.

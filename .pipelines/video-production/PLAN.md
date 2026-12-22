@@ -7,8 +7,9 @@ Modo: assistido
 Teto de gasto: sem gasto externo
 Teto de delta: 2500 linhas
 Git: repositório
+Ambiente da Etapa 2: nuvem (Claude Duet), exceto as fases 16 e 19, no computador do André (D10, D11)
 Branch de trabalho: feature/video-production (principal: develop; nada é feito na develop nem na main)
-Base: a gravar no portão (HEAD atual da branch: e2f3fd4)
+Base: a gravar no portão (HEAD da branch no dia da aprovação)
 Portão: pendente
 
 > Etapa 1 em andamento. Os valores de `Versionamento`, `Modo`, `Teto de delta`, a tabela de autorização e a divisão em fases são **propostas** e só valem depois de aprovados pelo André no portão (seção 4.7 do `ptp.md`). Os pontos que dependem dele estão em "Pontos a validar".
@@ -17,7 +18,7 @@ Portão: pendente
 
 - **Ponto A:** o repositório `RatadoColab/gaten-claude-plugin` tem um único plugin, `fullstack-development`. Não existe nenhuma pasta `video-production/`. A spec aprovada está em `.claude/specs/video-production.md` (commit `e2f3fd4`).
 - **Ponto B:** o plugin `video-production` 0.1.0 completo conforme a spec: um router registrado, `video-base` e 9 skills de domínio criadas com o fluxo do `skill-creator`, hooks, scripts de verificação, fixtures sintéticos, comando `new-edit`, evals de disparo e documentação, com os 15 cenários de aceite (CA-1 a CA-15) e os casos de teste da spec provados por comando.
-- **Critério de aceite geral:** todos os CTs da matriz `notes/coverage-matrix.md` provados (`provados / total` = 42/42), `fullstack-development/` intacto (CA-13) e homologação feita no ambiente real, com o que não foi exercitado listado.
+- **Critério de aceite geral:** nenhum CT da matriz `notes/coverage-matrix.md` em `pendente` (42 CTs: provados por script, provados manualmente na homologação ou registrados como não exercitados com motivo), `fullstack-development/` intacto (CA-13) e homologação feita no ambiente real, com o que não foi exercitado listado.
 
 ## Referências
 
@@ -31,13 +32,15 @@ Portão: pendente
 
 | Autorizado | Limite |
 |---|---|
-| Commits locais na `feature/video-production` | Um por fase (mais os de correção de revisão), padrão `video-production: fase N - <tema>`, depois dos testes |
-| `git push` da `feature/video-production` | Só no modo assistido, ao fechar cada fase; nunca `--force` |
-| Escrita em arquivos | Só em `video-production/`, `.pipelines/video-production/`, `.claude-plugin/marketplace.json` (acrescentar a entrada), `.gitignore` (acrescentar 3 linhas) e `README.md` da raiz (fase 17) |
-| Escrita fora do repositório | Só em diretórios temporários de teste (`mktemp -d`) e em `~/.cache/video-production/` |
-| Instalação de pacotes e download de modelos | Nenhuma por padrão; cada uma pedida ao André com nome, tamanho e destino (D-12 da spec). Previstas: `espeak-ng` (fase 02), `faster-whisper` e modelo `small` (fase 07), FFmpeg 8.x/9.x (fase 05 ou 19) |
+| Commits locais na `feature/video-production` | Um por fase (mais os de correção de revisão), padrão `video-production: fase N - <tema>`, depois dos testes; `wip:` antes de pausar |
+| `git push` da `feature/video-production` | Só no modo assistido, ao fechar cada fase e depois de cada commit `wip:` (D12); nunca `--force` |
+| Escrita em arquivos do repositório | Só em `video-production/`, `.pipelines/video-production/`, `.claude-plugin/marketplace.json` (acrescentar a entrada), `.gitignore` (acrescentar 3 linhas), `README.md` da raiz (fases 17 e 19, só acréscimos) e `.claude/specs/video-production.md` (só as emendas aprovadas no portão: D1, D3, D5, D6, D7, D14, D25) |
+| Escrita fora do repositório, na nuvem | Diretórios temporários (`mktemp -d`), `~/.cache/video-production/` e `/mnt/project-files/video-production/` (workspaces, revisões estáticas, vídeos reais, `tools-cache/`; D12, D14) |
+| Escrita fora do repositório, no computador do André | Diretórios temporários e o comando temporário que o `run_loop` grava em `.claude/commands/` do projeto, removido ao fim (fase 16) |
+| Instalação de pacotes e download de modelos | Nenhuma por padrão; cada uma pedida ao André com nome, tamanho e destino (D-12 da spec). Previstas na nuvem: `espeak-ng` (fase 02), build estático do FFmpeg 8.x/9.x em `/mnt/project-files/video-production/tools-cache/` (fase 05 ou 20), `faster-whisper` e modelo `small` (fase 20). No computador do André: o que faltar para as fases 16 e 19 (FFmpeg, `python3`, `skill-creator`), pedido no pré-voo |
+| Configuração do Claude Code do André | Instalar o marketplace local da branch (fase 16) e desinstalar antes do passo do README (fase 19), cada vez com pedido explícito |
 | Remoções de código nomeadas | Nenhuma (o trabalho só cria arquivos) |
-| `fullstack-development/` | Vedado: nenhuma alteração (restrição da spec, CA-13) |
+| `fullstack-development/` | Vedado: nenhuma alteração (restrição da spec, CA-13, D13) |
 | PR, merge, bump de versão, tag, issues no GitHub | Não autorizados: só a pedido do André |
 | Gasto externo | Nenhum. Tokens: não medido |
 | Enfraquecer oráculo | — motivo: nenhum caminho autorizado |
@@ -45,31 +48,32 @@ Portão: pendente
 
 ## Fases em visão geral
 
-As três entregas da spec (D-10) viram pontos de revisão do pipeline, na mesma branch (ver D1).
+As três entregas da spec (D-10) viram pontos de revisão do pipeline, na mesma branch (D1): A = fases 01–05, B = 06–11, C = 12–20.
 
 | Fase | Objetivo | Escopo | Pronto quando | Revisão | Detalhamento |
 |---|---|---|---|---|---|
-| 01 | Esqueleto e menor recorte arquitetural | `plugin.json`, marketplace, `.gitignore`, LICENSE, router, `video-base` mínima, hook de leitura, `validate-router.sh`, `check-skills.sh`, `tests/` | CT-1, CT-2, CT-3, CT-21, CT-27 e fumaça do router na estação | high | `phases/01-skeleton.md` |
-| 02 | Base de provas | `make-fixtures.sh`, `check-evals.sh`, FFmpeg falso, ferramentas do pipeline | CT-30, fixtures F1–F15 conferidos | high | `phases/02-test-harness.md` |
-| 03 | Hook `SessionStart` | detecção de vídeos, FFmpeg, filtros e ferramentas | CT-17, CT-19, silêncio de D-16 | high | `phases/03-session-start-hook.md` |
+| 01 | Esqueleto e menor recorte arquitetural | `plugin.json`, marketplace, `.gitignore`, LICENSE, router, `video-base` mínima, hook de leitura, `validate-router.sh`, `check-skills.sh`, `tests/` | CT-1, CT-2, CT-3, CT-21, CT-27 e manifesto validado pelo `claude plugin validate` | high | `phases/01-skeleton.md` |
+| 02 | Base de provas | `make-fixtures.sh`, `check-evals.sh` com o esquema de checks, FFmpeg falso, ferramentas do pipeline | CT-30, fixtures F1–F15 conferidos | high | `phases/02-test-harness.md` |
+| 03 | Hook `SessionStart` | detecção de vídeos, FFmpeg, filtros e ferramentas, linha de formato fixo | CT-17, CT-19, silêncio de D-16 | high | `phases/03-session-start-hook.md` |
 | 04 | Skill `video-base` completa | RF-6, RF-17, RF-18 com o `skill-creator` | CT-31, CA-9, metade "6.0" do CT-18 | high | `phases/04-video-base.md` |
-| 05 | Fumaça no ambiente real | plugin instalado da branch na máquina real, vídeo real | inventário e linha do hook conferidos | none | `phases/05-smoke-real.md` |
-| 06 | Skill `cutting` (molde do lote) | RF-7, D-13, D-14 | CT-4, CT-5, CT-6, CT-38 | high | `phases/06-cutting.md` |
-| 07 | Skill `transcription` | RF-8, D-12 | CT-18, CT-26 | medium | `phases/07-transcription.md` |
-| 08 | Skill `captions` | RF-9 | CT-9, CT-10, CT-11, CT-41 | medium | `phases/08-captions.md` |
+| 05 | Fumaça com vídeos reais (nuvem) | vídeos reais enviados ao projeto, FFmpeg novo se aprovado | linha do hook e inventário conferidos | none | `phases/05-smoke-real.md` |
+| 06 | Skill `cutting` (molde do lote) | RF-7, D-13, D-14, EDL | CT-4, CT-5, CT-6, CT-38 | high | `phases/06-cutting.md` |
+| 07 | Skill `transcription` | RF-8, D-12, cache semeado | CT-18, CT-26 (sem motor) | medium | `phases/07-transcription.md` |
+| 08 | Skill `captions` | RF-9, regimes tradicional e dinâmico | CT-9, CT-10, CT-11, CT-41 | medium | `phases/08-captions.md` |
 | 09 | Skill `audio` | RF-10 | CT-7, CT-8, CT-39 | medium | `phases/09-audio.md` |
 | 10 | Skill `quality` | RF-11 | CT-16, CT-36, CT-40 | medium | `phases/10-quality.md` |
-| 11 | Skill `export` | RF-15 | CT-12, CT-13, CT-14, CT-25 | medium | `phases/11-export.md` |
+| 11 | Skill `export` | RF-15 | CT-12, CT-13, CT-14, CT-25 (metade nuvem) | medium | `phases/11-export.md` |
 | 12 | Skill `color` | RF-12 | CT-33 | medium | `phases/12-color.md` |
-| 13 | Skill `effects` | RF-13 | CT-15, CT-37 | medium | `phases/13-effects.md` |
+| 13 | Skill `effects` | RF-13, velocidade e ocultação de dados | CT-15, CT-37 | medium | `phases/13-effects.md` |
 | 14 | Skill `motion-graphics` | RF-14, RF-19, D-6, D-19 | CT-20, CT-42 | medium | `phases/14-motion-graphics.md` |
 | 15 | Comando `new-edit` | RF-21, RF-22, RF-23, D-17 | CT-22, CT-34, CA-11 | high | `phases/15-new-edit.md` |
-| 16 | Disparo do router | RF-27, RF-28, RNF-1 | CT-24, CT-28, CT-35 | medium | `phases/16-router-trigger.md` |
+| 16 | Disparo do router (computador do André) | fumaça com o plugin carregado, RF-27, RF-28, RNF-1 | CT-24, CT-28, CT-35 | medium | `phases/16-router-trigger.md` |
 | 17 | Documentação | RF-31, README da raiz, CHANGELOG | CT-29 | medium | `phases/17-docs.md` |
-| 18 | Revisão de segurança | `/security-review` e `security-reviewer` | achados triados e corrigidos | high | `phases/18-security.md` |
-| 19 | Homologação e revisão final | ambiente real, dados adversariais, CT-23, CT-32 | todos os CTs re-provados no real; revisão `xhigh` | xhigh | `phases/19-homologation.md` |
+| 18 | Revisão de segurança | `/security-review` e `security-reviewer` | achados triados por script | high | `phases/18-security.md` |
+| 19 | Homologação no computador do André | README seguido na ordem, disparo final, CT-23, CT-32, CT-25 somente leitura | provas locais e manuais | none | `phases/19-homologation-local.md` |
+| 20 | Homologação na nuvem e revisão final | FFmpeg ≥ 8 com `whisper`, F11, iteração `homolog`, dados adversariais, revisão `xhigh` | matriz sem pendente; revisão final triada | xhigh | `phases/20-homologation-cloud.md` |
 
-Pontos de revisão agrupada (modo assistido): ver `RUNBOOK.md`, tabela "Agrupamento de revisões". As fases 07 a 14 são revisadas nos pontos R4 a R6.
+Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento de revisões". As fases 07 a 14 são revisadas nos pontos R4 a R6; a 19 entra na revisão final (R10).
 
 ## Tabela de status
 
@@ -94,13 +98,16 @@ Pontos de revisão agrupada (modo assistido): ver `RUNBOOK.md`, tabela "Agrupame
 | 17 | pendente | | | | |
 | 18 | pendente | | | | |
 | 19 | pendente | | | | |
+| 20 | pendente | | | | |
 
 ## Pré-voo do pipeline inteiro (2026-12-22, estação = este container na nuvem)
 
 - FFmpeg 6.1.1 (Ubuntu 24.04.5), com `libass`, `libfreetype`, `libvidstab`, `libzimg`, `arnndn`, `libx264`, `libx265`, `libsvtav1`; **sem** o filtro `whisper` (exige ≥ 8.0). Atende o mínimo de D-11, não a pré-condição da spec (FFmpeg ≥ 8.0).
 - Ausentes: `espeak-ng`, `auto-editor`, `scenedetect`, `faster_whisper`, `whisperx`. Presentes: Python 3 com Pillow, `jq`, `claude` com `plugin eval`, `skill-creator`.
 - Consequência: F11 (fala), CT-26 e o caminho do filtro `whisper` não rodam na estação sem instalação. Entram como "não exercitado da estação" e prova obrigatória da homologação (fase 19), salvo se o André autorizar as instalações.
-- Ambiente real (máquina de quem usa o plugin, com Claude Code instalado e vídeos reais): a definir com o André (ponto a validar 2). Detalhes em `notes/discovery.md`.
+- `claude -p` não autentica na nuvem ("Claude Code isn't signed in inside this container"), então `claude plugin eval`, o `run_loop` do `skill-creator` e qualquer fumaça com o plugin carregado não rodam aqui (D11). `claude plugin validate` roda.
+- O container da nuvem é recriado depois de um tempo parado: o clone e os workspaces se perdem (D12).
+- Execução na nuvem decidida pelo André em 2026-12-22 (D10). Detalhes em `notes/discovery.md`.
 
 ## Decisões
 
@@ -108,7 +115,7 @@ Pontos de revisão agrupada (modo assistido): ver `RUNBOOK.md`, tabela "Agrupame
 - Data: 2026-12-22
 - Origem: emenda
 - Descrição: a spec deixou como alternativa (D-10) usar o pipeline PTP. O André pediu o PTP. O PTP exige branch única; D-10 previa um PR por entrega.
-- Opções: A) um PR único no fim, da `feature/video-production` para a `develop` (mais simples com branch única); B) um PR por entrega, abertos da mesma branch ao fim das fases 05, 11 e 19, merge sem squash (mantém a entrega gradual, exige cuidado com o histórico).
+- Opções: A) um PR único no fim, da `feature/video-production` para a `develop` (mais simples com branch única); B) um PR por entrega, abertos da mesma branch ao fim das fases 05, 11 e 20, merge sem squash (mantém a entrega gradual, exige cuidado com o histórico).
 - Decisão: proposta A, a confirmar pelo André no portão. As entregas A, B e C viram os pontos de revisão R1–R2, R3–R5 e R6–R10 do RUNBOOK.
 - Arquivos afetados: `PLAN.md`, `RUNBOOK.md`, `.claude/specs/video-production.md` (emenda em D-10 depois do portão).
 
@@ -132,9 +139,9 @@ Pontos de revisão agrupada (modo assistido): ver `RUNBOOK.md`, tabela "Agrupame
 - Data: 2026-12-22
 - Origem: emenda
 - Descrição: os CTs de ponta a ponta passam com 2 de 3 execuções do `skill-creator`; isso precisa de um agregador executável que leia o estado gravado nos workspaces.
-- Opções: A) ferramentas em `.pipelines/video-production/tools/` (`check-e2e.sh`, `check-skill-evidence.sh`, `smoke-router.sh`, `check-router-eval.sh`, `smoke-coexist.sh`), escritas nas fases 01, 02 e 16; B) acrescentá-las a `video-production/scripts/`.
+- Opções: A) ferramentas em `.pipelines/video-production/tools/` (`check-e2e.sh` e `check-skill-evidence.sh` na fase 02, `check-real-hook.sh` na 05, `smoke-router.sh`, `check-router-eval.sh` e `smoke-coexist.sh` na 16, `check-root-readme.sh` na 17, `check-triage.sh` na 18), com os testes em `tools/tests/test-tools.sh`; B) acrescentá-las a `video-production/scripts/`.
 - Decisão: proposta A (não mudam o plugin entregue).
-- Arquivos afetados: fases 01, 02, 16.
+- Arquivos afetados: fases 02, 05, 16, 17, 18.
 
 ## D5 — Casos de recurso ausente por skill (CT-39 a CT-42)
 - Data: 2026-12-22
@@ -156,7 +163,7 @@ Pontos de revisão agrupada (modo assistido): ver `RUNBOOK.md`, tabela "Agrupame
 - Data: 2026-12-22
 - Origem: emenda
 - Descrição: o PTP só aceita prova manual na fase de homologação. CT-23 (parar após 3 correções) é manual na spec; CT-24 (disparo) é "manual (registro)", mas o comando de disparo é executável.
-- Opções: A) CT-23 vai para a fase 19 com prova manual; CT-24 vira prova por `tools/check-router-eval.sh` (≥ 80% positivos, 0 negativos) na fase 16; B) manter como na spec e marcar as fases 15 e 16 como homologação.
+- Opções: A) CT-23 vai para a fase 19 (homologação no computador do André) com prova manual; CT-24 vira prova por `tools/check-router-eval.sh` (≥ 80% positivos, 0 negativos) na fase 16; B) manter como na spec e marcar as fases 15 e 16 como homologação.
 - Decisão: proposta A.
 - Arquivos afetados: fases 15, 16, 19.
 
@@ -174,22 +181,150 @@ Pontos de revisão agrupada (modo assistido): ver `RUNBOOK.md`, tabela "Agrupame
 - Decisão: proposta: a fase 01 cria `skills/base/video-base/SKILL.md` só com a checagem do FFmpeg; a fase 04 completa a skill pelo fluxo do `skill-creator`.
 - Arquivos afetados: fases 01, 04.
 
+## D10 — Etapa 2 na nuvem
+- Data: 2026-12-22
+- Origem: emenda
+- Descrição: pergunta da abertura sobre o ambiente de teste.
+- Decisão: a execução roda na nuvem (Claude Duet); decidido pelo André.
+- Arquivos afetados: `PLAN.md`, `RUNBOOK.md`, fases 05, 19 e 20.
+
+## D11 — O que só roda no computador do André
+- Data: 2026-12-22
+- Origem: emenda
+- Descrição: na nuvem o `claude -p` não tem login, então o disparo real do router (CT-24, CA-10), a convivência com o `fullstack-development` (CT-35, CA-14), o `run_loop` (RF-28) e a fumaça com o plugin carregado não podem ser provados aqui. CT-32 (macOS ou Git Bash) e o procedimento do README também pedem a máquina de quem usa.
+- Opções: A) a fase 16 e as provas locais da 19 rodam numa sessão no computador do André (sessão local do Claude Code ou Remote Control), com os resultados commitados; B) o André roda os scripts e envia os resultados; C) simular o disparo com subagentes (não mede o disparo real; não recomendado).
+- Decisão: proposta A, a confirmar pelo André.
+- Arquivos afetados: fases 01, 16, 19, 20.
+
+## D12 — Estado do trabalho na nuvem
+- Data: 2026-12-22
+- Origem: emenda
+- Descrição: o container é recriado depois de um tempo parado; só o git remoto e a pasta do projeto sobrevivem.
+- Decisão: proposta: cada sessão clona a branch; `make-fixtures.sh` regenera os fixtures no início; `video-production/evals/workspaces/` é um link para `/mnt/project-files/video-production/workspaces/`, e as mídias de saída de uma fase são apagadas depois do fechamento (ficam os JSON de nota e o `benchmark.json`); push ao fechar cada fase e commit `wip:` com push antes de pausar.
+- Arquivos afetados: `RUNBOOK.md`, tabela de autorização.
+
+## D13 — Invariantes e CA-13 não cedem
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: a seção 4.5 exige via de exceção pré-declarada para cada invariante.
+- Decisão: proposta: as 3 invariantes da spec e o CA-13 (nada muda em `fullstack-development/`) não têm exceção neste pipeline; mudança só por emenda da spec aprovada pelo André; correção do `fullstack-development` (P-001) vai em PR separado.
+- Arquivos afetados: todas as fases (linha Compatibilidade).
+
+## D14 — `.gitignore` sem barra final e vídeos reais fora do repositório
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: uma regra com barra final não ignora o link simbólico dos workspaces (D12), e o `git add -A` da medição de delta o commitaria. Vídeos reais dentro do repositório também seriam pegos.
+- Decisão: proposta: as 3 linhas do `.gitignore` sem barra final (emenda pequena em "Arquivos esperados" da spec); vídeos reais em `/mnt/project-files/video-production/real-samples/`; critério "nenhuma mídia no git" em toda fase.
+- Arquivos afetados: fases 01 a 20, `RUNBOOK.md`.
+
+## D15 — Clone com a `develop` e CA-13 pelo ponto de saída
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: `git clone --depth N -b <branch>` implica `--single-branch`, sem `origin/develop`, e a prova do CA-13 sairia com 128. Comparar com a ponta da `develop` também acusaria falso quando ela avançar.
+- Decisão: o início de sessão busca a `develop` (`git fetch --depth 50 origin develop:refs/remotes/origin/develop`) e a prova usa `git diff --quiet "$(git merge-base origin/develop HEAD)" -- fullstack-development/`.
+- Arquivos afetados: `RUNBOOK.md`, fases 01 a 20.
+
+## D16 — Executor das execuções de ponta a ponta
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: um executor que recebe a spec da fase vê os valores esperados e contamina o teste; um executor sem usuário para no plano (a `video-base` pede aprovação); a saída precisa de lugar fixo.
+- Opções da linha de base `without_skill`: A) sem o plugin (mede o plugin inteiro); B) router e `video-base` sem a skill de domínio.
+- Decisão: proposta: prompt do executor fixo no RUNBOOK (tarefa, caminhos das skills, caminho do vídeo, frase de pré-aprovação; nunca a spec nem os `checks`); projeto = `run-K/`, vídeo em `run-K/inputs/`, saídas em `run-K/inputs/edit/`, resposta final em `run-K/outputs/response.md`; linha de base A; a frase de pré-aprovação vale em todas as fases menos a 15, onde a resposta simulada é "não" ou "sim" conforme o caso.
+- Arquivos afetados: `RUNBOOK.md`, fases 04, 06 a 15.
+
+## D17 — FFmpeg falso que recusa de verdade
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: um falso que só esconde a listagem deixa o filtro "ausente" funcionar, e CT-18 e CT-39 a CT-42 passariam em falso. O `PATH` também não persiste entre chamadas do executor.
+- Opções de entrega ao executor: A) o prompt informa o caminho do FFmpeg deste ambiente como fato ("use `PATH=<dir>:$PATH` em todo comando"); B) rodar esses casos no computador do André com `claude -p` e `PATH` controlado; C) aceitar cobertura por leitura e revisão.
+- Decisão: proposta A; o falso sai 1 com `No such filter` ao usar item oculto e registra as chamadas em `run-K/fake-ffmpeg.log`, o que também prova qual filtro foi usado.
+- Arquivos afetados: fases 02, 04, 07 a 10, 13, 14.
+
+## D18 — Esquema e tipos extras de `checks`
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: os tipos mínimos de RF-25 não medem CT-6 (pausas), CA-15 (pico nas junções), CT-41 (codec da legenda), CT-13 (duas dimensões e proporção), o regime dinâmico e os avisos na resposta.
+- Decisão: proposta: tipos extras `silence_gaps`, `junction_peaks`, `scodec`, `dims` com lista, `aspect_delta`, `ass_dynamic`, `file_exists`, `file_contains`, `fake_log_contains` e `fake_log_absent`; `mean_color_delta` definido como média por pixel de |Δ|; contagem de texto por caracteres. Esquema na fase 02.
+- Arquivos afetados: fases 02 e de skill.
+
+## D19 — Oráculo literal aprovado no portão
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: os valores esperados morariam só no `evals.json` escrito na própria fase, e o primeiro item do escopo ("todos os itens do RF") não tinha prova.
+- Decisão: cada fase de skill traz a tabela "Casos e valores esperados" e a lista "Termos obrigatórios"; `tests/test-evals-values.sh <skill>` compara o `evals.json` com a tabela e `tests/test-skill-content.sh <skill>` exige os termos.
+- Arquivos afetados: fases 04, 06 a 15.
+
+## D20 — `source_unchanged` em todo caso e graders do router por nome
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: a invariante 1 só era checada em 2 casos; no computador do André, o `fullstack-development` instalado poderia disparar nos negativos e reprovar o grader.
+- Decisão: `check-skill-evidence.sh` reprova caso com vídeo de entrada sem `source_unchanged`; os graders do router usam `input_match` com o nome `video-production-router`, como `fullstack-development/evals/router-neg-pipeline-cicd/graders/not-fired.md`.
+- Arquivos afetados: fases 02, 16 e de skill.
+
+## D21 — Homologação em duas fases
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: uma fase única de homologação não rodaria o `check-proofs --run` inteiro em nenhuma das máquinas.
+- Opções: A) fase 19 no computador do André e fase 20 na nuvem, com a revisão final por último; B) versionar um resumo do disparo e provar tudo na nuvem; C) homologação inteira no computador do André.
+- Decisão: proposta A.
+- Arquivos afetados: fases 19 e 20, matriz.
+
+## D22 — CT-25 dividido
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: a sessão da nuvem roda como root, e `chmod` não impede a escrita.
+- Decisão: proposta: a metade "nome especial" (F15) roda na fase 11, na nuvem; a metade "pasta somente leitura" roda na fase 19, como usuário comum.
+- Arquivos afetados: fases 11 e 19.
+
+## D23 — Cache semeado no lugar do motor de transcrição
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: CT-26 e CA-11 dependeriam de um motor instalado na fase 07.
+- Decisão: proposta: o caso semeia `edit/transcripts/` com um JSON nomeado pelo SHA-256 do fixture e prova o reuso sem motor; o motor real é provado na fase 20.
+- Arquivos afetados: fases 07, 15, 20.
+
+## D24 — README da raiz sem bump
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: o PTP (seção 6.6) só atualiza README com bump; a restrição da spec (`.claude/specs/video-production.md:139`) manda acrescentar o plugin ao README da raiz.
+- Decisão: a restrição da spec prevalece; só acréscimos, provados por `check-root-readme.sh`.
+- Arquivos afetados: fase 17.
+
+## D25 — Extensões de vídeo em qualquer caixa
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: celulares gravam `.MOV` e `.MP4`; a spec lista as extensões em minúsculas.
+- Opções: A) busca com `-iname` (emenda em RF-16); B) só minúsculas.
+- Decisão: proposta A.
+- Arquivos afetados: fase 03, `.claude/specs/video-production.md` (RF-16).
+
+## D26 — Fase 05 sem vídeos reais
+- Data: 2026-12-22
+- Origem: review-spec
+- Descrição: a fase 05 depende de vídeos enviados pelo André.
+- Opções: A) bloquear até chegarem; B) adiar a fase 05 e rodá-la antes da fase 20, sem travar as skills; C) baixar uma amostra de domínio público, fora do git, com autorização.
+- Decisão: proposta B.
+- Arquivos afetados: fases 05, 06, 20.
+
 ## Riscos e pontos a validar
 
 Riscos:
-- R1 — Estação sem `whisper`, `espeak-ng` e `faster-whisper`: F11, CA-6 com fala real e CT-26 dependem de instalação ou do ambiente real.
-- R2 — Volume das execuções de ponta a ponta: cerca de 30 casos × 3 execuções × com e sem skill × 2 iterações (~360 execuções). Tokens não medidos. Mitigação: o `without_skill` roda 1 vez por caso na iteração 2, se o André aprovar (ponto 5).
+- R1 — Estação sem `whisper`, `espeak-ng` e `faster-whisper`: F11, CA-6 com fala real e CT-26 com motor dependem de instalação (fase 20).
+- R2 — Volume das execuções de ponta a ponta: cerca de 40 casos × 3 execuções × com e sem o plugin × 2 iterações (~480 execuções de subagente). Tokens não medidos. Mitigação possível: `without_skill` com 1 execução por caso na iteração 2 (ponto 5).
 - R3 — Disparo do router instável (CA-10 pede ≥ 80%); mitigado pela fase 16 com o `run_loop`.
-- R4 — 16 premissas da spec estão marcadas "não conferido" (`.claude/specs/video-production.md:111-126`); cada uma é conferida no pré-voo da fase que a usa (ver `notes/coverage-matrix.md`, coluna "Premissa a conferir").
-- R5 — `claude plugin eval` dentro de `video-production/` carregar só esse plugin e o grader aceitar filtrar pela skill: não conferido; pré-voo das fases 01 e 16.
-- R6 — Scripts do `skill-creator` com skills aninhadas lidas por caminho: não conferido; pré-voo da fase 06 (molde).
+- R4 — 16 premissas da spec estão "não conferido" (`.claude/specs/video-production.md:111-126`); cada uma é conferida no pré-voo da fase que a usa (`notes/coverage-matrix.md`).
+- R5 — `claude plugin eval` dentro de `video-production/` carregar só esse plugin: não conferido; pré-voo da fase 16 (os graders por nome, D20, reduzem o impacto).
+- R6 — Scripts do `skill-creator` com skills aninhadas lidas por caminho: não conferido; pré-voo da fase 06.
+- R7 — Container da nuvem recriado no meio de uma fase: perde o que não foi commitado e enviado e as instalações fora de `/mnt/project-files` (D12; o início de sessão do RUNBOOK restaura).
+- R8 — Espaço da pasta do projeto com workspaces e vídeos; mitigado apagando as mídias depois de cada fase (D12).
+- R9 — O executor (subagente) não reproduz o Claude com o plugin carregado de verdade: o disparo e o carregamento real só são provados nas fases 16 e 19.
 
-Pontos a validar com o André antes do portão:
-1. A divisão em 19 fases (seção 4.3 do PTP).
-2. Onde roda a Etapa 2 (este ambiente na nuvem ou a máquina dele) e qual é o ambiente real para as fases 05 e 19 (sistema, versão do FFmpeg, vídeos reais de teste fora do git).
+Pontos a validar com o André no portão:
+1. A divisão em 20 fases (19 e 20 são a homologação em duas máquinas, D21).
+2. Sessões no computador dele para as fases 16 e 19 (D11), vídeos reais de teste no projeto (D26) e as instalações da nuvem.
 3. PR único no fim ou um por entrega (D1).
-4. Arquivos do pipeline versionados e o conflito com a regra de pendências (D2).
-5. Modo assistido, teto de delta de 2500 linhas por fase e a tabela de autorização, incluindo as instalações previstas.
-6. Emendas propostas à spec (D3, D5, D6, D7, D8) e o público-alvo em aberto (D-8 da spec).
+4. Pipeline versionado e a regra de pendências (D2).
+5. Modo assistido, teto de delta de 2500 linhas por fase e a tabela de autorização.
+6. Emendas à spec (D3, D5, D6, D7, D14, D25), as escolhas do executor (D16, D17) e o público-alvo em aberto (D-8 da spec).
+7. Formato da tag (P-003).
 
-Trocas de modo: nenhuma.

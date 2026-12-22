@@ -6,19 +6,19 @@ Escrever `video-production/CLAUDE.md`, `README.md` e `CHANGELOG.md` (RF-31) e ac
 
 ## Por que agora
 
-A homologação (fase 19) valida o procedimento de instalação do README; ele precisa existir antes.
+A homologação (fases 19 e 20) segue o procedimento de instalação do README; ele precisa existir antes.
 
 ## Pré-requisito
 
-Fases 01 a 16 concluídas.
+Fases 01 a 16 concluídas. Formato da tag decidido pelo André (P-003): `video-production-v0.1.0` (D-20) ou `video-production--v0.1.0` (`claude plugin tag`); se mudar, emenda em D-20 antes desta fase.
 
 ## Escopo
 
 - `CLAUDE.md` do plugin: estrutura, carregamento, precedência, decisões, matriz de D-11, baselines com data, como testar
-- `README.md` do plugin: instalação, dependências por skill com `apt`, `brew` e `winget`, compilação que atenda D-11, exemplos de pedidos, aviso do Remotion
-- `CHANGELOG.md` com `[0.1.0]` e link da tag `video-production-v0.1.0` no rodapé (D-20)
-- `README.md` da raiz: só a linha da tabela, a seção e a pasta na árvore
-- `tests/test-docs.sh`
+- `README.md` do plugin: instalação (com a linha `/plugin install video-production --marketplace RatadoColab/gaten-claude-plugin` que o `claude plugin validate` sugere), dependências por skill com `apt`, `brew` e `winget` (e `pip` para os pacotes Python), compilação que atenda D-11, exemplos de pedidos, aviso do Remotion
+- `CHANGELOG.md` com `[0.1.0]` e o link da tag no rodapé
+- `README.md` da raiz: só a linha da tabela, a seção e a pasta na árvore (D24)
+- `tests/test-docs.sh` e `.pipelines/video-production/tools/check-root-readme.sh`
 
 ## Fora de escopo
 
@@ -33,6 +33,8 @@ Fases 01 a 16 concluídas.
 | Só acrescentar ao README da raiz | `.claude/specs/video-production.md:139` | 2026-12-22 |
 | Keep a Changelog com link de release no rodapé | `fullstack-development/CLAUDE.md:49` e `fullstack-development/CHANGELOG.md` | 2026-12-22 |
 | Tag por plugin `video-production-v<versão>` | `.claude/specs/video-production.md:80` (D-20) | 2026-12-22 |
+| `claude plugin tag` cria `{name}--v{version}` | `claude plugin --help` (estação) | 2026-12-22 |
+| `claude plugin validate` sugere a linha de instalação por marketplace no README | `claude plugin validate .` (estação) | 2026-12-22 |
 
 ## Requisitos não funcionais
 
@@ -43,24 +45,32 @@ Fases 01 a 16 concluídas.
 | Concorrência e estado global | não aplica (documentação) |
 | Validação de entrada | não aplica (documentação) |
 | Idioma | aplica — corpo, exemplos e mensagens em português; `description` em inglês (D-7) |
-| Compatibilidade | aplica — nada em `fullstack-development/` muda (CA-13); invariantes da spec sem exceção |
+| Compatibilidade | aplica — nada em `fullstack-development/` muda (CA-13); invariantes da spec sem exceção (D13) |
 
 ## Método
 
-- Fase de documentação (seção 6.6): o teste quebra se um nome sumir; a ordem do procedimento é conferida passo a passo na fase 19.
+- Fase de documentação (seção 6.6): o teste quebra se um nome sumir; a ordem do procedimento é seguida de verdade na fase 19.
+
+### Casos do teste
+
+`test-docs.sh`: os 3 arquivos existem; para cada skill de RF-6 a RF-15, o README tem uma linha de dependência com comando `apt`, `brew` e `winget` (ou `pip` para `faster-whisper`, `whisperx`, `auto-editor`, `scenedetect`, Pillow); o CHANGELOG tem `## [0.1.0]` e o link da tag no formato decidido; o `CLAUDE.md` tem as seções "Estrutura", "Carregamento", "Matriz de recursos" e "Como testar"; cópia do README sem a linha do `winget` reprova (`must_fail`); pré-requisito citado depois do passo que o usa reprova.
+- `check-root-readme.sh`: `git diff --numstat` do `README.md` da raiz contra o ponto de saída da `develop` com 0 linhas removidas e as 3 inserções (tabela, seção, árvore).
 
 ## Entregáveis
 
 - **Documentos do plugin** — casos de falha: dependência de skill sem comando de instalação; link de tag errado (CT-29)
-- **README da raiz** — casos de falha: tabela ou árvore sem o plugin; texto do `fullstack-development` alterado
+- **README da raiz** — casos de falha: linha removida ou alterada (reprovado por `check-root-readme.sh`)
 
 ## Critério de pronto
 
-- [ ] `CLAUDE.md`, `README.md` e `CHANGELOG.md` existem; README lista dependências por skill; CHANGELOG com `[0.1.0]` e link `video-production-v0.1.0` (CT-29)
+- [ ] Documentos do plugin com os casos de `test-docs.sh` (CT-29)
       Prova: `bash video-production/tests/test-docs.sh` → exit 0
 
 - [ ] README da raiz só com acréscimos: linha da tabela, seção e pasta na árvore
-      Prova: `bash video-production/tests/test-docs.sh root-readme` → exit 0
+      Prova: `bash .pipelines/video-production/tools/check-root-readme.sh` → exit 0
+
+- [ ] Marketplace e plugin ainda aceitos pelo Claude Code depois da documentação
+      Prova: `claude plugin validate .` → exit 0, limite: 120 s
 
 - [ ] Todo `SKILL.md` dentro dos limites e com ponteiros válidos (RF-5)
       Prova: `bash video-production/scripts/check-skills.sh` → exit 0
@@ -71,8 +81,11 @@ Fases 01 a 16 concluídas.
 - [ ] Nenhum arquivo de teste perdeu assertivas nem ganhou skips
       Prova: `bash fullstack-development/scripts/check-assertions.sh .pipelines/video-production` → exit 0
 
-- [ ] `fullstack-development/` sem alteração em relação à `develop` (CA-13)
-      Prova: `git diff --quiet origin/develop -- fullstack-development/` → exit 0
+- [ ] Nenhum arquivo de mídia rastreado ou pendente no git (restrição da spec, D14)
+      Prova: `test -z "$(git ls-files -co --exclude-standard | grep -iE '\.(mp4|mov|mkv|webm|m4v|avi|mts|mxf|wav|mp3|m4a)$')"` → exit 0
+
+- [ ] `fullstack-development/` sem alteração desde o ponto em que a branch saiu da `develop` (CA-13, D15)
+      Prova: `git diff --quiet "$(git merge-base origin/develop HEAD)" -- fullstack-development/` → exit 0
 
 ## Revisão
 
@@ -80,7 +93,7 @@ Fases 01 a 16 concluídas.
 
 ## Decisões
 
-Nenhuma própria da fase. O README do plugin é criado sem bump porque o plugin não tem README (exceção da seção 6.6).
+D24 do `PLAN.md` e P-003.
 
 ## Emendas
 

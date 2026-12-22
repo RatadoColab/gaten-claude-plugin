@@ -16,7 +16,7 @@ Estação = container na nuvem em que a Etapa 1 foi feita. Fatos conferidos com 
 - Filtros presentes: `subtitles`, `ass`, `drawtext`, `vidstabdetect`, `vidstabtransform`, `zscale`, `tonemap`, `lut3d`, `xfade`, `pixelize`, `arnndn`, `loudnorm`, `ebur128`, `silencedetect`, `scdet`. Ausente: `whisper`.
 - Encoders: `libx264`, `libx265`, `libsvtav1`.
 - Ausentes: `espeak-ng`, `auto-editor`, `scenedetect`, `faster_whisper`, `whisperx`. Presentes: Python 3 com Pillow, `jq`, `claude` (com `plugin eval`), plugin `skill-creator`.
-- Sem `origin/HEAD` no clone raso (afeta `/security-review`, fase 18).
+- `origin/HEAD` do clone aponta para `origin/main`, que está atrás da `develop`: o `/security-review` compararia com a branch errada (fase 18 faz `git remote set-head origin develop`).
 
 ## Armadilhas encontradas
 
@@ -27,10 +27,17 @@ Estação = container na nuvem em que a Etapa 1 foi feita. Fatos conferidos com 
 
 - A estação atende o mínimo de D-11 (6.1) e as bibliotecas da pré-condição, mas não o FFmpeg ≥ 8.0 nem o `espeak-ng`.
 - Não exercitado na estação sem instalação: F11 (fala), CT-26 com motor real, caminho do filtro `whisper` (P1), macOS e Git Bash (CT-32). Prova obrigatória da fase 19.
-- Ambiente real ainda não definido (ponto a validar 2 do `PLAN.md`).
+- Execução na nuvem decidida pelo André (D10); o que só roda no computador dele ficou nas fases 16 e 19 (D11).
+- A sessão da nuvem roda como root (`id -u` = 0): `chmod` não impede escrita (D22).
 
 ## Ferramentas de revisão
 
 - `/code-review`: alvo por lista de arquivos (não aceita intervalo).
 - `/security-review`: precisa de `git remote set-head origin develop`.
 - Agente `fullstack-development:security-reviewer`: disponível no plugin.
+
+## Achados de 2026-12-22 (após a escolha da nuvem)
+
+- `claude -p` na nuvem: "Claude Code isn't signed in inside this container". `claude plugin eval`, o `run_loop` do `skill-creator` e fumaças com o plugin carregado não rodam aqui (D11).
+- `claude plugin validate <pasta>` roda sem login e aprova o `fullstack-development` e o marketplace com avisos (README sem linha de instalação).
+- `claude plugin tag` cria tags no formato `{name}--v{version}`; D-20 da spec pede `video-production-v<versão>`. Decidir na fase 17 (P-003).

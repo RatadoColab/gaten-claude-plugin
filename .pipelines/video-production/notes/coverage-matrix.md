@@ -2,7 +2,7 @@
 
 Ponto A: nenhum arquivo do plugin. Ponto B: a spec `.claude/specs/video-production.md`. A unidade de cobertura é o caso de teste (CT); os cenários de aceite (CA) e as premissas não conferidas (P1–P16, `.claude/specs/video-production.md:111-126`) são mapeados abaixo.
 
-Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; então `provado (fase NN, AAAA-MM-DD)`.
+Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; então `provado (fase NN, AAAA-MM-DD)`, `provado manual (fase NN, AAAA-MM-DD)` para as provas manuais da homologação, ou `não exercitado (motivo)` quando não houver como provar (ex.: CT-32 sem macOS nem Git Bash). A fase 20 exige nenhum `pendente`.
 
 ## Casos de teste
 
@@ -30,19 +30,19 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-20 | RF-19, RF-14 | 14 | `check-e2e.sh motion-graphics ct-20-remotion` e `ct-20-plain` | pendente |
 | CT-21 | RF-20 | 01 (de novo na 18) | `tests/test-allow-skill-read.sh` | pendente |
 | CT-22 | RF-21 | 15 | `check-e2e.sh new-edit ct-22` | pendente |
-| CT-23 | RF-22 | 19 | manual (D7) | pendente |
-| CT-24 | RF-27, RF-28 | 16 | `tools/check-router-eval.sh` (D7) | pendente |
-| CT-25 | Invariantes, D-15 | 11 | `check-e2e.sh export ct-25` | pendente |
-| CT-26 | RF-8, D-15 | 07 | `check-e2e.sh transcription ct-26` | pendente |
+| CT-23 | RF-22 | 19 (computador do André) | manual (D7) | pendente |
+| CT-24 | RF-27, RF-28 | 16 (de novo na 19) | `tools/check-router-eval.sh --read notes/router-eval-16.json` (D7) | pendente |
+| CT-25 | Invariantes, D-15 | 11 + 19 (D22) | `check-e2e.sh export ct-25` (nome especial) e prova manual da fase 19 (pasta somente leitura) | pendente |
+| CT-26 | RF-8, D-15 | 07 + 20 (D23) | `check-e2e.sh transcription ct-26` (cache semeado; com motor na fase 20) | pendente |
 | CT-27 | RF-1, RF-2 | 01 | `tests/test-packaging.sh` | pendente |
 | CT-28 | RF-3, RNF-1 | 16 | `tests/test-router-limits.sh` | pendente |
 | CT-29 | RF-31 | 17 | `tests/test-docs.sh` | pendente |
 | CT-30 | RF-30 | 02 | `tests/test-check-evals.sh` | pendente |
 | CT-31 | RF-6 | 04 | `check-e2e.sh video-base ct-31` | pendente |
-| CT-32 | RNF-2 | 19 | manual | pendente |
+| CT-32 | RNF-2 | 19 (computador do André) | manual | pendente |
 | CT-33 | RF-12 | 12 | `check-e2e.sh color ct-33-lut`, `ct-33-invalid`, `ct-33-missing` | pendente |
 | CT-34 | RF-23 | 15 | `check-e2e.sh new-edit ct-34` | pendente |
-| CT-35 | D-16, CA-14 | 16 | `tools/smoke-coexist.sh` | pendente |
+| CT-35 | D-16, CA-14 | 16 (de novo na 19) | `tools/smoke-coexist.sh` | pendente |
 | CT-36 | RF-11 | 10 | `check-e2e.sh quality ct-36` | pendente |
 | CT-37 | RF-13 | 13 | `check-e2e.sh effects ct-37` | pendente |
 | CT-38 | D-13, CA-15 | 06 | `check-e2e.sh cutting ct-38` | pendente |
@@ -77,9 +77,9 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 0 / 42.
 
 | Premissa | Fase que confere |
 |---|---|
-| P1 filtro `whisper` 9.0.x | 07 ou 19 |
-| P2 datas do FFmpeg 9.0 | 04 |
-| P3 FFmpeg no apt, brew, winget | 04 |
+| P1 filtro `whisper` 9.0.x | 20 |
+| P2 datas do FFmpeg 9.0 | 04 (página oficial) |
+| P3 FFmpeg no apt, brew, winget | 04 (páginas oficiais) e 19 (máquina real) |
 | P4 YouTube | 11 |
 | P5 Netflix pt-BR | 08 |
 | P6 Reels, TikTok, Shorts, WhatsApp | 11 |
@@ -89,13 +89,14 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 0 / 42.
 | P10 `atempo` e `pixelize` | 13 |
 | P11 licença do Remotion | 14 |
 | P12 público-alvo (D-8) | portão (André) |
-| P13 `claude plugin eval` | 01 e 16 |
+| P13 `claude plugin eval` | 16 |
 | P14 scripts do `skill-creator` | 06 |
-| P15 `espeak-ng` pt-BR | 02 |
+| P15 `espeak-ng` pt-BR | 02 (se instalado) ou 20 |
 | P16 `python3` no Git Bash | 03 e 19 |
 
 ## Requisitos sem CT próprio
 
-- RF-4 (conteúdo do router), RF-6 a RF-15 (conteúdo das skills): cobertos pelos casos de ponta a ponta das fases e pela revisão do ponto de agrupamento.
+- RF-4 (conteúdo do router), RF-6 a RF-15 (conteúdo das skills): casos de ponta a ponta, `test-skill-content.sh` (termos obrigatórios, D19) e revisão do ponto de agrupamento.
+- Casos extras sem número de CT (não entram no total): `ct-18-version-61`, `rf-07-edl`, `rf-08-no-engine`, `rf-09-dynamic`, `rf-13-speed`, `rf-13-privacy`, `rf-21-empty`.
 - RNF-3 (linguagem acessível): `expectations` em texto dos `evals.json`, julgadas pelo grader do `skill-creator`; sem prova por script.
-- Invariante 3 (ordem de queima da legenda): `expectations` dos casos de `captions` e revisão R4; sem check por script (lacuna registrada como P-002).
+- Invariante 3 (ordem de queima da legenda): `expectations` dos casos de `captions` e revisões R4 e R6; sem check por script (lacuna registrada como P-002).

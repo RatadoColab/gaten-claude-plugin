@@ -1,8 +1,8 @@
-# Fase 16 — Disparo do router
+# Fase 16 — Disparo do router (no computador do André)
 
 ## Objetivo
 
-Medir e ajustar o disparo do router: 9 casos positivos e 3 negativos em `evals/router-*/` (RF-27), otimização da `description` com o `run_loop` (RF-28) e limites de tamanho (RNF-1), além da convivência com o `fullstack-development` (CA-14).
+Medir e ajustar o disparo do router: fumaça com o plugin carregado, 9 casos positivos e 3 negativos em `evals/router-*/` (RF-27), otimização da `description` com o `run_loop` (RF-28), limites de tamanho (RNF-1) e convivência com o `fullstack-development` (CA-14).
 
 ## Por que agora
 
@@ -10,14 +10,16 @@ A `description` só pode ser otimizada com todas as skills na tabela; antes da d
 
 ## Pré-requisito
 
-Fases 01 a 15 concluídas.
+Fases 01 a 15 concluídas. Sessão no computador do André com Claude Code autenticado (D11), conforme a seção "Execução no computador do André" do RUNBOOK.
 
 ## Escopo
 
-- `evals/router-<skill>/` (9 positivos) e `evals/router-neg-*/` (3 negativos) com `prompt.md` e `graders/`
-- `run_loop` com 20 consultas e `evals/router-description-log.md`
-- `tests/test-router-limits.sh`
-- `.pipelines/video-production/tools/check-router-eval.sh` e `tools/smoke-coexist.sh` (D4)
+- `.pipelines/video-production/tools/smoke-router.sh`: diretório temporário com vídeo `lavfi` de 2 s, `claude -p --plugin-dir video-production`, confere router invocado e `video-base` lida
+- `evals/router-<skill>/` (9 positivos) e `evals/router-neg-{ci,vue-player,cinema}/` (3 negativos) com `prompt.md` e `graders/`; os graders filtram pelo nome da skill com `input_match` (D20), como `fullstack-development/evals/router-neg-pipeline-cicd/graders/not-fired.md`
+- `evals/router-trigger-set.json` (20 consultas: 8 a 10 positivas, 8 a 10 negativas, com pedidos de código do `fullstack-development`), `run_loop` até 5 iterações e `evals/router-description-log.md`
+- `.pipelines/video-production/tools/check-router-eval.sh`: o estágio lento roda o comando de disparo e grava `notes/router-eval-16.json` (taxas por caso); `--read` só lê o resumo
+- `.pipelines/video-production/tools/smoke-coexist.sh` e `tests/test-router-limits.sh`
+- Casos de falha das ferramentas em `tools/tests/test-tools.sh` (resultados simulados)
 
 ## Fora de escopo
 
@@ -28,48 +30,60 @@ Fases 01 a 15 concluídas.
 | Fato | Fonte | Data |
 |---|---|---|
 | Comando de disparo | `fullstack-development/CLAUDE.md:53` e `.claude/specs/video-production.md:275` | 2026-12-22 |
-| Graders: `tool_used: Skill` nos positivos, `tool: Skill, min: 0, max: 0` nos negativos, `loaded.md` com `tool_used: Read` | `fullstack-development/evals/router-dockerfile/graders/criteria.md:1-4`, `loaded.md:1-4` | 2026-12-22 |
+| Graders com `input_match` por nome de skill | `fullstack-development/evals/router-neg-pipeline-cicd/graders/not-fired.md:1-6` | 2026-12-22 |
 | Limites: `description` ≤ 1.024 caracteres, `SKILL.md` do router ≤ 800 palavras | `.claude/specs/video-production.md:238` | 2026-12-22 |
 | Meta: ≥ 80% dos positivos e nenhum negativo | `.claude/specs/video-production.md:340` | 2026-12-22 |
+| O `run_loop` grava comando temporário em `.claude/commands/` do projeto | `/mnt/skills/examples/skill-creator/scripts/run_eval.py:45-57` (estação) | 2026-12-22 |
+| `claude -p` não autentica na nuvem | `claude -p` com `--max-turns 1` (estação) | 2026-12-22 |
 
-Conferir no pré-voo da fase (premissas "não conferido" da spec, `.claude/specs/video-production.md:111-126`), anexando o resultado à tabela acima:
+Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 
-- `claude plugin eval` dentro de `video-production/` carrega só esse plugin e o grader `tool_used` aceita filtrar pela skill (P13, risco R5): `--runs 1 --keep-temp` e leitura do `trace.jsonl`
+- `claude plugin eval` dentro de `video-production/` carrega só esse plugin (P13, R5): `--runs 1 --keep-temp` e leitura do `trace.jsonl`
 
 ## Requisitos não funcionais
 
 | Requisito | Marca |
 |---|---|
-| Padrões seguros | aplica — nada é instalado nem baixado sem aprovação (D-12); caminhos entre aspas e escapados no filtergraph (D-15); arquivo de origem intacto (invariante 1) |
-| Versão-alvo da linguagem | aplica — FFmpeg mínimo 6.1, recomendado 8.x/9.x, decisão por recurso (D-11); scripts em bash compatível com 3.2 |
-| Concorrência e estado global | aplica — `-j 4` roda casos em paralelo; resultados em `evals/results/` (ignorado) |
+| Padrões seguros | aplica — nada do computador do André vai para o git além dos resultados agregados; o comando temporário do `run_loop` é removido ao fim; nenhum caminho pessoal no log |
+| Versão-alvo da linguagem | aplica — scripts em bash 3.2 (macOS); Claude Code ≥ a versão em que `claude plugin eval` existe, registrada no pré-voo |
+| Concorrência e estado global | aplica — `-j 4` roda casos em paralelo; resultados em `evals/results/` (ignorado) e resumo versionado em `notes/router-eval-16.json` |
 | Validação de entrada | não aplica (entradas são os prompts fixos dos casos) |
 | Idioma | aplica — prompts em português; `description` do router em português (D-7) |
-| Compatibilidade | aplica — nada em `fullstack-development/` muda (CA-13); invariantes da spec sem exceção |
+| Compatibilidade | aplica — nada em `fullstack-development/` muda (CA-13); invariantes da spec sem exceção (D13) |
 
 ## Método
 
-- `check-router-eval.sh` roda o comando de disparo e calcula as taxas a partir dos resultados gravados; o valor esperado (80%, 0) vem de CA-10.
-- `run_loop` até 5 iterações; a versão escolhida e o score vão para o log.
+- `check-router-eval.sh` calcula as taxas a partir dos resultados gravados; o valor esperado (80%, 0) vem de CA-10.
+- Os graders filtram pela skill `video-production-router`, então disparos do `fullstack-development` instalado não contam (D20).
 
 ## Entregáveis
 
-- **Casos de disparo** — casos de falha: negativo próximo que dispara (CT-24); `fullstack-development` carregado junto (CT-35)
-- **`description` otimizada** — casos de falha: acima de 1.024 caracteres; `SKILL.md` acima de 800 palavras (CT-28)
+- **Casos de disparo** — casos de falha: negativo próximo que dispara o router (CT-24); `fullstack-development` carregado junto (CT-35)
+- **`description` otimizada** — casos de falha: 1.025 caracteres e 801 palavras reprovam (`must_fail`, CT-28)
+- **Ferramentas do pipeline** — casos de falha: negativo disparado → exit 1; 7 de 9 positivos → exit 1; resumo ausente → exit 2
 
 ## Critério de pronto
 
-- [ ] Router invocado em 80% ou mais dos positivos e em nenhum negativo (CT-24, CA-10, D7)
-      Prova: `bash .pipelines/video-production/tools/check-router-eval.sh` → exit 0, limite: 1800 s
+- [ ] Fumaça: router invocado e `video-base` lida por caminho com o plugin carregado
+      Prova: `bash .pipelines/video-production/tools/smoke-router.sh video-base` → exit 0, limite: 300 s
 
-- [ ] `description` com até 1.024 caracteres e `SKILL.md` do router com até 800 palavras (CT-28, RNF-1)
-      Prova: `bash video-production/tests/test-router-limits.sh` → exit 0
+- [ ] Disparo medido e resumo gravado com 80% ou mais dos positivos e nenhum negativo (CT-24, CA-10, D7)
+      Prova: `bash .pipelines/video-production/tools/check-router-eval.sh --read .pipelines/video-production/notes/router-eval-16.json` → exit 0
+
+- [ ] 9 casos positivos e 3 negativos de disparo, com os textos de RF-27
+      Prova: `bash video-production/tests/test-router-limits.sh cases` → exit 0
+
+- [ ] `description` com até 1.024 caracteres e `SKILL.md` do router com até 800 palavras, com os limites reprovando 1.025 e 801 (CT-28, RNF-1)
+      Prova: `bash video-production/tests/test-router-limits.sh limits` → exit 0
+
+- [ ] Conjunto do `run_loop` com 20 consultas (8 a 10 de cada lado) e log com no máximo 5 iterações e a versão escolhida (RF-28)
+      Prova: `bash video-production/tests/test-router-limits.sh run-loop` → exit 0
 
 - [ ] Com os dois plugins numa pasta Go sem vídeos, nenhuma linha do hook e router do `video-production` não lido (CT-35, CA-14)
       Prova: `bash .pipelines/video-production/tools/smoke-coexist.sh` → exit 0, limite: 600 s
 
-- [ ] Log do `run_loop` com a versão escolhida e o score de teste (RF-28)
-      Prova: `grep -q 'Versão escolhida' video-production/evals/router-description-log.md` → exit 0
+- [ ] Ferramentas de disparo reprovam resultados simulados ruins
+      Prova: `bash .pipelines/video-production/tools/tests/test-tools.sh router` → exit 0
 
 - [ ] Todo `SKILL.md` dentro dos limites e com ponteiros válidos (RF-5)
       Prova: `bash video-production/scripts/check-skills.sh` → exit 0
@@ -83,16 +97,23 @@ Conferir no pré-voo da fase (premissas "não conferido" da spec, `.claude/specs
 - [ ] Nenhum arquivo de teste perdeu assertivas nem ganhou skips
       Prova: `bash fullstack-development/scripts/check-assertions.sh .pipelines/video-production` → exit 0
 
-- [ ] `fullstack-development/` sem alteração em relação à `develop` (CA-13)
-      Prova: `git diff --quiet origin/develop -- fullstack-development/` → exit 0
+- [ ] Nenhum arquivo de mídia rastreado ou pendente no git (restrição da spec, D14)
+      Prova: `test -z "$(git ls-files -co --exclude-standard | grep -iE '\.(mp4|mov|mkv|webm|m4v|avi|mts|mxf|wav|mp3|m4a)$')"` → exit 0
+
+- [ ] `fullstack-development/` sem alteração desde o ponto em que a branch saiu da `develop` (CA-13, D15)
+      Prova: `git diff --quiet "$(git merge-base origin/develop HEAD)" -- fullstack-development/` → exit 0
 
 ## Revisão
 
-`medium` — texto de `description` e casos de eval. Revisado no ponto R8.
+`medium` — texto de `description`, casos de eval e scripts de agregação. Revisado no ponto R8.
+
+## Modo
+
+`assistido` — roda no computador do André (D11).
 
 ## Decisões
 
-D4 e D7 do `PLAN.md`.
+D4, D7, D11 e D20 do `PLAN.md`.
 
 ## Emendas
 

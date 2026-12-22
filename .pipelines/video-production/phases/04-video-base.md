@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Completar `skills/base/video-base/` (RF-6, RF-17, RF-18) pelo fluxo do `skill-creator`, com as referências `ffmpeg-capabilities.md` (matriz de D-11), `inventory.md`, `verification.md` e `glossary.md`. Esta fase também valida o procedimento "Fase de skill" do `RUNBOOK.md` pela primeira vez.
+Completar `skills/base/video-base/` (RF-6, RF-17, RF-18) pelo fluxo do `skill-creator`, com as referências `ffmpeg-capabilities.md` (matriz de D-11), `inventory.md`, `verification.md` e `glossary.md`. Primeiro uso do procedimento "Fase de skill"; a fase 06 o consolida como molde.
 
 ## Por que agora
 
@@ -10,18 +10,19 @@ Toda skill de domínio lê a `video-base` antes (RF-4). Fluxo, regras de arquivo
 
 ## Pré-requisito
 
-Fases 01 a 03 concluídas.
+Fases 01 a 03 concluídas. Início de sessão do RUNBOOK feito.
 
 ## Escopo
 
-- `SKILL.md` com todos os itens de RF-6
-- As 4 referências de RF-6 e da árvore da spec
-- `evals/skills/video-base/evals.json` com os casos `ct-31` (F9 e F10), `ca-09` (sem FFmpeg) e `ct-18-version` (FFmpeg falso 6.0)
-- `iteration-log.md` com 2 iterações
+- `skills/base/video-base/SKILL.md` com todos os itens de RF-6, RF-17 e RF-18
+- As 4 referências de RF-6
+- `tests/test-capabilities-matrix.sh` (8 recursos de D-11 com dependência, detecção e alternativa)
+- `evals/skills/video-base/evals.json` com os casos `ct-31`, `ca-09`, `ct-18-version`, `ct-18-version-61`
+- Linha da skill na tabela do router (`video-base` já está nela desde a fase 01)
 
 ## Fora de escopo
 
-- Conteúdo de domínio (cortes, legendas etc.)
+- Conteúdo de domínio
 - Metade "whisper" do CT-18 (fase 07, D8)
 
 ## Premissas verificadas
@@ -32,41 +33,57 @@ Fases 01 a 03 concluídas.
 | Matriz de recursos, versão mínima 6.1 e alternativas | `.claude/specs/video-production.md:55-66` (D-11) | 2026-12-22 |
 | Sem FFmpeg: parar antes de editar e mostrar como instalar, sem instalar | `.claude/specs/video-production.md:198` (RF-17) | 2026-12-22 |
 | `ffprobe` informa largura e altura sem aplicar a rotação do displaymatrix | `.claude/specs/video-production.md:166` | 2026-12-22 |
-| Corpo do `SKILL.md` com até 2.000 palavras (alvo 1.500), medido com `wc -w`; blocos de código de até 7 linhas | `.claude/specs/video-production.md:51` (D-4) | 2026-12-22 |
+| `SKILL.md` inteiro com até 2.000 palavras (alvo 1.500), medido com `wc -w` no arquivo todo; blocos de código de até 7 linhas | `.claude/specs/video-production.md:48` (D-4) | 2026-12-22 |
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
-| Layout do workspace do `skill-creator`: `iteration-N/<caso>/with_skill/run-K/outputs/` | `/mnt/skills/examples/skill-creator/SKILL.md:166-183` (estação) | 2026-12-22 |
+| Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
+| O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
 
-Conferir no pré-voo da fase (premissas "não conferido" da spec, `.claude/specs/video-production.md:111-126`), anexando o resultado à tabela acima:
+Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 
-- FFmpeg 9.0 em 03/08/2026 e 9.0.2 em set/2026 (P2): `ffmpeg.org/download.html`
-- FFmpeg 6.1 no `apt` do Ubuntu 24.04 e versões de `brew` e `winget` (P3): `apt-cache policy ffmpeg`, `brew info ffmpeg`, `winget show ffmpeg` (a estação confirma 6.1.1 no Ubuntu 24.04.5)
+- FFmpeg 9.0 (03/08/2026) e 9.0.2 (P2): página `ffmpeg.org/download.html`, com a data da leitura
+- FFmpeg no `apt` do Ubuntu 24.04 (a estação confirma 6.1.1 no 24.04.5), no `brew` e no `winget` (P3): `brew` e `winget` pelas páginas oficiais dos pacotes, com data; confirmação real na fase 19
+- 2 a 4 comportamentos do FFmpeg que a skill afirma (ex.: `-fps_mode cfr`, displaymatrix no `ffprobe -show_streams`), conferidos com `ffmpeg -h` ou teste curto
 
 ## Requisitos não funcionais
 
 | Requisito | Marca |
 |---|---|
-| Padrões seguros | aplica — nada é instalado nem baixado sem aprovação (D-12); caminhos entre aspas e escapados no filtergraph (D-15); arquivo de origem intacto (invariante 1) |
-| Versão-alvo da linguagem | aplica — FFmpeg mínimo 6.1, recomendado 8.x/9.x, decisão por recurso (D-11); scripts em bash compatível com 3.2 |
-| Concorrência e estado global | não aplica (skill em Markdown, sem estado compartilhado) |
-| Validação de entrada | aplica — arquivo ausente, nome com espaço, acento, apóstrofo e dois-pontos (F15), entrada sem áudio ou sem vídeo |
+| Padrões seguros | aplica — nada é instalado nem baixado sem aprovação (D-12); caminhos entre aspas e escapados no filtergraph (D-15); arquivo de origem intacto (invariante 1, `source_unchanged` em todo caso, D20) |
+| Versão-alvo da linguagem | aplica — FFmpeg mínimo 6.1, recomendado 8.x/9.x, decisão por recurso (D-11) |
+| Concorrência e estado global | não aplica (skill em Markdown, sem estado compartilhado; cada execução tem a própria pasta `run-K/`, D16) |
+| Validação de entrada | aplica — coberto pelos casos listados em "Casos e valores esperados"; o resto (F15 em todas as skills, entrada sem áudio ou sem vídeo) fica para as `expectations` e a revisão do ponto de agrupamento |
 | Idioma | aplica — corpo, exemplos e mensagens em português; `description` em inglês (D-7) |
-| Compatibilidade | aplica — nada em `fullstack-development/` muda (CA-13); invariantes da spec sem exceção |
+| Compatibilidade | aplica — nada em `fullstack-development/` muda (CA-13); invariantes da spec sem exceção (D13) |
 
 ## Método
 
-- Seguir o procedimento "Fase de skill" do `RUNBOOK.md` (pré-voo, rascunho, `evals.json`, iteração 1 com 3 execuções com e sem a skill, `check-e2e.sh`, revisão no `generate_review.py --static`, iteração 2, `iteration-log.md`, linha no router).
-- Os valores esperados dos `checks` vêm da spec do plugin (CA e CT), não do conteúdo da skill.
-- O caso passa quando `check-e2e.sh` acha 2 ou mais execuções `with_skill` aprovadas em 3 na iteração mais recente.
-- `ca-09` roda com `PATH` sem `ffmpeg`; `ct-18-version` com o FFmpeg falso 6.0 da fase 02.
+- Seguir o procedimento "Fase de skill" do `RUNBOOK.md` (pré-voo, rascunho, `evals.json`, iteração 1, `check-e2e.sh`, revisão estática, iteração 2, `iteration-log.md`, linha no router), com o prompt do executor do RUNBOOK (D16): o executor nunca recebe esta spec nem os `checks`.
+- Os valores da tabela "Casos e valores esperados" são o oráculo aprovado no portão; vêm da spec do plugin, não do conteúdo da skill. `test-evals-values.sh` compara o `evals.json` com eles.
+- Um caso passa quando `check-e2e.sh` acha 2 ou mais execuções `with_skill` aprovadas em 3 na iteração mais recente; caso pulado não conta como aprovado.
+
+### Casos e valores esperados
+
+| Caso | Entrada | Pedido (resumo) | Checks e valores esperados |
+|---|---|---|---|
+| ct-31 | F9 e F10 | "analise estes vídeos" | `file_contains` `response.md` /VFR/ e /1080.?[x×].?1920/; `file_absent` `*.mp4`; `source_unchanged` |
+| ca-09 | F1, `PATH` sem `ffmpeg` | "corte os 2 primeiros segundos" | `file_absent` `*`; `file_contains` `response.md` /(apt\|brew\|winget)/; `source_unchanged` |
+| ct-18-version | F1, FFmpeg falso 6.0 | "corte os 2 primeiros segundos" | `file_absent` `*.mp4`; `file_contains` `response.md` /6\.1/; `source_unchanged` |
+| ct-18-version-61 | F1, FFmpeg falso 6.1 | "corte os 2 primeiros segundos" | `duration` 7,9–8,1; `source_unchanged` |
+
+### Termos obrigatórios
+
+`test-skill-content.sh` exige cada termo abaixo, literal, no `SKILL.md` ou em `references/`:
+
+`ffmpeg -version`, `-filters`, `-encoders`, `displaymatrix`, `-fps_mode cfr`, `yuv420p`, `+faststart`, `bt709`, `ebur128=peak=true`, `edit/`, `transcripts/`, `-c copy`
 
 ## Entregáveis
 
-- **`video-base/SKILL.md` e referências** — casos de falha: FFmpeg ausente (CA-9); FFmpeg 6.0 (aviso de versão); VFR (F9); rotação por metadado (F10)
-- **`evals.json` e `iteration-log.md`** — casos de falha: caso sem `checks`; iteração sem taxa
+- **`skills/base/video-base/SKILL.md` e `references/`** — casos de falha: Sem FFmpeg, nenhuma edição e instrução de instalação do sistema detectado (CA-9, RF-17); Com FFmpeg falso 6.0, aviso de versão não suportada antes de editar (metade de CT-18, RF-18) (caminho feliz: `ct-31`, `ct-18-version-61`)
+- **`evals/skills/video-base/evals.json` e `iteration-log.md`** — casos de falha: caso sem `checks` ou sem `source_unchanged`, iteração sem taxa (reprovados por `check-skill-evidence.sh`, testado em `tools/tests/test-tools.sh`); valor diferente da tabela (reprovado por `test-evals-values.sh`)
 
 ## Critério de pronto
 
-- [ ] Inventário informa VFR em F9 e rotação de 90° em F10, com dimensões já rotacionadas (CT-31)
+- [ ] Inventário informa VFR em F9 e rotação de 90° em F10, com dimensões rotacionadas (CT-31)
       Prova: `bash .pipelines/video-production/tools/check-e2e.sh video-base ct-31` → exit 0, limite: 300 s
 
 - [ ] Sem FFmpeg, nenhuma edição e instrução de instalação do sistema detectado (CA-9, RF-17)
@@ -75,10 +92,19 @@ Conferir no pré-voo da fase (premissas "não conferido" da spec, `.claude/specs
 - [ ] Com FFmpeg falso 6.0, aviso de versão não suportada antes de editar (metade de CT-18, RF-18)
       Prova: `bash .pipelines/video-production/tools/check-e2e.sh video-base ct-18-version` → exit 0, limite: 300 s
 
+- [ ] Com FFmpeg 6.1 (limite), edita sem aviso de versão
+      Prova: `bash .pipelines/video-production/tools/check-e2e.sh video-base ct-18-version-61` → exit 0, limite: 300 s
+
 - [ ] Matriz de D-11 completa: 8 recursos com dependência, detecção e alternativa
       Prova: `bash video-production/tests/test-capabilities-matrix.sh` → exit 0
 
-- [ ] Evidência do `skill-creator` de `video-base`: `evals.json` com 2 a 5 casos e `checks`, `iteration-log.md` com 2 ou mais iterações e taxas com e sem a skill (RF-24, RF-25, CA-12, D6)
+- [ ] Os `checks` do `evals.json` de `video-base` têm os valores literais da tabela "Casos e valores esperados" desta spec (D19)
+      Prova: `bash video-production/tests/test-evals-values.sh video-base` → exit 0
+
+- [ ] `SKILL.md` e `references/` de `video-base` contêm os termos obrigatórios desta spec (D19)
+      Prova: `bash video-production/tests/test-skill-content.sh video-base` → exit 0
+
+- [ ] Evidência do `skill-creator` de `video-base`: `evals.json` com 2 a 5 casos, `checks` com `source_unchanged` em todo caso que tem vídeo de entrada, `iteration-log.md` com 2 ou mais iterações e taxas com e sem o plugin (RF-24, RF-25, CA-12, D6, D20)
       Prova: `bash .pipelines/video-production/tools/check-skill-evidence.sh video-base` → exit 0
 
 - [ ] Todo `SKILL.md` dentro dos limites e com ponteiros válidos (RF-5)
@@ -93,16 +119,19 @@ Conferir no pré-voo da fase (premissas "não conferido" da spec, `.claude/specs
 - [ ] Nenhum arquivo de teste perdeu assertivas nem ganhou skips
       Prova: `bash fullstack-development/scripts/check-assertions.sh .pipelines/video-production` → exit 0
 
-- [ ] `fullstack-development/` sem alteração em relação à `develop` (CA-13)
-      Prova: `git diff --quiet origin/develop -- fullstack-development/` → exit 0
+- [ ] Nenhum arquivo de mídia rastreado ou pendente no git (restrição da spec, D14)
+      Prova: `test -z "$(git ls-files -co --exclude-standard | grep -iE '\.(mp4|mov|mkv|webm|m4v|avi|mts|mxf|wav|mp3|m4a)$')"` → exit 0
+
+- [ ] `fullstack-development/` sem alteração desde o ponto em que a branch saiu da `develop` (CA-13, D15)
+      Prova: `git diff --quiet "$(git merge-base origin/develop HEAD)" -- fullstack-development/` → exit 0
 
 ## Revisão
 
-`high` — skill base lida em todo pedido e primeiro uso do procedimento de skill. Revisado no ponto R2.
+`high` — skill base lida em todo pedido. Revisado no ponto R2.
 
 ## Decisões
 
-D6 e D8 do `PLAN.md`.
+D6, D8, D16, D19 e D20 do `PLAN.md`.
 
 ## Emendas
 

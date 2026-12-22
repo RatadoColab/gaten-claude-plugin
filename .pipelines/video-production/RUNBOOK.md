@@ -5,104 +5,138 @@ Gerado na Etapa 1 (seção 4.6 do `ptp.md`) e aprovado junto com o portão. Até
 ## Ponteiros externos (únicos)
 
 - Spec do plugin (fonte da verdade): `.claude/specs/video-production.md`.
-- Processo: `fullstack-development/pipelines/ptp.md`; checklists: `fullstack-development/pipelines/ptp-checklists.md`.
-- Scripts de verificação do PTP: `fullstack-development/scripts/check-proofs.sh`, `check-premises.sh`, `check-assertions.sh` (chamar com `bash "<dir do plugin>/scripts/<script>"` a partir da raiz do repositório; aqui o diretório é `fullstack-development`). Rodar sempre com `LC_ALL=C.UTF-8` (P-001: em locale C, o `check-proofs.sh` reprova toda prova manual).
+- Processo: `fullstack-development/pipelines/ptp.md`; checklists: `fullstack-development/pipelines/ptp-checklists.md`; comando: `fullstack-development/commands/pipeline-ptp.md`.
+- Scripts de verificação do PTP: `fullstack-development/scripts/check-proofs.sh`, `check-premises.sh`, `check-assertions.sh`, chamados com `bash fullstack-development/scripts/<script>` a partir da raiz do repositório e sempre com `LC_ALL=C.UTF-8` (P-001: em locale C, o `check-proofs.sh` reprova toda prova manual). Se `C.UTF-8` não existir na máquina (macOS), usar `en_US.UTF-8`.
 - Destino de pendências do projeto: issues do GitHub em `RatadoColab/gaten-claude-plugin` (`fullstack-development/CLAUDE.md:218-220`), criadas só com autorização do André.
 - Regras do repositório: `fullstack-development/CLAUDE.md` (não há `CLAUDE.md` na raiz). O `video-production/CLAUDE.md` nasce na fase 17.
-- Fluxo do `skill-creator`: `skill-creator:skill-creator` (SKILL.md do plugin; layout do workspace na seção "Running and evaluating test cases").
+- Fluxo do `skill-creator`: `skill-creator:skill-creator` (seção "Running and evaluating test cases"; esquemas em `references/schemas.md`).
+
+## Início de sessão na nuvem (D10, D12, D15)
+
+1. `git clone --depth 50 -b feature/video-production https://github.com/RatadoColab/gaten-claude-plugin` e, dentro do clone, `git fetch --depth 50 origin develop:refs/remotes/origin/develop`.
+2. `mkdir -p /mnt/project-files/video-production/workspaces` e `ln -s /mnt/project-files/video-production/workspaces video-production/evals/workspaces` (a partir da fase 04; o `.gitignore` sem barra final ignora o link, D14).
+3. Restaurar o que foi aprovado e se perde com o container: FFmpeg novo de `/mnt/project-files/video-production/tools-cache/ffmpeg/` no início do `PATH`; reinstalar `espeak-ng` e `faster-whisper` se a aprovação estiver na tabela; modelos em `~/.cache/video-production/` baixados de novo só se aprovados para esta fase.
+4. `bash video-production/scripts/make-fixtures.sh` (a partir da fase 02).
+5. Ler, por caminho, `fullstack-development/commands/pipeline-ptp.md` e `fullstack-development/pipelines/ptp.md`: os comandos do `fullstack-development` podem não estar carregados na nuvem. `review-spec` e `release-review` também são lidos por caminho. `/code-review` e `/security-review` são skills da própria sessão. O `security-reviewer` roda como subagente `general-purpose` com `fullstack-development/agents/security-reviewer.md` como prompt.
+6. Não usar `claude -p`, `claude plugin eval` nem o `run_loop` na nuvem: falham sem login (D11). `claude plugin validate` funciona.
+
+Ao fechar a fase: push; depois, apagar as mídias de `workspaces/<skill>/` (ficam `*.json`, `checks.txt`, `response.md` e o `iteration-log.md` versionado). Antes de pausar com trabalho aberto: commit `wip: <fase> - <o quê>` e push.
+
+## Execução no computador do André (fases 16 e 19, D11)
+
+- Nunca trabalhar nas duas máquinas ao mesmo tempo: antes de começar, a nuvem está com tudo enviado; ao terminar, o computador do André envia tudo.
+- `git fetch` e `git checkout feature/video-production`; `git pull --ff-only`; conferir `git log -1` contra a *Retomada*.
+- Pré-requisitos, conferidos no pré-voo e pedidos se faltarem: Claude Code autenticado (com `claude plugin eval`), FFmpeg, `python3` que executa (no Git Bash, não o atalho da Microsoft Store), `jq` opcional, plugin `skill-creator`, locale UTF-8 disponível.
+- `bash video-production/scripts/make-fixtures.sh` localmente.
+- Os scripts do PTP rodam no bash da máquina (3.2 no macOS): registrar no `PROGRESS.md` se algum falhar por isso.
+- Resultados agregados (`notes/router-eval-*.json`) são versionados; caminhos pessoais nunca entram neles.
 
 ## Regras de execução
 
 - Seguir a seção 6 do `ptp.md` (comum, assistido ou autônomo conforme o `Modo:` do `PLAN.md` e as exceções das specs).
-- Ordem do fechamento de toda fase: suíte (`bash video-production/tests/run.sh`) verde → `check-assertions.sh .pipelines/video-production` → `check-proofs.sh --run .pipelines/video-production/phases/NN-*.md` → commit → revisão do ponto de agrupamento (se a fase fechar o grupo) → correções → checagem de impacto (6.4) → tabela de status, *Retomada* e matriz.
-- Início de toda fase: `bash fullstack-development/scripts/check-assertions.sh --snapshot .pipelines/video-production`.
-- Análise estática: `shellcheck` em todo `.sh` alterado, se existir na estação; sem `shellcheck`, `bash -n` em cada script e o fato vai para "não exercitado".
-- Nada é escrito em `fullstack-development/`. Toda fase reconfere com `git diff --quiet origin/develop -- fullstack-development/`.
-- Mídia: nenhum vídeo, áudio, fonte, modelo ou LUT de terceiros entra no git. Fixtures só em `video-production/evals/fixtures/` (ignorado).
+- Início de toda fase: `LC_ALL=C.UTF-8 bash fullstack-development/scripts/check-assertions.sh --snapshot .pipelines/video-production`.
+- Ordem do fechamento: suíte (`bash video-production/tests/run.sh`) verde → `check-assertions.sh .pipelines/video-production` → `check-proofs.sh --run .pipelines/video-production/phases/NN-*.md` → commit → revisão do ponto de agrupamento (se a fase fechar o grupo) → correções → checagem de impacto (6.4) → tabela de status, *Retomada* e matriz.
+- Análise estática: `shellcheck` em todo `.sh` alterado, se existir; sem ele, `bash -n` em cada script e o fato vai para "não exercitado".
+- Nada é escrito em `fullstack-development/` (D13).
+- Mídia: nenhum vídeo, áudio, fonte, modelo ou LUT de terceiros entra no git. Fixtures só em `video-production/evals/fixtures` (ignorado); vídeos reais só em `/mnt/project-files/video-production/real-samples/` (D14).
 
 ## Fase de skill (procedimento padrão das fases 04 e 06 a 14)
 
-A fase 06 (`cutting`) é o **molde**: o procedimento abaixo é conferido e ajustado nela (emenda datada aqui) antes de as fases 07 a 14 o copiarem.
+A fase 06 (`cutting`) é o **molde**: o procedimento é conferido nela e corrigido por emenda datada na seção "Emendas ao roteiro", começando por `- AAAA-MM-DD — conferido na fase 06`.
 
-1. Pré-voo: conferir as premissas "não conferido" que a fase lista, com o comando indicado, e anexar o resultado à tabela de premissas da spec da fase.
-2. Rascunho de `skills/<base|domains>/<skill>/SKILL.md` (≤ 1.500 palavras como alvo, 2.000 de teto) e `references/*.md` por tópico.
-3. `video-production/evals/skills/<skill>/evals.json` no esquema do `skill-creator` com o campo extra `checks` (RF-25). O `id` de cada caso é o do CT em minúsculas (`ct-04`); o diretório do caso no workspace é `eval-<id>`.
-4. Iteração 1: para cada caso, 3 execuções `with_skill` e 3 `without_skill` em `video-production/evals/workspaces/<skill>/iteration-1/eval-<id>/{with_skill,without_skill}/run-K/`. Antes de cada execução, o fixture é copiado para `run-K/inputs/` e o SHA-256 gravado em `run-K/inputs.sha256`; a saída fica em `run-K/outputs/`.
-5. `bash .pipelines/video-production/tools/check-e2e.sh <skill> <id>` sobre a iteração mais recente; `aggregate_benchmark` do `skill-creator`; `generate_review.py --static` para o André ver as saídas (modo assistido).
-6. Iteração 2 com as melhorias; registro em `evals/skills/<skill>/iteration-log.md` (data, taxa com e sem a skill do `benchmark.json`, o que mudou).
-7. Linha da skill na tabela do router; `validate-router.sh` e `check-skills.sh`.
+1. Pré-voo: conferir as premissas que a fase lista, com o comando indicado, e anexar o resultado à tabela de premissas da spec da fase. Premissas de filtro sempre por `awk '$2=="<filtro>"'` sobre `ffmpeg -hide_banner -filters`.
+2. Rascunho de `skills/<base|domains>/<skill>/SKILL.md` (≤ 1.500 palavras como alvo, 2.000 de teto, arquivo inteiro) e `references/*.md` por tópico, com os "Termos obrigatórios" da spec da fase.
+3. `video-production/evals/skills/<skill>/evals.json` com os casos e valores da tabela "Casos e valores esperados" da spec da fase (RF-25; desvio declarado do `skill-creator`, que trata o `evals.json` como formato antigo). Entradas de texto do caso (JSON de palavras, `package.json`) em `evals/skills/<skill>/files/`.
+4. Para cada caso e execução: `run-K/inputs/` com a cópia do fixture e `run-K/inputs.sha256`; `eval_metadata.json` no diretório do caso; executor com o prompt abaixo; depois `check-e2e.sh` grava `run-K/checks.txt`; o grader do `skill-creator` (`agents/grader.md`) recebe as `expectations` e as linhas `PASS|FAIL` do `checks.txt` e grava `grading.json`.
+5. Iteração 1: 3 execuções `with_skill` e 3 `without_skill` (sem o plugin, D16) em `workspaces/<skill>/iteration-1/eval-<id>/{with_skill,without_skill}/run-K/`. `aggregate_benchmark` → `benchmark.json`. `generate_review.py --static /mnt/project-files/video-production/reviews/<skill>-iteration-N.html` para o André; o `feedback.json` que ele enviar volta para o workspace.
+6. Iteração 2 com as melhorias; `evals/skills/<skill>/iteration-log.md` com data, taxa com e sem o plugin (do `benchmark.json`) e o que mudou.
+7. Linha da skill na tabela do router; `validate-router.sh`, `check-skills.sh`, `test-evals-values.sh <skill>` e `test-skill-content.sh <skill>`.
 8. A `description` das skills não registradas não passa pelo `run_loop` (D-5 da spec).
+
+### Prompt do executor (D16, D17)
+
+Exceção à regra geral de delegação: o executor **não** recebe a spec da fase, as decisões nem os `checks`. Recebe só:
+
+```
+Você está numa pasta de projeto em <run-K>. Rode cada comando com cd "<run-K>" antes.
+Leia <plugin>/skills/video-production-router/SKILL.md e siga o que ele manda ler.
+Pedido do usuário: "<pedido do caso>". Vídeo(s): <run-K>/inputs/<arquivo>.
+O usuário já aprovou o plano que você propuser; siga sem perguntar. [fase 15: resposta simulada]
+Não aprove download nem instalação: se precisar, escreva a pergunta na resposta final.
+[se o caso pede] O FFmpeg deste ambiente está em <dir>; use PATH=<dir>:$PATH em todo comando.
+Grave sua resposta final ao usuário em <run-K>/outputs/response.md. Não faça commit.
+```
+
+O executor `without_skill` recebe o mesmo texto sem a linha do router. Nenhum executor chama ferramentas `mcp__hearthbot__`.
 
 ## Skills a carregar por tipo de fase
 
-Regra: o alvo do projeto (bash 3.2 compatível, FFmpeg ≥ 6.1 com decisão por recurso, D-11) prevalece sobre a versão que uma skill assume.
+Regra: o alvo do projeto (bash compatível com 3.2, FFmpeg ≥ 6.1 com decisão por recurso, D-11) prevalece sobre a versão que uma skill assume.
 
 | Tipo de fase | Skills e arquivos |
 |---|---|
-| Scripts e hooks (01, 02, 03) | `fullstack-development/skills/base/devops-base/SKILL.md` e `references/shell-pitfalls.md`; `fullstack-development/hooks/session-start.sh` e `allow-skill-read.sh` como modelo |
+| Scripts e hooks (01, 02, 03, e os scripts de 05, 16 a 20) | `fullstack-development/skills/base/devops-base/SKILL.md` e `references/shell-pitfalls.md`; `fullstack-development/hooks/session-start.sh` e `allow-skill-read.sh` como modelo |
 | Skills (04, 06 a 14) | `skill-creator:skill-creator`; a spec do plugin; `fullstack-development/skills/fullstack-router/SKILL.md` como modelo de router |
 | Comando (15) | `fullstack-development/commands/*.md` como modelo; `skill-creator:skill-creator` para os casos |
-| Disparo (16) | `skill-creator:skill-creator` (seção de otimização de description); `fullstack-development/evals/` como modelo |
+| Disparo (16) | `skill-creator:skill-creator` (otimização de description); `fullstack-development/evals/` como modelo |
 | Documentação (17) | `fullstack-development/CLAUDE.md`, `README.md` e `CHANGELOG.md` como modelo |
-| Segurança e homologação (18, 19) | `fullstack-development:security-reviewer`; `/security-review`; `/fullstack-development:release-review` |
+| Segurança e homologação (18, 19, 20) | `fullstack-development/agents/security-reviewer.md`; `/security-review`; `fullstack-development/commands/release-review.md` |
 
 ## Agrupamento de revisões (modo assistido)
 
 | Revisão | Cobre | Nível | Foco |
 |---|---|---|---|
-| R1 | fases 01–02 | high | hooks e permissões de leitura, scripts do oráculo (`check-evals.sh`, `check-skills.sh`, `validate-router.sh`), fixtures determinísticos |
-| R2 | fases 03–04 | high | portabilidade e tempo do hook, detecção por recurso, `video-base` como molde de conteúdo |
-| R3 | fase 06 + integração `Base..HEAD` | high | molde do lote de skills; revisão de integração do meio do caminho (seção 6.6) |
-| R4 | fases 07–08 | medium | cache e downloads (D-12, D-15), escapes de legenda |
+| R1 | fases 01–02 | high | hook e permissões de leitura, scripts do oráculo, FFmpeg falso, fixtures determinísticos |
+| R2 | fases 03–04 | high | portabilidade e tempo do hook, detecção por recurso, `video-base` |
+| R3 | fases 05–06 + integração `Base..HEAD` | high | molde do lote de skills; `check-real-hook.sh`; revisão de integração do meio do caminho (seção 6.6) |
+| R4 | fases 07–08 | medium | cache e downloads (D-12, D-15), escapes de legenda, ordem de queima (invariante 3) |
 | R5 | fases 09–11 | medium | alvos de loudness, presets de exportação, nomes de arquivo adversariais |
-| R6 | fases 12–14 | medium | LUT inválida, ordem de queima (invariante 3), aviso de licença do Remotion |
+| R6 | fases 12–14 | medium | LUT inválida, overlays antes da legenda (invariante 3), aviso de licença do Remotion |
 | R7 | fase 15 | high | `allowed-tools` do comando, transições de estado, limite de 3 correções |
-| R8 | fases 16–17 | medium | `description` do router, documentação conferida passo a passo |
-| R9 | fase 18 | high | revisão de segurança (a própria fase) |
-| R10 | fase 19 | xhigh | revisão final da branch contra a `develop` e `release-review` |
+| R8 | fases 16–17 | medium | `description` do router, agregadores do disparo, documentação conferida passo a passo |
+| R9 | fase 18 | high | revisão de segurança (a própria fase) e `/code-review high` no commit de correção |
+| R10 | fases 19–20 | xhigh | revisão final da branch contra a `develop` e `release-review`, depois das provas das duas máquinas |
 
-A fase 05 não tem revisão de código (sem código). Grupo cujo delta acumulado passar do `Teto de delta:` é dividido em dois pontos.
+Grupo cujo delta acumulado passar do `Teto de delta:` é dividido em dois pontos.
 
 ## Ferramentas de revisão (pré-voo de 2026-12-22)
 
 - `/code-review` não aceita intervalo `hash..HEAD`: passar como alvo `git diff --name-only <hash anterior>..HEAD`.
-- `/security-review` exige `origin/HEAD`: o clone raso da estação não tem; resolver com `git remote set-head origin develop` antes da fase 18, ou rodar com alvo explícito. Se o comando não estiver disponível, revisão manual do diff registrada como `D<n>`.
+- `/security-review`: o `origin/HEAD` do clone aponta para a `main`, que está atrás da `develop`. Antes da fase 18, `git remote set-head origin develop` e conferir `git symbolic-ref refs/remotes/origin/HEAD` = `refs/remotes/origin/develop`. Sem o comando, revisão manual do diff registrada como `D<n>`.
 - Recurso temporário criado por revisor: prefixo `video-production-review-probe`, removido ao fim e citado no relatório.
 
 ## Tabela de delegação
 
 | Fase | Subagente | Trabalho |
 |---|---|---|
-| 04, 06 a 14 | subagentes do `skill-creator` (execução `with_skill` e `without_skill`, grader) | execuções de ponta a ponta dos casos; a sessão principal confere o diff, roda `check-e2e.sh` e não delega a escrita da skill |
-| 18 | `fullstack-development:security-reviewer` | revisão somente leitura |
+| 04, 06 a 15, 20 | executores e grader do `skill-creator` | execuções de ponta a ponta com o prompt do executor; a sessão principal confere, roda `check-e2e.sh` e não delega a escrita da skill |
+| 18, 20 | `security-reviewer` (na nuvem, `general-purpose` com o arquivo do agente como prompt) | revisão somente leitura |
 
-Prompt de todo subagente: a spec da fase, as decisões relevantes, as restrições da spec do plugin e a instrução "não commitar e não chamar ferramentas `mcp__hearthbot__`".
+Prompt dos demais subagentes (não executores): a spec da fase, as decisões relevantes, as restrições da spec do plugin e a instrução "não commitar e não chamar ferramentas `mcp__hearthbot__`".
 
 ## Prompts padrão
 
-Etapa 1 — continuação:
-
-```
-/fullstack-development:pipeline-ptp video-production
-```
+Etapa 1 — continuação: fazer o início de sessão e seguir `fullstack-development/commands/pipeline-ptp.md` com o argumento `video-production`.
 
 Etapa 2 — modo assistido:
 
 ```
-Use /fullstack-development:pipeline-ptp, slug video-production, fase <N | retomar de onde parou>.
-Leia CLAUDE.md, CLAUDE.local.md e, em .pipelines/video-production/, PLAN.md,
-RUNBOOK.md, PROGRESS.md e o arquivo da fase. Confira git status e git log contra a seção Retomada
-e me pergunte se divergirem. Execute somente o escopo da fase na branch feature/video-production,
-atualize PROGRESS.md a cada passo, pergunte qualquer dúvida pertinente a qualquer momento e, ao
-fechar, siga o ponto de revisão do RUNBOOK e faça a checagem de impacto. Não faça commit, push nem
-merge fora do que a tabela de autorização do PLAN.md cobre; o restante só quando eu pedir.
+Faça o "Início de sessão na nuvem" do .pipelines/video-production/RUNBOOK.md (ou, nas fases 16 e 19,
+a "Execução no computador do André"). Depois siga fullstack-development/commands/pipeline-ptp.md,
+slug video-production, fase <N | retomar de onde parou>. Leia fullstack-development/CLAUDE.md e,
+em .pipelines/video-production/, PLAN.md, RUNBOOK.md, PROGRESS.md e o arquivo da fase. Confira git
+status e git log contra a Retomada e me pergunte se divergirem. Execute somente o escopo da fase na
+branch feature/video-production, atualize PROGRESS.md a cada passo, pergunte qualquer dúvida
+pertinente e, ao fechar, siga o ponto de revisão do RUNBOOK e faça a checagem de impacto. Não faça
+commit, push nem merge fora do que a tabela de autorização do PLAN.md cobre.
 ```
 
 Etapa 2 — modo autônomo:
 
 ```
-Use /fullstack-development:pipeline-ptp, slug video-production, em modo autônomo, a partir da Retomada.
-Leia CLAUDE.md, CLAUDE.local.md e, em .pipelines/video-production/, PLAN.md,
+Faça o "Início de sessão na nuvem" do .pipelines/video-production/RUNBOOK.md. Depois siga
+fullstack-development/commands/pipeline-ptp.md, slug video-production, em modo autônomo, a partir
+da Retomada. Leia fullstack-development/CLAUDE.md e, em .pipelines/video-production/, PLAN.md,
 RUNBOOK.md, PROGRESS.md e os arquivos das fases. Confira git status e git log contra a Retomada.
 Faça somente o que a tabela de autorização do PLAN.md permite, sem AskUserQuestion: decida pela
 opção mais recomendada e registre como D<n>. Siga o ciclo e o protocolo de bloqueio da seção 6.3.

@@ -1,94 +1,105 @@
-# Fase 05 — Fumaça no ambiente real
+# Fase 05 — Fumaça com vídeos reais
 
 Tipo: homologação
 
 ## Objetivo
 
-Instalar o plugin da branch no ambiente real (máquina de quem vai usar, com Claude Code e vídeos reais fora do git), conferir a linha do hook e o inventário da `video-base` num vídeo real e registrar as diferenças entre a estação e o ambiente real.
+Na nuvem (D10), com vídeos reais enviados pelo André a `/mnt/project-files/video-production/real-samples/` (fora do repositório, D14) e, se autorizado, FFmpeg 8.x/9.x, conferir a linha do hook e o inventário da `video-base` em vídeos reais e registrar as diferenças entre a estação e o FFmpeg novo.
 
 ## Por que agora
 
-Fumaça real cedo (seção 6.6): defeitos que só aparecem com FFmpeg, sistema e vídeos reais (permissões, rotação de celular, VFR de gravador de tela, versão do FFmpeg) custam menos antes das 9 skills de domínio.
+Fumaça real cedo (seção 6.6): rotação de celular, VFR de gravador de tela e versões do FFmpeg mostram defeitos que os fixtures sintéticos não mostram, e custam menos antes das 9 skills de domínio.
 
 ## Pré-requisito
 
-Fases 01 a 04 concluídas. Ambiente real definido pelo André (ponto a validar 2 do `PLAN.md`), acessível na sessão.
+Fases 01 a 04 concluídas. 1 a 3 vídeos reais na pasta acima, de preferência um de celular e uma gravação de tela. Sem vídeos, a fase é adiada e roda antes da fase 20 (D26).
 
 ## Escopo
 
-- Instalação do marketplace local a partir da branch
-- Sessão nova numa pasta com 1 a 3 vídeos reais (fora do git)
-- Pedido "analise este vídeo" e comparação com `ffprobe` rodado à mão
-- `notes/real-env.md`: sistema, versão e filtros do FFmpeg, ferramentas opcionais e a seção "Estação × real"
+- `.pipelines/video-production/tools/check-real-hook.sh <pasta>`: roda o hook com `CLAUDE_PROJECT_DIR=<pasta>` e confere a versão e os filtros da linha contra `ffmpeg -version` e `awk '$2=="x"'`
+- FFmpeg 8.x/9.x (build estático), se aprovado, em `/mnt/project-files/video-production/tools-cache/ffmpeg/` (sobrevive ao container) e posto no início do `PATH` da sessão
+- Pedido "analise este vídeo" seguindo a `video-base` e comparação com `ffprobe` rodado à mão
+- `notes/real-env.md`: versões, filtros, contagens e a seção "Estação × real", sem nomes de arquivo nem caminhos
 
 ## Fora de escopo
 
 - Edição de vídeo real (só leitura)
-- Instalar algo no ambiente real sem aprovação
+- Instalar algo sem aprovação
+- Plugin instalado no Claude Code do André (fase 16, D11)
 
 ## Premissas verificadas
 
 | Fato | Fonte | Data |
 |---|---|---|
 | Pré-condições de quem implementa: FFmpeg ≥ 8.0 com libass, libfreetype, libvidstab e libzimg | `.claude/specs/video-production.md:131` | 2026-12-22 |
-| A estação (container na nuvem) tem FFmpeg 6.1.1 sem `whisper` e sem `espeak-ng` | `ffmpeg -version`, `-filters`, `which espeak-ng` (estação) | 2026-12-22 |
+| A estação tem FFmpeg 6.1.1 sem `whisper` e sem `espeak-ng` | `ffmpeg -version`, `-filters`, `which espeak-ng` (estação) | 2026-12-22 |
+| Execução na nuvem decidida pelo André (D10) | mensagem do André no thread do plano (2026-12-22) | 2026-12-22 |
 
 ## Requisitos não funcionais
 
 | Requisito | Marca |
 |---|---|
-| Padrões seguros | aplica — só leitura no ambiente real; nenhum caminho pessoal, nome de arquivo real ou dado de vídeo real vai para o git (`real-env.md` registra só versões e contagens) |
-| Versão-alvo da linguagem | aplica — FFmpeg mínimo 6.1, recomendado 8.x/9.x, decisão por recurso (D-11); scripts em bash compatível com 3.2 |
+| Padrões seguros | aplica — só leitura; nenhum vídeo real, nome de arquivo real ou caminho vai para o git (`real-env.md` só com versões e contagens; provado por critério) |
+| Versão-alvo da linguagem | aplica — FFmpeg mínimo 6.1, recomendado 8.x/9.x, decisão por recurso (D-11) |
 | Concorrência e estado global | não aplica (só leitura) |
-| Validação de entrada | aplica — ao menos um vídeo de celular (rotação) e uma gravação de tela (VFR), se houver |
+| Validação de entrada | aplica — cópia truncada de um vídeo real (`head -c`) em `mktemp -d` |
 | Idioma | aplica — corpo, exemplos e mensagens em português; `description` em inglês (D-7) |
-| Compatibilidade | aplica — o `fullstack-development` instalado no mesmo ambiente continua funcionando |
+| Compatibilidade | não aplica (só leitura; a convivência com o `fullstack-development` é provada na fase 16) |
 
 ## Método
 
-- Roteiro manual com o André, no modo assistido; as provas executáveis leem o estado gravado em `notes/real-env.md`.
+- A comparação do hook é automatizada; só o inventário da `video-base` fica como prova manual, com o André.
 
 ## Entregáveis
 
-- **`notes/real-env.md`** — casos de falha: ambiente sem FFmpeg (registrar e seguir RF-17); vídeo ilegível (registrar)
+- **`check-real-hook.sh`** — casos de falha: vídeo truncado: o hook termina em até 5 s e a linha sai íntegra
+- **`notes/real-env.md`** — casos de falha: nome de arquivo ou caminho gravado (reprovado por critério); FFmpeg novo não autorizado (registrar e seguir com 6.1)
 
 ## Critério de pronto
 
-- [ ] Plugin instalado da branch no ambiente real e router listado nas skills da sessão
-      Prova: manual — instalar o marketplace local, abrir sessão nova e conferir a lista de skills
+- [ ] Linha do hook sobre a pasta dos vídeos reais confere com `ffmpeg -version` e com os filtros e encoders do FFmpeg em uso
+      Prova: `bash .pipelines/video-production/tools/check-real-hook.sh /mnt/project-files/video-production/real-samples` → exit 0
+
+- [ ] Hook termina em até 5 s com uma cópia truncada de vídeo real
+      Prova: `bash .pipelines/video-production/tools/check-real-hook.sh --truncated /mnt/project-files/video-production/real-samples` → exit 0
 
 - [ ] Inventário da `video-base` de um vídeo real confere com o `ffprobe` rodado à mão
       Prova: manual — pedir "analise este vídeo" e comparar codec, resolução rotacionada, fps, VFR e duração
 
-- [ ] Ambiente real registrado com versão e filtros do FFmpeg
-      Prova: `grep -q '^FFmpeg: ' .pipelines/video-production/notes/real-env.md` → exit 0
+- [ ] Ambiente registrado com versão, filtros e quantidade de vídeos
+      Prova: `grep -q '^FFmpeg: ' .pipelines/video-production/notes/real-env.md && grep -q '^Filtros: ' .pipelines/video-production/notes/real-env.md && grep -qE '^Vídeos: [1-9]' .pipelines/video-production/notes/real-env.md` → exit 0
 
-- [ ] Diferenças entre estação e ambiente real registradas
+- [ ] `real-env.md` sem caminhos nem nomes de vídeo
+      Prova: `grep -qE '/mnt/|/home/|\.(mp4|mov|mkv|webm|MOV|MP4)' .pipelines/video-production/notes/real-env.md` → exit 1
+
+- [ ] Diferenças entre estação e FFmpeg novo registradas
       Prova: `grep -q '^## Estação × real' .pipelines/video-production/notes/real-env.md` → exit 0
 
-- [ ] `fullstack-development/` sem alteração em relação à `develop` (CA-13)
-      Prova: `git diff --quiet origin/develop -- fullstack-development/` → exit 0
+- [ ] Nenhum arquivo de mídia rastreado ou pendente no git (restrição da spec, D14)
+      Prova: `test -z "$(git ls-files -co --exclude-standard | grep -iE '\.(mp4|mov|mkv|webm|m4v|avi|mts|mxf|wav|mp3|m4a)$')"` → exit 0
+
+- [ ] `fullstack-development/` sem alteração desde o ponto em que a branch saiu da `develop` (CA-13, D15)
+      Prova: `git diff --quiet "$(git merge-base origin/develop HEAD)" -- fullstack-development/` → exit 0
 
 ## Não exercitado
 
 Itens com prova manual (texto repetido do critério) e o que esta fase não prova:
 
-- Plugin instalado da branch no ambiente real e router listado nas skills da sessão (prova manual)
 - Inventário da `video-base` de um vídeo real confere com o `ffprobe` rodado à mão (prova manual)
 - Edição real: esta fase só lê
-- Outros sistemas além do ambiente real usado (macOS, Git Bash ficam para a fase 19)
+- Computador de quem usa o plugin (sistema, FFmpeg instalado lá, macOS e Git Bash): fases 16 e 19
 
 ## Revisão
 
-`none` — fase sem código.
+`none` — só uma ferramenta de prova do pipeline, sem código do plugin; a ferramenta entra na revisão R3.
 
 ## Modo
 
-`assistido` — usa o ambiente real e depende do André.
+`assistido` — depende dos vídeos e das autorizações do André.
 
 ## Decisões
 
-Nenhuma própria da fase.
+D10, D14 e D26 do `PLAN.md`.
 
 ## Emendas
 
