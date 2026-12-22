@@ -44,6 +44,8 @@ Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela ac
 - FFmpeg no `apt` do Ubuntu 24.04 (a estação confirma 6.1.1 no 24.04.5), no `brew` e no `winget` (P3): `brew` e `winget` pelas páginas oficiais dos pacotes, com data; confirmação real na fase 19
 - 2 a 4 comportamentos do FFmpeg que a skill afirma (ex.: `-fps_mode cfr`, displaymatrix no `ffprobe -show_streams`), conferidos com `ffmpeg -h` ou teste curto
 
+Resultado do pré-voo (2026-12-22, nuvem): `ffmpeg.org/download.html` lido em 2026-12-22 lista 9.1 "Gauss" (2026-11-20) como versão estável mais nova e 9.0.3 (2026-11-28) no ramo 9.0; a data de lançamento do 9.0 não aparece mais na página (P2 confere quanto a existir o 9.0; a recomendação "8.x ou 9.x" continua válida). `formulae.brew.sh/formula/ffmpeg` (2026-12-22): versão 9.1, `brew install ffmpeg`. `winstall.app/apps/Gyan.FFmpeg` (2026-12-22): `winget install -e --id Gyan.FFmpeg`, versão 9.1 (P3 confere; a confirmação real fica para a fase 19). Comportamentos conferidos no FFmpeg 6.1.1: `ffprobe -show_entries stream=width,height:stream_side_data=rotation` em F10 informa 1920×1080 e `Display Matrix` com `rotation` 90 (largura e altura sem a rotação); em F9, `r_frame_rate` 45/1 difere de `avg_frame_rate` 60000/1997 e os tempos dos quadros alternam 20 ms e 46 ms (VFR); `ffmpeg -h full` marca `-vsync` como "deprecated, use -fps_mode" e `-fps_mode cfr -r 30` roda em F9; `ebur128=peak=true` em F1 informa I −21,9 LUFS e o pico.
+
 ## Requisitos não funcionais
 
 | Requisito | Marca |
@@ -136,3 +138,4 @@ D6, D8, D16, D19 e D20 do `PLAN.md`.
 ## Emendas
 
 - 2026-12-22 — origem D29 da fase 01 — *Método*: ponteiro para reference de outra skill usa `${CLAUDE_PLUGIN_ROOT}/skills/<caminho>/references/x.md`; ponteiro com `..` é reprovado pelo `check-skills.sh`, porque o hook de leitura não aprova caminho com `..`.
+- 2026-12-22 — origem D35 da fase 04 — *Método*: os workspaces das execuções ficam numa pasta local do container (`/home/claude/vp-ws`, pelo link `video-production/evals/workspaces`), porque a pasta do projeto altera os `.mp4` gravados nela e não executa o FFmpeg falso; ao fim da fase, só `*.json`, `checks.txt`, `response.md` e `analysis.md` vão para `/mnt/project-files/video-production/workspaces/`.

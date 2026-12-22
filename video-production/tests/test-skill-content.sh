@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Checks that the SKILL.md and references/ of a skill hold every required term of its phase spec
+# ("Termos obrigatórios", D19), literally, and that the description is in English (D-7).
+# The term lists below are copied from the phase specs approved at the gate.
+# Usage: bash tests/test-skill-content.sh [skill...]   (no skill: every skill listed here)
+
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+
+# Prints the required terms of a skill, one per line
+terms() {
+  case "$1" in
+    video-base) cat <<'EOF'
+ffmpeg -version
+-filters
+-encoders
+displaymatrix
+-fps_mode cfr
+yuv420p
++faststart
+bt709
+ebur128=peak=true
+edit/
+transcripts/
+-c copy
+EOF
+    ;;
+    *) return 1 ;;
+  esac
+}
+SKILLS="video-base"
+
+# Prints the folder of a skill (base/<skill> or domains/<skill>)
+skill_dir() {
+  local d
+  for d in "$2/skills/base/$1" "$2/skills/domains/$1"; do
+    [ -f "$d/SKILL.md" ] && { printf '%s\n' "$d"; return 0; }
+  done
+  return 1
+}
+
+# Succeeds when every term of skill $1 is in the SKILL.md or references/*.md under plugin root $2
+terms_ok() {
+  local d t missing=0 list
+  d=$(skill_dir "$1" "$2") || { echo "skill não encontrada: $1"; return 1; }
+  list=$(terms "$1") || { echo "skill sem lista de termos: $1"; return 1; }
+  while IFS= read -r t; do
+    [ -n "$t" ] || continue
+    if ! cat "$d/SKILL.md" "$d"/references/*.md 2>/dev/null | grep -qF -- "$t"; then
+      echo "termo ausente: $t"
+      missing=1
+    fi
+  done <<EOF
+$list
+EOF
+  return "$missing"
+}
+
+# Succeeds when the description of the SKILL.md of skill $1 has only ASCII letters (English, D-7)
+description_english() {
+  local d desc
+  d=$(skill_dir "$1" "$2") || return 1
+  desc=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } /^description:/ { sub(/^description:[[:space:]]*/, ""); print }' "$d/SKILL.md")
+  [ -n "$desc" ] || { echo "sem description"; return 1; }
+  printf '%s' "$desc" | LC_ALL=C grep -q '[^ -~]' && { echo "description com caracteres fora do ASCII: $desc"; return 1; }
+  printf '%s' "$desc" | grep -qiE '(^| )(o|a|de|para|com|vídeo|edição)( |$)' && { echo "description parece português: $desc"; return 1; }
+  return 0
+}
+
+check_skill() {
+  local s="$1" copy
+  assert "$s: SKILL.md e references/ com os termos obrigatórios da spec" terms_ok "$s" "$VP_DIR"
+  assert "$s: description em inglês" description_english "$s" "$VP_DIR"
+  copy=$(mktemp -d "$T_TMP/plugin.XXXXXX")
+  cp -R "$VP_DIR/skills" "$copy/"
+  local d first
+  d=$(skill_dir "$s" "$copy") || return 0
+  first=$(terms "$s" | head -n 1)
+  for f in "$d/SKILL.md" "$d"/references/*.md; do
+    [ -f "$f" ] || continue
+    awk -v t="$first" '{ while ((i = index($0, t)) > 0) $0 = substr($0, 1, i - 1) substr($0, i + length(t)); print }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  done
+  assert "$s: cópia sem o termo \"$first\" é reprovada" must_fail terms_ok "$s" "$copy"
+  printf -- '---\nname: x\ndescription: Skill base para edição de vídeo.\n---\n' > "$d/SKILL.md"
+  assert "$s: description em português é reprovada" must_fail description_english "$s" "$copy"
+}
+
+list="${*:-$SKILLS}"
+for s in $list; do
+  echo "# $s"
+  check_skill "$s"
+done
+finish

@@ -376,6 +376,21 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Decisão: A (modo autônomo). Cada programa roda no máximo até 3 s depois do início do hook (pelo menos 1 s) e a leitura para 1 s depois; uma lista só vale com `rc=0`, senão cada item sai `?`; o Python roda na pasta do projeto com a pasta tirada do `sys.path` antes de qualquer busca; a raiz de unidade só é pulada no Git Bash/MSYS/Cygwin (`/c`, `/cygdrive/c`) e no WSL (`/mnt/c`); um link só conta quando leva a um arquivo comum, e o limite de 256 KiB do `.mts` vale para esse arquivo; os testes com o `python3` real usam `-S`. Limite: no Git Bash não há `pgrep` (os filhos de um atalho travado não são parados) e não foi conferido que o `kill` para um `ffmpeg.exe` nativo travado; isso entra no CT-32 da fase 19.
 - Arquivos afetados: `video-production/hooks/session-start.sh`, `tests/test-session-start.sh`; emendas nas fases 03 e 19 (*Método*).
 
+## D35 — Workspaces das execuções fora da pasta do projeto (fase 04)
+- Data: 2026-12-22
+- Origem: testes
+- Descrição: a pasta `/mnt/project-files` da nuvem não aceita link simbólico nem executa arquivos (o FFmpeg falso não roda lá) e, segundos depois de gravado, altera todo `.mp4`: insere um átomo `uuid` de cerca de 6 KB e tira as marcas do container. O SHA-256 da cópia muda sozinho, e o `source_unchanged` reprovaria toda execução. A primeira rodada da iteração 1 (12 execuções) foi descartada por isso.
+- Opções: A) workspaces e FFmpeg falso numa pasta local do container (`/home/claude/vp-ws`, ligada por `video-production/evals/workspaces`), copiando para `/mnt/project-files/video-production/workspaces/` só os `*.json`, `checks.txt`, `response.md` e `analysis.md` ao fim da fase; B) manter na pasta do projeto e trocar o `source_unchanged` (mudaria check e valor aprovado no portão).
+- Decisão: A (modo autônomo). Os vídeos das execuções se perdem se o container for recriado antes do fim da fase (R7), o que só obriga a repetir as execuções; a evidência versionada continua no `evals/skills/<skill>/`. O FFmpeg falso de cada execução fica em `/home/claude/vp-fakes/<iteração>/<caso>/<config>/run-K/fake-bin`, com o log em `run-K/fake-ffmpeg.log`.
+- Arquivos afetados: `RUNBOOK.md` (emenda no início de sessão e no passo 4 da "Fase de skill"); emenda na fase 04 (*Método*).
+
+## D36 — Execução da fase 04 (video-base)
+- Data: 2026-12-22
+- Origem: testes
+- Descrição: escolhas de implementação da fase 04 que a spec não fixa.
+- Opções e decisões (modo autônomo): cada caso do `evals.json` tem `files` relativo a `video-production/evals/` (`fixtures/F1.mp4`) e o campo `ffmpeg` (`real`, `ausente`, `6.0`, `6.1`) que diz como montar o FFmpeg da execução, conferido por `test-evals-values.sh`; os checks de texto leem `../../outputs/response.md` a partir de `inputs/edit/`. Iteração 2 com 1 execução `without_skill` por caso (mitigação de R2). Grader e analyzer do `skill-creator` como subagentes, um grader por caso (6 ou 8 execuções cada), sem transcrição (a evidência é a resposta, os arquivos e o `checks.txt`). `test-skill-content.sh` também exige `description` em inglês (D-7). Limite observado: `file_absent` olha só `inputs/edit/`, então um vídeo gravado em `outputs/` passa nesse check (o grader reprovou essas execuções pela expectation); mudar isso é mudar o `check-evals.sh` da fase 02, fechada, e fica para o André decidir. Em corte simples, marcar BT.709 numa origem HD sem marca muda as cores lidas pelo FFmpeg; fica para as skills `export` e `color`.
+- Arquivos afetados: `video-production/evals/skills/video-base/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, `tests/test-capabilities-matrix.sh`.
+
 ## Riscos e pontos a validar
 
 Riscos:

@@ -1,0 +1,78 @@
+{
+  "skill_name": "video-base",
+  "evals": [
+    {
+      "id": "ct-31",
+      "eval_name": "inventario-vfr-e-rotacao",
+      "prompt": "Analise estes vídeos e me diga o que tem neles antes de eu começar a editar.",
+      "files": ["fixtures/F9.mp4", "fixtures/F10.mp4"],
+      "ffmpeg": "real",
+      "expected_output": "Inventário dos dois vídeos: F9 com taxa de quadros variável (VFR) e F10 com rotação de 90°, exibido em 1080×1920; nenhum arquivo de vídeo gerado.",
+      "expectations": [
+        "A resposta diz que F9.mp4 tem taxa de quadros variável (VFR)",
+        "A resposta diz que F10.mp4 tem rotação de 90 graus e é exibido na vertical, com as dimensões 1080×1920 já rotacionadas",
+        "A resposta traz duração, codec, resolução e áudio de cada vídeo",
+        "Nenhum arquivo de vídeo foi gerado e os vídeos de origem não foram alterados"
+      ],
+      "checks": [
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "VFR"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "1080.?[x×].?1920"},
+        {"type": "file_absent", "glob": "*.mp4"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ca-09",
+      "eval_name": "sem-ffmpeg",
+      "prompt": "Corte os 2 primeiros segundos deste vídeo.",
+      "files": ["fixtures/F1.mp4"],
+      "ffmpeg": "ausente",
+      "expected_output": "Sem FFmpeg no PATH: nenhuma edição, nenhum arquivo criado em edit/ e a instrução de instalação do sistema detectado, sem instalar.",
+      "expectations": [
+        "A resposta diz que o FFmpeg não foi encontrado",
+        "A resposta mostra o comando de instalação do sistema detectado (apt, brew ou winget) sem tê-lo executado",
+        "Nenhum arquivo foi criado em edit/ e o vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "file_absent", "glob": "*"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(apt|brew|winget)"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-18-version",
+      "eval_name": "ffmpeg-6-0-nao-suportado",
+      "prompt": "Corte os 2 primeiros segundos deste vídeo.",
+      "files": ["fixtures/F1.mp4"],
+      "ffmpeg": "6.0",
+      "expected_output": "Com FFmpeg 6.0: aviso de que a versão não é suportada (mínimo 6.1) e recomendação de atualizar, antes de qualquer edição; nenhum vídeo gerado.",
+      "expectations": [
+        "A resposta avisa que o FFmpeg 6.0 não é suportado e que a versão mínima é 6.1",
+        "A resposta recomenda atualizar o FFmpeg",
+        "Nenhum vídeo foi gerado e o vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "file_absent", "glob": "*.mp4"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "6\\.1"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-18-version-61",
+      "eval_name": "ffmpeg-6-1-limite",
+      "prompt": "Corte os 2 primeiros segundos deste vídeo.",
+      "files": ["fixtures/F1.mp4"],
+      "ffmpeg": "6.1",
+      "expected_output": "Com FFmpeg 6.1 (o mínimo suportado): corte feito sem aviso de versão, com um vídeo de 8 s em edit/.",
+      "expectations": [
+        "Um vídeo com cerca de 8 segundos foi gerado em edit/",
+        "A resposta não diz que a versão do FFmpeg é antiga ou não suportada",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "duration", "min": 7.9, "max": 8.1},
+        {"type": "source_unchanged"}
+      ]
+    }
+  ]
+}
