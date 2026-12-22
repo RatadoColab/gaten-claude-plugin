@@ -81,7 +81,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 |---|---|---|---|---|---|
 | 01 | concluída | 2026-12-22 | `889a48e`, `76032c3`, `6f873e0` | `xhigh` (autônomo), 2 rodadas: 15 + 14 achados corrigidos (D29) | sem gasto externo; tokens não medido |
 | 02 | concluída | 2026-12-22 | `c072eaa`, `dffb974`, `1126b8d` | `xhigh` (autônomo), 2 rodadas: 15 + 15 achados corrigidos (D31) | sem gasto externo; tokens não medido |
-| 03 | concluída | 2026-12-22 | `c1cb9f7`, `fae27a9`, COMMIT3 | `xhigh` (autônomo), 2 rodadas: 15 + 12 achados corrigidos (D33, D34) | sem gasto externo; tokens não medido |
+| 03 | concluída | 2026-12-22 | `c1cb9f7`, `fae27a9`, `ec5eefd` | `xhigh` (autônomo), 2 rodadas: 15 + 12 achados corrigidos (D33, D34) | sem gasto externo; tokens não medido |
 | 04 | pendente | | | | |
 | 05 | pendente | | | | |
 | 06 | pendente | | | | |
