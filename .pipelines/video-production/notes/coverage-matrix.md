@@ -11,9 +11,9 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-1 | RF-29 | 01 | `validate-router.sh` (OK: 1 skills) | provado (fase 01, 2026-12-22) |
 | CT-2 | RF-29 | 01 | `tests/test-validate-router.sh` | provado (fase 01, 2026-12-22) |
 | CT-3 | RF-5 | 01 | `tests/test-check-skills.sh` | provado (fase 01, 2026-12-22) |
-| CT-4 | RF-7 | 06 | `check-e2e.sh cutting ct-04` | pendente |
-| CT-5 | RF-7 | 06 | `check-e2e.sh cutting ct-05` | pendente |
-| CT-6 | RF-7, D-14 | 06 | `check-e2e.sh cutting ct-06` | pendente |
+| CT-4 | RF-7 | 06 | `check-e2e.sh cutting ct-04` | provado (fase 06, 2026-12-22) |
+| CT-5 | RF-7 | 06 | `check-e2e.sh cutting ct-05` | provado (fase 06, 2026-12-22) |
+| CT-6 | RF-7, D-14 | 06 | `check-e2e.sh cutting ct-06` | provado (fase 06, 2026-12-22) |
 | CT-7 | RF-10 | 09 | `check-e2e.sh audio ct-07` | pendente |
 | CT-8 | RF-10 | 09 | `check-e2e.sh audio ct-08` | pendente |
 | CT-9 | RF-9 | 08 | `check-e2e.sh captions ct-09-11` (checker em `test-check-evals.sh srt_rules`, fase 02) | pendente |
@@ -45,7 +45,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-35 | D-16, CA-14 | 16 (de novo na 19) | `tools/smoke-coexist.sh` | pendente |
 | CT-36 | RF-11 | 10 | `check-e2e.sh quality ct-36` | pendente |
 | CT-37 | RF-13 | 13 | `check-e2e.sh effects ct-37` | pendente |
-| CT-38 | D-13, CA-15 | 06 | `check-e2e.sh cutting ct-38` | pendente |
+| CT-38 | D-13, CA-15 | 06 | `check-e2e.sh cutting ct-38` | provado (fase 06, 2026-12-22) |
 | CT-39 | RF-10, RF-18 (D5, proposto) | 09 | `check-e2e.sh audio ct-39` | pendente |
 | CT-40 | RF-11, RF-18 (D5, proposto) | 10 | `check-e2e.sh quality ct-40` | pendente |
 | CT-41 | RF-9, RF-18 (D5, proposto) | 08 | `check-e2e.sh captions ct-41` | pendente |
@@ -90,7 +90,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 0 / 42.
 | P11 licença do Remotion | 14 |
 | P12 público-alvo (D-8) | portão (André) |
 | P13 `claude plugin eval` | 16 |
-| P14 scripts do `skill-creator` | 06 |
+| P14 scripts do `skill-creator` | 06 (conferido em 2026-12-22, D39) |
 | P15 `espeak-ng` pt-BR | 20 (computador do André) |
 | P16 `python3` no Git Bash | 03 e 19 |
 

@@ -1,6 +1,6 @@
 # Remoção de silêncio — scripts e casos
 
-Valores padrão (D-14 da spec do plugin): `silencedetect=noise=-35dB:d=0.5`, respiro de 0,15 s (0,10 s depois da fala que termina e 0,05 s antes da fala que volta), pausas menores que 0,50 s intactas e `afade` de 30 ms em cada junção. O usuário pode pedir outros valores (limiar, duração mínima, respiro); dizer no plano quais foram usados.
+Valores padrão (D-14 da spec do plugin): `silencedetect=noise=-35dB:d=0.5`, respiro de 0,15 s (cerca de 0,10 s depois da fala que termina e pelo menos 0,05 s antes da fala que volta), pausas menores que 0,50 s intactas e `afade` de 30 ms em cada junção. O respiro (as constantes `ANTES` e `DEPOIS` do script) é fixo; para outro respiro, mudar as duas constantes e dizer isso no plano. O usuário pode pedir outros valores (limiar, duração mínima, respiro); dizer no plano quais foram usados.
 
 ## Como ler o `silencedetect`
 
@@ -13,31 +13,41 @@ O filtro escreve no log (saída de erro), uma linha por evento:
 
 - `silence_start` sem `silence_end` depois: o silêncio vai até o fim do arquivo.
 - `silence_start` negativo ou zero: o arquivo começa em silêncio.
+- Números muito pequenos saem em notação científica (`2.08333e-05`) e, acima de 10.000 s (2h47), com uma casa decimal só: o script lê os dois casos, mas num vídeo dessa duração o respiro pode variar 0,05 s.
 - Uma pausa de exatamente 0,50 s é detectada com `d=0.5`; uma de 0,49 s não aparece.
 - O nível é medido na faixa de áudio escolhida (`-map 0:a:0`); com mais de uma faixa, perguntar qual é a da fala.
 
 ## Script: pausas → EDL
 
-Gravar em `.video-production-tmp/silence_edl.py` (pasta de trabalho, apagada no fim) e rodar com `python3 .video-production-tmp/silence_edl.py "aula.mp4" > "edit/aula.edl.json"`. Os trechos saem em quadros inteiros (o mesmo número de quadros no vídeo e no áudio). O lado da fala que volta é arredondado para trás, para nunca sobrar menos de 0,05 s antes dela (a 30 fps, de 0,05 a 0,083 s); o lado da fala que termina se ajusta para o respiro total ficar a até meio quadro de 0,15 s (a 30 fps, entre 0,133 s e 0,167 s).
+Gravar em `.video-production-tmp/silence_edl.py` (pasta de trabalho, apagada no fim) e rodar com `python3 .video-production-tmp/silence_edl.py "aula.mp4" ".video-production-tmp/aula.edl.json"`. A EDL fica em `.video-production-tmp/` até o plano ser aprovado e então vai para `edit/aula.edl.json` (`mv -n`; com `-2`, `-3` se o nome já existir). O script recusa sobrescrever, só grava quando termina sem erro, guarda o caminho absoluto do vídeo em `sources` e não grava nada quando sobraria menos de 0,5 s de som. Os trechos saem em quadros inteiros (o mesmo número de quadros no vídeo e no áudio). O lado da fala que volta é arredondado para trás, para nunca sobrar menos de 0,05 s antes dela; o lado da fala que termina absorve o arredondamento, para o respiro total ficar a até meio quadro de 0,15 s (a 30 fps, entre 0,133 e 0,167 s; depois da fala ficam de 0,05 a 0,12 s, nunca menos de 0,05 s). Pausas de até 0,15 s ficam como estão (com um mínimo menor que 0,5 s pedido pelo usuário).
+
+Abaixo de 20 fps, meio quadro passa de 0,025 s: o respiro pode ficar mais longe de 0,15 s (a 10 fps, até 0,05 s). Dizer ao usuário o valor medido.
 
 ```python
-# Uso: python3 silence_edl.py <vídeo> [ruído=-35dB] [mínimo=0.5]  -> EDL em JSON na saída padrão
+# Uso: python3 silence_edl.py <vídeo> <saída.edl.json> [ruído=-35dB] [mínimo=0.5]
 import json, math, os, re, subprocess, sys
-src = sys.argv[1]
-ruido = sys.argv[2] if len(sys.argv) > 2 else '-35dB'
-minimo = float(sys.argv[3]) if len(sys.argv) > 3 else 0.5
-ANTES, DEPOIS = 0.05, 0.10   # respiro: 0,05 s antes da fala que volta, 0,10 s depois da que termina
+src, out = sys.argv[1], sys.argv[2]
+ruido = sys.argv[3] if len(sys.argv) > 3 else '-35dB'
+minimo = float(sys.argv[4]) if len(sys.argv) > 4 else 0.5
+ANTES, DEPOIS = 0.05, 0.10   # respiro de 0,15 s: pelo menos 0,05 s antes da fala que volta
+if os.path.exists(out):
+    sys.exit('já existe: %s (use -2, -3...)' % out)
+info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries',
+                                  'format=duration:stream=codec_type,avg_frame_rate,r_frame_rate:stream_disposition=attached_pic',
+                                  src], capture_output=True, text=True).stdout or '{}')
+vids = [s for s in info.get('streams', []) if s['codec_type'] == 'video'
+        and not s.get('disposition', {}).get('attached_pic')]
+if not vids or not any(s['codec_type'] == 'audio' for s in info['streams']):
+    sys.exit('precisa de uma faixa de vídeo e uma de áudio: %s' % src)
+taxa = vids[0]['avg_frame_rate'] if vids[0]['avg_frame_rate'] != '0/0' else vids[0]['r_frame_rate']
+n, d = taxa.split('/'); fps = int(n) / int(d)
+dur = float(info['format']['duration'])
 log = subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-i', src, '-map', '0:a:0', '-af',
                       'silencedetect=noise=%s:d=%s' % (ruido, minimo), '-f', 'null', '-'],
                      capture_output=True, text=True).stderr
-info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries',
-                                  'format=duration:stream=codec_type,avg_frame_rate', src],
-                                 capture_output=True, text=True).stdout)
-dur = float(info['format']['duration'])
-n, d = [s for s in info['streams'] if s['codec_type'] == 'video'][0]['avg_frame_rate'].split('/')
-fps = int(n) / int(d)
-ini = [max(0.0, float(x)) for x in re.findall(r'silence_start: (-?[\d.]+)', log)]
-fim = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)] + [dur]
+num = r'([-+]?[\d.]+(?:[eE][-+]?\d+)?)'
+ini = [max(0.0, float(x)) for x in re.findall(r'silence_start: ' + num, log)]
+fim = [float(x) for x in re.findall(r'silence_end: ' + num, log)] + [dur]
 cortes = []                                       # trechos em quadros inteiros
 for s, e in zip(ini, fim):
     if e >= dur - 0.01:                           # pausa no fim: corta até o fim
@@ -46,37 +56,43 @@ for s, e in zip(ini, fim):
     fb = math.floor((e - ANTES) * fps + 1e-6)     # pelo menos 0,05 s antes da fala que volta
     if s <= 0.01:                                 # pausa no começo: corta desde 0
         cortes.append((0.0, fb / fps)); continue
-    fa = fb - round((e - s - ANTES - DEPOIS) * fps)   # respiro total a até meio quadro de 0,15 s
-    cortes.append((fa / fps, fb / fps))
+    fa = fb - round((e - s - ANTES - DEPOIS) * fps)          # respiro total perto de 0,15 s
+    fa = max(fa, math.ceil((s + ANTES) * fps - 1e-6))        # e pelo menos 0,05 s depois da fala
+    if fa < fb:
+        cortes.append((fa / fps, fb / fps))
 ranges, t = [], 0.0
 for a, b in cortes:
     if a - t > 0.001:
         ranges.append({'source': 'v', 'start': round(t, 6), 'end': round(a, 6), 'reason': 'fala'})
-    t = b
+    t = max(t, b)
 if dur - t > 0.001:
     ranges.append({'source': 'v', 'start': round(t, 6), 'end': round(dur, 6), 'reason': 'fala'})
 total = round(sum(r['end'] - r['start'] for r in ranges), 3)
-json.dump({'sources': {'v': os.path.basename(src)}, 'ranges': ranges, 'total_duration_s': total,
-           'pausas_encurtadas': len(cortes)}, sys.stdout, ensure_ascii=False, indent=1)
+if total < 0.5:
+    sys.exit('só silêncio: sobrariam %.3f s de som; nenhuma EDL gravada' % total)
+with open(out, 'w', encoding='utf-8') as fh:
+    json.dump({'sources': {'v': os.path.abspath(src)}, 'ranges': ranges, 'total_duration_s': total,
+               'pausas_encurtadas': len(cortes), 'fps': round(fps, 3)}, fh, ensure_ascii=False, indent=1)
+print('%d trechos, %d pausas encurtadas, %.3f s' % (len(ranges), len(cortes), total))
 ```
 
-Sem Python: ler as linhas do `silencedetect`, fazer a mesma conta à mão (para cada pausa, cortar até o quadro que fica pelo menos 0,05 s antes de `silence_end` e começar o corte o número de quadros antes que deixa o respiro total mais perto de 0,15 s) e escrever a EDL e o filtergraph diretamente.
+Sem Python: ler as linhas do `silencedetect`, fazer a mesma conta à mão (para cada pausa, cortar até o quadro que fica pelo menos 0,05 s antes de `silence_end` e começar o corte o número de quadros antes que deixa o respiro total mais perto de 0,15 s, sem chegar a menos de 0,05 s de `silence_start`) e escrever a EDL e o filtergraph diretamente.
 
 O vídeo precisa ter fps constante (CFR). Origem VFR: normalizar antes para um intermediário CFR (regra da `video-base`) e detectar as pausas no intermediário.
 
 ## Depois da EDL
 
 1. Ler `ranges`, `total_duration_s` e `pausas_encurtadas`. Dizer ao usuário quantas pausas serão encurtadas e a duração final prevista (por exemplo: "1 pausa de 2,0 s vira 0,15 s; o vídeo passa de 10,0 s para 8,13 s").
-2. Prévia e final com o script de montagem (`references/many-cuts.md`): `edit/aula-sem-silencio-previa.mp4` e `edit/aula-sem-silencio.mp4`.
-3. Conferir no final: duração (`ffprobe`) igual a `total_duration_s` ± 1 quadro; pausas com `silencedetect=noise=-35dB:d=0.1`, cada pausa encurtada com 0,15 s ± 0,02 s e as menores que 0,50 s com a duração original; diferença entre áudio e vídeo de no máximo 40 ms.
+2. Com a aprovação, mover a EDL para `edit/` e fazer a prévia e o final com o script de montagem (`many-cuts.md`, nesta pasta): `edit/aula-sem-silencio-previa.mp4` e `edit/aula-sem-silencio.mp4`.
+3. Conferir no final: duração (`ffprobe`) igual a `total_duration_s` ± 1 quadro; pausas com `silencedetect=noise=-35dB:d=0.1`, cada pausa encurtada com 0,15 s ± 0,02 s (a 25 fps ou mais) e as menores que 0,50 s com a duração original; diferença entre áudio e vídeo de no máximo 40 ms.
 
 ## Casos que não geram arquivo
 
 | Situação | Como saber | O que dizer |
 |---|---|---|
-| Vídeo só de silêncio | `ranges` vazio, ou soma menor que 0,5 s; o `silencedetect` cobre o arquivo inteiro | "O vídeo inteiro é silêncio (nenhum som acima de −35 dB): removendo os silêncios não sobraria conteúdo. Não gerei nenhum arquivo." Pico `-inf` ou perto de −90 dB (`volumedetect`) é silêncio digital: baixar o limiar não adianta. Pico entre −60 e −35 dB: oferecer um limiar mais baixo, porque pode haver fala baixa. |
+| Vídeo só de silêncio | o script sai com "só silêncio" e não grava EDL; o `silencedetect` cobre o arquivo inteiro | "O vídeo inteiro é silêncio (nenhum som acima de −35 dB): removendo os silêncios não sobraria conteúdo. Não gerei nenhum arquivo." Pico `-inf` ou perto de −90 dB (`volumedetect`) é silêncio digital: baixar o limiar não adianta. Pico entre −60 e −35 dB: oferecer um limiar mais baixo, porque pode haver fala baixa. |
 | Nenhuma pausa de 0,50 s ou mais | `pausas_encurtadas` igual a 0 | Dizer que não há pausa longa para remover; oferecer outro valor mínimo. |
-| Sem faixa de áudio | `ffprobe` sem `codec_type=audio` | A remoção de silêncio não se aplica; oferecer corte por cena (`scdet`). |
+| Sem faixa de áudio | `ffprobe` sem `codec_type=audio` (o script para com uma mensagem) | A remoção de silêncio não se aplica; oferecer corte por cena (`scdet`), que o script de montagem aceita sem áudio. |
 
 Nesses casos não há prévia, não há vídeo em `edit/` e o plano não segue para o render.
 

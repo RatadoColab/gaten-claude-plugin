@@ -32,6 +32,6 @@ Gera um CSV com início e fim de cada cena em `edit/cenas/`. Com `split-video`, 
 ## Do tempo de cena ao corte
 
 1. Listar os tempos ao usuário (por exemplo: "achei 4 mudanças de cena: 0:12, 0:31, 0:58 e 1:20").
-2. Com a aprovação, montar a EDL com um trecho por cena (`reason`: "cena 2") e renderizar pelo script de `references/many-cuts.md`, ou gerar um arquivo por cena.
+2. Com a aprovação, montar a EDL com um trecho por cena (`reason`: "cena 2") e renderizar pelo script de `many-cuts.md` (nesta pasta), ou gerar um arquivo por cena.
 3. Um arquivo por cena com corte preciso: recodificar cada um. Com `-c copy`, cada corte cai no keyframe anterior; avisar.
 4. Conferir num quadro PNG logo depois de cada corte se a cena nova começa ali.

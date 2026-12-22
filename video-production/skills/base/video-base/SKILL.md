@@ -51,7 +51,7 @@ ffprobe -v error -of json -show_entries \
 Informar ao usuário, em linguagem simples: codec, resolução, fps, CFR ou VFR, duração, faixas de áudio e rotação.
 
 - **Rotação:** o `ffprobe` informa largura e altura **sem** aplicar a rotação. A rotação vem do side data `Display Matrix` (o displaymatrix), campo `rotation`. Com 90, 270 ou −90, o vídeo aparece de pé: informar as dimensões exibidas já rotacionadas (gravado 1280×720 com rotação de −90° → exibido **720×1280**, vertical). Conferir num quadro extraído se a imagem fica de pé com a rotação aplicada; se texto ou horizonte ficarem de lado, a marca provavelmente está errada: avisar e oferecer corrigir só a marca.
-- **Quadros do inventário e da análise** vão para `.video-production-tmp/` na pasta de trabalho (fora de `edit/`, apagada depois de ler os quadros), nunca para `edit/`: antes da aprovação, `edit/` só recebe o inventário e `edit/transcripts/`. Criar a pasta, extrair e imprimir o caminho no mesmo comando (variáveis não passam de um comando para o outro).
+- **Quadros do inventário e da análise** vão para `.video-production-tmp/` na pasta de trabalho (fora de `edit/`, apagada depois de ler os quadros), nunca para `edit/`: antes da aprovação, `edit/` só recebe o inventário e `edit/transcripts/` (uma EDL de corte também espera em `.video-production-tmp/`). Criar a pasta, extrair e imprimir o caminho no mesmo comando (variáveis não passam de um comando para o outro).
 - **VFR:** `r_frame_rate` diferente de `avg_frame_rate` é indício de taxa variável; confirmar pelos intervalos entre quadros. Celular e gravação de tela costumam ser VFR. Escrever "VFR (taxa de quadros variável)" no inventário, com o fps declarado e o médio (por exemplo, "declara 60 fps, média de 29,97").
 - Sem faixa de áudio, ou sem vídeo: dizer isso antes de planejar.
 
@@ -95,7 +95,7 @@ ffmpeg -n -i "entrada.mp4" -c:v libx264 -crf 20 -pix_fmt yuv420p \
 
 - `yuv420p` e dimensões pares: tocam em qualquer aparelho.
 - `-movflags +faststart`: começa a tocar antes de baixar inteiro.
-- BT.709 marcado na saída (`bt709` nas três marcas), para a cor não mudar no player. Origem com outra marca (`bt2020`, `smpte170m`): manter a da origem ou converter de propósito (skill `color`), nunca só trocar a etiqueta.
+- BT.709 marcado na saída (`bt709` nas três marcas) quando a origem é BT.709 ou quando a cor é convertida de propósito, para a cor não mudar no player. Origem com outra marca (`bt2020`, `smpte170m`): manter a da origem ou converter de propósito (skill `color`, quando estiver no router), nunca só trocar a etiqueta. Origem **sem marca** (comum em gravação de tela): em corte, junção ou remoção de silêncio, não acrescentar marca, porque o FFmpeg lê a origem sem marca como BT.601 e a etiqueta `bt709` muda as cores; nesse caso, tirar as três opções `-color*` do comando acima.
 
 **VFR para CFR antes de `concat`, `xfade` e `trim`:** normalizar todas as entradas de uma junção para **um único** fps de destino, numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia. O destino é a taxa média (`avg_frame_rate`) arredondada para o padrão mais próximo (23,976, 24, 25, 29,97, 30, 50, 59,94, 60) ou a que o destino pede; nunca a taxa declarada de um VFR que difere da média (duplica quadros). Entradas com taxas diferentes ficam todas na mais comum entre elas. `-fps_mode` é opção de saída: no mesmo comando do `xfade` ele não muda o que o filtro recebe. `-vsync` é obsoleto; não usar.
 

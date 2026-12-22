@@ -281,8 +281,9 @@ def silences(f, noise, d):
                         '-af', 'silencedetect=noise=%s:d=%s' % (noise, d), '-f', 'null', '-'])
     if rc != 0:
         raise Fail('silencedetect falhou: %s' % err.strip()[-200:])
-    starts = [float(x) for x in re.findall(r'silence_start: (-?[0-9.]+)', err)]
-    ends = [float(x) for x in re.findall(r'silence_end: (-?[0-9.]+)', err)]
+    num = r'([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)'  # %.6g can print 2.08333e-05
+    starts = [float(x) for x in re.findall(r'silence_start: ' + num, err)]
+    ends = [float(x) for x in re.findall(r'silence_end: ' + num, err)]
     total = None
     if len(ends) < len(starts):
         info = probe(f)

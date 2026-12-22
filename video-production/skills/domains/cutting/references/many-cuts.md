@@ -11,7 +11,7 @@ Cada arquivo AAC começa com um atraso do codificador (cerca de 1.024 amostras, 
 
 ## Script: EDL → vídeo (prévia e final)
 
-Gravar em `.video-production-tmp/render_edl.py`. Prévia (menor lado em 720 px): `python3 .video-production-tmp/render_edl.py "edit/aula.edl.json" "edit/aula-sem-silencio-previa.mp4" --previa`. Final: o mesmo sem `--previa`, com o nome final. O script recusa sobrescrever um arquivo que já existe.
+Gravar em `.video-production-tmp/render_edl.py`. Prévia (menor lado em 720 px): `python3 .video-production-tmp/render_edl.py "edit/aula.edl.json" "edit/aula-sem-silencio-previa.mp4" --previa`. Final: o mesmo sem `--previa`, com o nome final. O script recusa sobrescrever um arquivo que já existe, apaga a saída se o FFmpeg falhar (para não sobrar arquivo pela metade) e deixa as dimensões pares (`yuv420p` exige).
 
 ```python
 # Uso: python3 render_edl.py <edl.json> <saída.mp4> [--previa]
@@ -21,38 +21,55 @@ previa = '--previa' in sys.argv[3:]
 if os.path.exists(out):
     sys.exit('já existe: %s (escolha outro nome, -2, -3...)' % out)
 edl = json.load(open(edl_path, encoding='utf-8'))
-base = os.path.dirname(os.path.dirname(os.path.abspath(edl_path)))  # pasta do vídeo
+base = os.path.dirname(os.path.dirname(os.path.abspath(edl_path)))  # para caminho relativo
 nomes = list(edl['sources'])
-cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-n']
-fps = {}
+cmd, info = ['ffmpeg', '-nostdin', '-hide_banner', '-n'], {}
 for k in nomes:
-    src = os.path.join(base, edl['sources'][k])
+    src = os.path.join(base, edl['sources'][k])   # caminho absoluto fica como está
     cmd += ['-i', src]
-    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-                        'stream=avg_frame_rate', '-of', 'csv=p=0', src], capture_output=True, text=True)
-    n, d = r.stdout.strip().split('/')
-    fps[k] = int(n) / int(d)
+    p = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries',
+                                   'stream=codec_type,avg_frame_rate,r_frame_rate,start_time:stream_disposition=attached_pic',
+                                   src], capture_output=True, text=True).stdout or '{}')
+    vids = [s for s in p.get('streams', []) if s['codec_type'] == 'video'
+            and not s.get('disposition', {}).get('attached_pic')]
+    if not vids:
+        sys.exit('sem faixa de vídeo: %s' % src)
+    taxa = vids[0]['avg_frame_rate'] if vids[0]['avg_frame_rate'] != '0/0' else vids[0]['r_frame_rate']
+    n, d = taxa.split('/')
+    info[k] = (int(n) / int(d), float(vids[0].get('start_time') or 0),
+               any(s['codec_type'] == 'audio' for s in p['streams']))
+audio = all(v[2] for v in info.values())
 partes, pares, F = [], '', 0.03
 for i, r in enumerate(edl['ranges']):
     k = r['source']; j = nomes.index(k); a, b = float(r['start']), float(r['end'])
-    fa, fb = round(a * fps[k]), round(b * fps[k])
-    fade = min(F, (b - a) / 2)
-    partes.append('[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS[v%d]' % (j, fa, fb, i))
-    partes.append('[%d:a]atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS,afade=t=in:d=%.3f,'
-                  'afade=t=out:st=%.6f:d=%.3f[a%d]' % (j, a, b, fade, b - a - fade, fade, i))
-    pares += '[v%d][a%d]' % (i, i)
+    fps, v0, _ = info[k]
+    va = v0 + (round((a - v0) * fps) - 0.5) / fps   # meio quadro antes: pega o quadro inteiro
+    vb = v0 + (round((b - v0) * fps) - 0.5) / fps
+    partes.append('[%d:v]trim=start=%.6f:end=%.6f,setpts=PTS-STARTPTS[v%d]' % (j, max(va, 0), vb, i))
+    pares += '[v%d]' % i
+    if audio:
+        fade = min(F, (b - a) / 2)
+        partes.append('[%d:a]atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS,afade=t=in:d=%.3f,'
+                      'afade=t=out:st=%.6f:d=%.3f[a%d]' % (j, a, b, fade, b - a - fade, fade, i))
+        pares += '[a%d]' % i
 escala = ",scale='if(gt(iw,ih),-2,720)':'if(gt(iw,ih),720,-2)'" if previa else ''
-g = ';'.join(partes) + ';%sconcat=n=%d:v=1:a=1[vc][a];[vc]format=yuv420p%s[v]' % (pares, len(edl['ranges']), escala)
-cmd += ['-filter_complex', g, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '20',
-        '-c:a', 'aac', '-ar', '48000', '-movflags', '+faststart', out]
-sys.exit(subprocess.run(cmd).returncode)
+g = ';'.join(partes) + ';%sconcat=n=%d:v=1:a=%d[vc]%s;[vc]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p%s[v]' % (
+    pares, len(edl['ranges']), 1 if audio else 0, '[a]' if audio else '', escala)
+cmd += ['-filter_complex', g, '-map', '[v]', '-c:v', 'libx264', '-crf', '20']
+cmd += ['-map', '[a]', '-c:a', 'aac', '-ar', '48000'] if audio else []
+cmd += ['-movflags', '+faststart', out]
+rc = subprocess.run(cmd).returncode
+if rc != 0 and os.path.exists(out):
+    os.remove(out)                            # não deixa arquivo pela metade
+sys.exit(rc)
 ```
 
 O que ele faz, para quem montar à mão:
 
-- vídeo de cada trecho com `trim=start_frame=..:end_frame=..` (quadros inteiros) e `setpts=PTS-STARTPTS`;
+- vídeo de cada trecho com `trim=start=..:end=..` em tempos alinhados ao quadro (meio quadro antes do quadro do corte, contado a partir do `start_time` da faixa de vídeo, para não errar quando o vídeo não começa em 0) e `setpts=PTS-STARTPTS`;
 - áudio com `atrim=start=..:end=..` (tempo exato), `asetpts=PTS-STARTPTS` e `afade` de entrada e de saída de 30 ms (menos, se o trecho for muito curto);
-- todos os pares `[vN][aN]` num único `concat=n=N:v=1:a=1`;
+- todos os trechos num único `concat` (`v=1:a=1`; sem faixa de áudio, `v=1:a=0`, como num corte por cena de uma gravação de tela muda);
+- ignora capa embutida (`attached_pic`) e usa `r_frame_rate` quando a taxa média vem `0/0`;
 - os argumentos vão em lista para o FFmpeg (nada passa pelo shell, então espaço, acento, apóstrofo e dois-pontos no nome não precisam de escape).
 
 Origem VFR: normalizar para CFR antes (regra da `video-base`); o script usa a taxa média do vídeo. Mais de uma origem: igualar resolução, fps, `pix_fmt` e áudio antes, ou o `concat` falha.

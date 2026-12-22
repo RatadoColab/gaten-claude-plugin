@@ -2,20 +2,21 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Sequência autônoma 01 a 04 concluída e enviada (push com o ok do André em 2026-12-22: `origin/feature/video-production` = `2b95989`). Fase 05 adiada (sem vídeos reais, D26).
-- Fase em andamento: 06 (`cutting`), parada para a revisão do André (D40): skill, casos e 2 iterações feitos, commit local, sem push.
-- Próximo passo exato: o André olha as saídas (`/mnt/project-files/video-production/reviews/cutting-iteration-2.html` e o resumo na tarefa) e decide as 3 pendências da análise (`iteration-log.md`, iteração 2); se mudar a skill, iteração 3; depois a revisão `high` com a integração `Base..HEAD` (R3), a checagem de impacto, a matriz e o push com o ok dele.
+- Etapa: 2 — Execução. Fases 01 a 04 enviadas (`origin/feature/video-production` = `2b95989`). Fase 05 adiada (sem vídeos reais, D26).
+- Fase em andamento: nenhuma. Fase 06 concluída com commits locais, sem push: o André aprovou as saídas com o ajuste (D40, D41).
+- Próximo passo exato: com o ok do André, `git push origin feature/video-production`; depois, a sequência autônoma 07 a 15 (D28), começando pela 07.
 - Arquivos não commitados: nenhum.
-- Pendências abertas: P-001, P-002, P-003.
-- Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36).
+- Pendências abertas: P-001, P-002, P-003, P-004 (caso do hook que falha às vezes sob carga, fase 03).
+- Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos da `cutting` que medem pouco (F14 com silêncio digital, regex do `ct-05`), registrados no `iteration-log.md`.
 - Testes de referência: 14 arquivos de teste, suíte verde (`run.sh`: 13 arquivos do plugin) e `check-assertions` OK.
-- Cobertura provada: 9 / 42 (CT-4, CT-5, CT-6 e CT-38 passam no `check-e2e.sh`, mas só viram "provado" no fechamento da fase).
-- Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 8,8 milhões.
+- Cobertura provada: 13 / 42.
+- Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 20 milhões.
 
 ## Registro
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-22 | 06 | Fechamento: ajuste aprovado pelo André (pelo menos 0,05 s antes da fala que volta; aviso de frase quebrada) e iteração 3; revisão `high` de `2b95989..HEAD` com 10 achados corrigidos (D41) e iteração 4 (com o plugin 100%, sem 51,0%); revisão `high` de integração `Base..HEAD` com 9 achados corrigidos (D42) e iteração 5 (com o plugin 100%, sem 55,0%); checagem de impacto; matriz com CT-4, CT-5, CT-6 e CT-38 provados | suíte verde, `check-assertions` OK, `check-proofs --run` 15/15, `check-e2e` 3/3 nos 5 casos, `check-skill-evidence` OK (5 iterações); não exercitado: `shellcheck` (ausente), auto-editor e PySceneDetect (ausentes), fala real; `test-session-start.sh` falhou 1 vez em cerca de 10 rodadas da suíte sob carga (P-004) | Push com o ok do André; depois a fase 07 |
 | 2026-12-22 | 06 | Skill `cutting` (SKILL.md com 1.590 palavras e 4 referências com 4 scripts conferidos no F1, F3 e F14), `evals.json` com 5 casos, `words-f3.json`, oráculo e termos nos testes, linha no router; 2 iterações do skill-creator (com o plugin 100% nas duas; sem 58,3% e 50,0%); D39, D40; emenda conferida no RUNBOOK | suíte verde, `check-assertions` OK, `check-proofs --run` 15/15, `check-e2e` 3/3 nos 5 casos, `check-skill-evidence` OK; não exercitado: `shellcheck` (ausente; `bash -n`), auto-editor e PySceneDetect (ausentes) | Revisão do André (D40) |
 | 2026-12-22 | 04 | Skill `video-base` com 4 referências, `evals.json` com 4 casos, 3 testes novos e 3 iterações do skill-creator (com o plugin 100% nas 3; sem o plugin 61,9%, 58,5% e 58,5%); revisão `xhigh` em 2 rodadas (15 e 15 achados, D37 e D38); workspaces fora da pasta do projeto (D35) | suíte verde (587 assertivas), `check-proofs --run` 14/14, `check-e2e` 3/3 nos 4 casos, `check-skill-evidence` OK; não exercitado: `shellcheck` (ausente), versões do `apt` por distribuição (do conhecimento do modelo) | Parada da sequência: push com o ok do André |
 | 2026-12-22 | 03 | Fechamento: revisão `xhigh` em 2 rodadas (15 e 12 achados, todos introduzidos pela fase e corrigidos com teste, D33 e D34); checagem de impacto com emenda na fase 19 (CT-32: `ffmpeg.exe` travado no Git Bash) | suíte verde (548 assertivas), `check-proofs --run` 14/14, `check-assertions` OK; hook em 0,1 s normal e 3,0 s com FFmpeg e Python travados; não exercitado: `shellcheck` (ausente), Git Bash e macOS reais (CT-32, fase 19) | Fase 04 |
@@ -72,8 +73,9 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] `evals.json`, `files/words-f3.json`, 2 iterações e `iteration-log.md`
 - [x] Oráculo em `test-evals-values.sh`, termos em `test-skill-content.sh`, linha no router
 - [x] Provas do *Critério de pronto* (`check-proofs --run`)
-- [ ] Revisão do André (D40) e, se mudar a skill, iteração 3
-- [ ] Revisão `high` (R3, com integração `Base..HEAD`) e checagem de impacto
+- [x] Revisão do André (D40): aprovada com o ajuste; iteração 3
+- [x] Revisão `high` da fase (10 achados, D41) e iteração 4
+- [x] Revisão `high` de integração `Base..HEAD` (9 achados, D42), iteração 5 e checagem de impacto
 
 ## Checagem de impacto
 
@@ -81,3 +83,4 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - Fase 02 (2026-12-22): D30 e D31 afetam as fases de skill — o FFmpeg falso é criado por execução com o log como 5º argumento e o modo `ausente` serve ao caso sem FFmpeg (emenda no RUNBOOK, passo 4 da "Fase de skill"); `junction_peaks` mantém os valores da fase 06 (20 ms, 6 dB) com a medição por agudos. Nenhuma fase fechada reaberta; D29 não é contrariada.
 - Fase 03 (2026-12-22): D32, D33 e D34 afetam só a fase 19 — no CT-32 em Git Bash, conferir que um `ffmpeg.exe` travado é parado (emenda só no *Método*); a linha injetada mantém o formato da spec, com `?` também para lista cortada. O limite de 256 KiB do `.mts` (D33) fica para o André confirmar no fim da sequência. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
 - Fase 04 (2026-12-22): D35 muda o RUNBOOK (workspaces e FFmpeg falso numa pasta local do container; emenda já aplicada) e vale para as fases 06 a 15. D36 e D38 afetam as fases 11 e 12 (regra de marcação BT.709 numa origem sem marca de cor) e as fases de skill (oráculo com `fixtures/`, campo `ffmpeg` e frase do pedido em `test-evals-values.sh`). O limite do `file_absent` (só `inputs/edit/`) e o regex de VFR com a sigla ficam para o André decidir, porque mudar exige reabrir a fase 02 ou os valores do portão. Nenhuma fase fechada reaberta.
+- Fase 06 (2026-12-22): D39 e o procedimento conferido valem para as fases 07 a 14 (emenda no RUNBOOK: página de revisão sem mídia, `checks.txt` das `without_skill` à mão, arquivo de check com nome fixo, grader avisado da aprovação prévia). A fase 07 deve gravar o JSON de palavras no formato que a `cutting` lê (`words` com `word`, `start` e `end`), já pedido pelo RF-8. D41 é uma leitura de D-14 (respiro de 0,15 s no total, com pelo menos 0,05 s antes da fala que volta), sem mudar o valor da spec. A revisão de integração `Base..HEAD` do ponto R3 foi feita (D42) e mudou uma linha da `video-base` (fase 04, cor numa origem sem marca), sem reabrir a fase: os casos da `video-base` não medem cor, e a regra vale até as skills `export` e `color` decidirem (D36). D42 também emenda o passo 2 da "Fase de skill" (ponteiros entre referências e arquivos antes da aprovação). Nenhuma fase fechada reaberta.

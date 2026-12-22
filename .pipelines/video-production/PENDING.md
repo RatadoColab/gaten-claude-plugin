@@ -19,3 +19,9 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Contexto: D-20 da spec define `video-production-v0.1.0`; o `claude plugin tag` do Claude Code cria `video-production--v0.1.0`. O `CHANGELOG.md` (fase 17) cita o link da tag.
 - Dono: André
 - Pronto quando: formato escolhido e, se mudar, emenda em D-20 e na fase 17.
+
+## P-004 — Caso do hook com lista de filtros cortada falha às vezes
+- Registrada em: 2026-12-22 (fase 06)
+- Contexto: `tests/test-session-start.sh`, caso "lista de filtros cortada no meio" (fase 03): em 1 de cerca de 10 rodadas da suíte, com a máquina ocupada, a linha sai com `encoders: libx265=? libsvtav1=?` em vez de `sim` (o FFmpeg falso responde os encoders na hora, e só a lista de filtros fica presa por 10 s). Isolado, o caso passou em 18 de 18 rodadas. Pode ser corrida entre o vigia que para o programa preso e a leitura das outras respostas (D34), ou só o prazo de 3 s sob carga. Não foi mudado na fase 06, que não mexe no hook.
+- Dono: sem dono (sugestão: revisar na fase 18 ou na homologação, fase 19, com o tempo do hook no computador do André)
+- Pronto quando: a causa é achada e o caso passa em 50 rodadas seguidas da suíte, ou o caso é ajustado com a razão registrada.

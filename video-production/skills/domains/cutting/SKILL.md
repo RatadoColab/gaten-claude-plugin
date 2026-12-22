@@ -36,7 +36,7 @@ Lista do demuxer, nome com apóstrofo e escape de caminho: `references/many-cuts
 Valores padrão (o usuário pode pedir outros):
 
 - detecção com `silencedetect=noise=-35dB:d=0.5`: só pausas de **0,50 s ou mais** contam;
-- cada pausa detectada é encurtada para **0,15 s** de respiro: ficam 0,10 s depois da fala que termina e 0,05 s antes da fala que volta;
+- cada pausa detectada é encurtada para **0,15 s** de respiro: cerca de 0,10 s depois da fala que termina e **pelo menos 0,05 s** antes da fala que volta;
 - pausas menores que 0,50 s ficam **intactas** (0,49 s não é tocada);
 - pausa no começo ou no fim do arquivo: removida, mantendo 0,05 s antes da primeira fala e 0,10 s depois da última;
 - fade de áudio de **30 ms** (`afade`) em cada junção.
@@ -48,10 +48,10 @@ ffmpeg -hide_banner -nostdin -i "aula.mp4" -map 0:a:0 \
 
 Passo a passo (scripts prontos em `references/silence.md`):
 
-1. Detectar as pausas e calcular os trechos mantidos. Cada trecho começa e termina num quadro inteiro (múltiplo de 1/fps), para áudio e vídeo terem a mesma duração. Antes da fala que volta ficam **sempre pelo menos 0,05 s** (o arredondamento é para trás); o respiro total fica a até meio quadro de 0,15 s.
-2. Gravar os trechos como EDL em `edit/<base>.edl.json` (seção 5) e somar `total_duration_s`.
+1. Detectar as pausas e calcular os trechos mantidos. Cada trecho começa e termina num quadro inteiro (múltiplo de 1/fps), para áudio e vídeo terem a mesma duração. Antes da fala que volta ficam **sempre pelo menos 0,05 s** (o arredondamento é para trás); o lado da fala que termina absorve o arredondamento (nunca menos de 0,05 s), e o respiro total fica a até meio quadro de 0,15 s. Abaixo de 20 fps ele pode ficar mais longe: dizer o valor medido.
+2. Gravar os trechos como EDL (seção 5) em `.video-production-tmp/<base>.edl.json`, com `total_duration_s`; ela vai para `edit/<base>.edl.json` quando o plano é aprovado.
 3. Montar com um único filtergraph (seção 7), primeiro a prévia, depois o final `edit/<base>-sem-silencio.mp4`.
-4. Conferir na saída: duração igual a `total_duration_s` (± 1 quadro) e pausas medidas com `silencedetect=noise=-35dB:d=0.1` (as encurtadas com 0,15 s ± 0,02 s, as menores que 0,50 s com a duração original).
+4. Conferir na saída: duração igual a `total_duration_s` (± 1 quadro) e pausas medidas com `silencedetect=noise=-35dB:d=0.1` (as encurtadas com 0,15 s ± 0,02 s a 25 fps ou mais, as menores que 0,50 s com a duração original).
 
 **Quando não sobra conteúdo.** Se a detecção cobre o arquivo inteiro (nenhum trecho mantido, ou menos de 0,5 s de som), o vídeo é só silêncio: dizer ao usuário que o vídeo não tem fala nem som acima de −35 dB e que remover os silêncios não deixaria conteúdo. Não gerar prévia nem arquivo de vídeo. Olhar o pico (`volumedetect`): `-inf` ou perto de −90 dB é silêncio digital (amostras zeradas), e baixar o limiar não adianta; com pico entre −60 e −35 dB, oferecer um limiar mais baixo, porque pode haver fala baixa. Se nenhuma pausa tem 0,50 s ou mais, dizer que não há o que remover, sem gerar arquivo.
 
@@ -65,9 +65,9 @@ Jump cut é o corte dentro da mesma tomada que tira um pedaço e faz a imagem "p
 
 ## 5. Edição por transcrição (EDL)
 
-Usada para "corte a palavra X", "tire os vícios de linguagem", "deixe só as frases boas". A transcrição com tempo por palavra vem da skill `transcription` (linha dela no router) ou de um JSON que o usuário já tem (`word`, `start`, `end` em segundos).
+Usada para "corte a palavra X", "tire os vícios de linguagem", "deixe só as frases boas". A transcrição com tempo por palavra vem da skill `transcription`, quando ela estiver na tabela do router, ou de um JSON que o usuário já tem (`word`, `start`, `end` em segundos). Sem nenhum dos dois, pedir o JSON ou oferecer cortar por tempo.
 
-A decisão fica numa **EDL em JSON**, gravada em `edit/<base>.edl.json` antes de renderizar:
+A decisão fica numa **EDL em JSON**, calculada em `.video-production-tmp/<base>.edl.json` e movida para `edit/<base>.edl.json` com o plano aprovado, antes de renderizar:
 
 - `sources`: cada vídeo de origem (nome do arquivo, relativo à pasta do vídeo);
 - `ranges`: os trechos **mantidos**, em ordem, cada um com `source`, `start`, `end` (segundos) e `reason`;
@@ -105,7 +105,7 @@ Vale para remoção de silêncio, edição por transcrição e qualquer montagem
 - **Ou intermediários com áudio PCM** (`-c:a pcm_s16le` em `.mkv` ou `.mov`), juntados e recodificados uma vez no fim.
 - **Proibido:** renderizar cada pedaço com áudio AAC e juntar com `-c copy`. Cada pedaço AAC ganha um atraso inicial e um quadro de áudio incompleto: o resultado tem estalos nas junções e o áudio escorrega em relação ao vídeo a cada corte.
 
-O script que monta o filtergraph a partir da EDL (prévia em 720 px e final) está em `references/many-cuts.md`. Ele não muda as marcas de cor: a saída fica com as da origem. Num corte, não acrescentar `bt709` numa origem sem marca (comum em gravação de tela e em arquivos sintéticos): o FFmpeg lê a origem sem marca como BT.601, e marcar BT.709 muda as cores. Com dezenas de trechos, rodar o comando pelo script em Python (argumentos em lista, sem problema de aspas) ou gravar o filtergraph num arquivo.
+O script que monta o filtergraph a partir da EDL (prévia em 720 px e final) está em `references/many-cuts.md`. Ele não muda as marcas de cor: a saída fica com as da origem, como manda a `video-base` para origem sem marca. Com dezenas de trechos, rodar o comando pelo script em Python (argumentos em lista, sem problema de aspas) ou gravar o filtergraph num arquivo.
 
 ## 8. J-cut e L-cut
 

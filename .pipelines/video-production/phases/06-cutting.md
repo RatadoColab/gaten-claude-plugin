@@ -150,3 +150,4 @@ D6 (5 casos), D16 a D20 e D28 do `PLAN.md`.
 
 - 2026-12-22 — origem D29 da fase 01 — *Método*: no molde, ponteiro para reference de outra skill (ex.: a `video-base`) usa `${CLAUDE_PLUGIN_ROOT}/skills/<caminho>/references/x.md`; ponteiro com `..` é reprovado pelo `check-skills.sh`.
 - 2026-12-22 — origem D40 — *Modo*: iterações 1 e 2 feitas com a análise dos graders; a revisão do André vem na parada, antes da revisão `high` e do push.
+- 2026-12-22 — origem D41 — *Método*: o respiro de D-14 é lido como 0,15 s no total (a até meio quadro), com pelo menos 0,05 s antes da fala que volta e cerca de 0,10 s (nunca menos de 0,05 s) depois da que termina; a iteração 4 confirmou a skill depois da revisão.

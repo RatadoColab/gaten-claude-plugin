@@ -84,7 +84,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 03 | concluída | 2026-12-22 | `c1cb9f7`, `fae27a9`, `ec5eefd` | `xhigh` (autônomo), 2 rodadas: 15 + 12 achados corrigidos (D33, D34) | sem gasto externo; tokens não medido |
 | 04 | concluída | 2026-12-22 | `b80696b`, `fd2b6be`, `49f4f3b`, `eb9922d` e o commit de fechamento seguinte | `xhigh` (autônomo), 2 rodadas: 15 + 15 achados corrigidos (D37, D38); 3 iterações do skill-creator (D35, D36) | sem gasto externo; cerca de 12,5 milhões de tokens em subagentes (executores, graders e análise; sem as revisões) |
 | 05 | pendente | | | | |
-| 06 | em revisão do André | 2026-12-22 | commit local da fase (ver `PROGRESS.md`) | `high` depois do retorno do André (D40); 2 iterações do skill-creator (D39) | sem gasto externo; cerca de 8,8 milhões de tokens em subagentes (50 executores e 10 graders) |
+| 06 | concluída | 2026-12-22 | `946db47`, `d1951c3` e o commit de fechamento seguinte | revisão das saídas pelo André (D40, aprovada com o ajuste); `high` da fase com 10 achados (D41) e `high` de integração `Base..HEAD` com 9 achados (D42), todos corrigidos; 5 iterações do skill-creator (D39) | sem gasto externo; cerca de 20 milhões de tokens em subagentes (110 executores, 17 graders e 2 revisões) |
 | 07 | pendente | | | | |
 | 08 | pendente | | | | |
 | 09 | pendente | | | | |
@@ -426,6 +426,22 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Opções: A) parar depois da iteração 1 e esperar o retorno dele para a iteração 2; B) fazer as iterações 1 e 2 com a análise dos graders, commitar localmente e parar com as saídas das duas e as pendências da análise para ele decidir, antes da revisão `high` e do push.
 - Decisão: B (pedido do André na sessão: modo autônomo com a parada na 06). O retorno dele vira uma iteração 3 se mudar a skill; a revisão `high` (R3, com a integração `Base..HEAD`) e o push vêm depois do ok dele.
 - Arquivos afetados: `PROGRESS.md`, fase 06.
+
+## D41 — Ajuste aprovado e achados da revisão da fase 06
+- Data: 2026-12-22
+- Origem: code-review
+- Descrição: na revisão das saídas (D40) o André escolheu "Aprovar com o ajuste": pelo menos 0,05 s antes da fala que volta (antes, 0,033 s pelo arredondamento ao quadro) e aviso quando um corte deixa a frase sem sentido (iteração 3). Depois, a revisão `high` de `2b95989..HEAD` trouxe 10 achados (3 importantes): na remoção de silêncio, abaixo de 20 fps o corte podia entrar no fim da fala; o script de montagem falhava num vídeo sem áudio (caminho que a skill oferece para o corte por cena); a skill dizia "0,10 s depois da fala" quando o script agora deixa de 0,05 a 0,12 s; e, de menor peso, notação científica no log do `silencedetect`, mínimo menor que 0,15 s gerando trechos sobrepostos, palavras seguidas com espaço não juntadas, palavra ausente gravando EDL cheia, redirecionamento `>` que sobrescrevia a EDL, `0/0` e capa embutida na taxa de quadros, vídeo que não começa em 0 desalinhado do áudio, e a *Retomada* desatualizada.
+- Opções: A) corrigir todos e confirmar com uma iteração 4; B) só os importantes.
+- Decisão: A. Leitura de D-14 registrada: o respiro total fica em 0,15 s (a até meio quadro), com pelo menos 0,05 s antes da fala que volta e o restante, cerca de 0,10 s e nunca menos de 0,05 s, depois da fala que termina; abaixo de 20 fps a resposta diz o valor medido. Os scripts recebem a saída como argumento, recusam sobrescrever e só gravam ao terminar sem erro; a montagem corta o vídeo por tempo, meio quadro antes do quadro do corte, a partir do `start_time` da faixa de vídeo, e aceita vídeo sem áudio. Conferido em fixtures próprios: 10 fps (0,096 s depois da fala), pausa de 0,12 s com mínimo 0,1 (ignorada), vídeo sem áudio (2 trechos), vídeo começando em 0,5 s (quadro certo, PSNR 41 dB). Iteração 4: com o plugin 100%, sem 51,0%, saídas iguais às da iteração 3.
+- Arquivos afetados: `video-production/skills/domains/cutting/SKILL.md` e `references/`, `evals/skills/cutting/evals.json` (2 expectations) e `iteration-log.md`, `PROGRESS.md`.
+
+## D42 — Revisão de integração da branch na fase 06 (ponto R3)
+- Data: 2026-12-22
+- Origem: code-review
+- Descrição: a revisão `high` de `Base..HEAD` (todas as fases até a 06), com foco na integração entre router, skills, hooks, scripts e testes, trouxe 9 achados (5 importantes): a EDL da `cutting` ia para `edit/` antes da aprovação, contra a regra da `video-base`, e era gravada até num vídeo só de silêncio; a `video-base` mandava marcar BT.709 em toda saída e a `cutting` proibia numa origem sem marca; a montagem falhava com dimensões ímpares e deixava arquivo vazio; `sources` relativo quebrava a regra de `./edit/` na pasta do projeto; os scripts só liam `{"words": [...]}`; e, de menor peso, ponteiros para skills que ainda não estão no router (`transcription`, `color`), notação científica no `silence_gaps` do `check-evals.sh`, tolerância de ± 0,02 s impossível a 24 fps e ponteiros entre referências escritos a partir da pasta da skill.
+- Opções: A) corrigir todos e confirmar com uma iteração 5; B) só os importantes.
+- Decisão: A. A regra de cor fica na `video-base` (origem sem marca não ganha marca em corte, junção e remoção de silêncio), como leitura provisória até as skills `export` e `color` (D36). A EDL espera em `.video-production-tmp/` e vai para `edit/` com a aprovação. Entre referências, o ponteiro é o nome do arquivo na mesma pasta. Não exercitados: o `silence_gaps` com notação científica (o regex foi trocado sem um teste novo, porque nenhum fixture faz o FFmpeg imprimir esse formato) e uma nova iteração da `video-base` depois da linha de cor (a remoção de silêncio do F1, que passa pela `video-base`, foi conferida na iteração 5 da `cutting`). `check-skills.sh` continua olhando só os ponteiros do `SKILL.md`.
+- Arquivos afetados: `video-production/skills/base/video-base/SKILL.md`, `skills/domains/cutting/`, `scripts/check-evals.sh`, `evals/skills/cutting/iteration-log.md`, `RUNBOOK.md`.
 
 ## Riscos e pontos a validar
 
