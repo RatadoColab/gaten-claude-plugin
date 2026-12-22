@@ -77,7 +77,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 0 / 42.
 
 | Premissa | Fase que confere |
 |---|---|
-| P1 filtro `whisper` 9.0.x | 20 |
+| P1 filtro `whisper` 9.0.x | 20 (computador do André) |
 | P2 datas do FFmpeg 9.0 | 04 (página oficial) |
 | P3 FFmpeg no apt, brew, winget | 04 (páginas oficiais) e 19 (máquina real) |
 | P4 YouTube | 11 |
@@ -91,7 +91,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 0 / 42.
 | P12 público-alvo (D-8) | portão (André) |
 | P13 `claude plugin eval` | 16 |
 | P14 scripts do `skill-creator` | 06 |
-| P15 `espeak-ng` pt-BR | 02 (se instalado) ou 20 |
+| P15 `espeak-ng` pt-BR | 20 (computador do André) |
 | P16 `python3` no Git Bash | 03 e 19 |
 
 ## Requisitos sem CT próprio

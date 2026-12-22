@@ -4,7 +4,7 @@ Tipo: homologação
 
 ## Objetivo
 
-Na nuvem (D10), com vídeos reais enviados pelo André a `/mnt/project-files/video-production/real-samples/` (fora do repositório, D14) e, se autorizado, FFmpeg 8.x/9.x, conferir a linha do hook e o inventário da `video-base` em vídeos reais e registrar as diferenças entre a estação e o FFmpeg novo.
+Na nuvem (D10), com o FFmpeg da nuvem (6.1) e vídeos reais enviados pelo André a `/mnt/project-files/video-production/real-samples/` (fora do repositório, D14), conferir a linha do hook e o inventário da `video-base` em vídeos reais e registrar o ambiente. A comparação com FFmpeg 8.x/9.x fica para a fase 20 (D27).
 
 ## Por que agora
 
@@ -12,12 +12,11 @@ Fumaça real cedo (seção 6.6): rotação de celular, VFR de gravador de tela e
 
 ## Pré-requisito
 
-Fases 01 a 04 concluídas. 1 a 3 vídeos reais na pasta acima, de preferência um de celular e uma gravação de tela. Sem vídeos, a fase é adiada e roda antes da fase 20 (D26).
+Fases 01 a 04 concluídas. 1 a 3 vídeos reais na pasta acima, de preferência um de celular e uma gravação de tela. Sem vídeos enviados, a fase é adiada e roda no computador do André antes da fase 20, com os vídeos de lá (D26).
 
 ## Escopo
 
 - `.pipelines/video-production/tools/check-real-hook.sh <pasta>`: roda o hook com `CLAUDE_PROJECT_DIR=<pasta>` e confere a versão e os filtros da linha contra `ffmpeg -version` e `awk '$2=="x"'`
-- FFmpeg 8.x/9.x (build estático), se aprovado, em `/mnt/project-files/video-production/tools-cache/ffmpeg/` (sobrevive ao container) e posto no início do `PATH` da sessão
 - Pedido "analise este vídeo" seguindo a `video-base` e comparação com `ffprobe` rodado à mão
 - `notes/real-env.md`: versões, filtros, contagens e a seção "Estação × real", sem nomes de arquivo nem caminhos
 
@@ -53,7 +52,7 @@ Fases 01 a 04 concluídas. 1 a 3 vídeos reais na pasta acima, de preferência u
 ## Entregáveis
 
 - **`check-real-hook.sh`** — casos de falha: vídeo truncado: o hook termina em até 5 s e a linha sai íntegra
-- **`notes/real-env.md`** — casos de falha: nome de arquivo ou caminho gravado (reprovado por critério); FFmpeg novo não autorizado (registrar e seguir com 6.1)
+- **`notes/real-env.md`** — casos de falha: nome de arquivo ou caminho gravado (reprovado por critério)
 
 ## Critério de pronto
 
@@ -72,7 +71,7 @@ Fases 01 a 04 concluídas. 1 a 3 vídeos reais na pasta acima, de preferência u
 - [ ] `real-env.md` sem caminhos nem nomes de vídeo
       Prova: `grep -qE '/mnt/|/home/|\.(mp4|mov|mkv|webm|MOV|MP4)' .pipelines/video-production/notes/real-env.md` → exit 1
 
-- [ ] Diferenças entre estação e FFmpeg novo registradas
+- [ ] Diferenças entre os fixtures sintéticos e os vídeos reais registradas
       Prova: `grep -q '^## Estação × real' .pipelines/video-production/notes/real-env.md` → exit 0
 
 - [ ] Nenhum arquivo de mídia rastreado ou pendente no git (restrição da spec, D14)
@@ -87,7 +86,7 @@ Itens com prova manual (texto repetido do critério) e o que esta fase não prov
 
 - Inventário da `video-base` de um vídeo real confere com o `ffprobe` rodado à mão (prova manual)
 - Edição real: esta fase só lê
-- Computador de quem usa o plugin (sistema, FFmpeg instalado lá, macOS e Git Bash): fases 16 e 19
+- FFmpeg 8.x/9.x e o computador de quem usa o plugin (sistema, macOS e Git Bash): fases 16, 19 e 20
 
 ## Revisão
 

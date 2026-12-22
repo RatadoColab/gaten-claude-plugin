@@ -10,7 +10,7 @@ Os CTs de ponta a ponta (fases 04 a 15) dependem dos fixtures e do `check-evals.
 
 ## Pré-requisito
 
-Fase 01 concluída. Instalação do `espeak-ng` na nuvem decidida pelo André (aprovada ou não; sem ela, F11 fica "pulado").
+Fase 01 concluída. Na nuvem não se instala nada (D27): F11 fica "pulado: sem espeak-ng" e só é gerado na fase 20, no computador do André.
 
 ## Escopo
 
@@ -41,7 +41,7 @@ Fase 01 concluída. Instalação do `espeak-ng` na nuvem decidida pelo André (a
 
 Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 
-- `espeak-ng` gera fala pt-BR inteligível para o Whisper (P15): só se a instalação for aprovada; a transcrição fica para a fase 20
+- `espeak-ng` gera fala pt-BR inteligível para o Whisper (P15): conferido na fase 20, no computador do André (D27)
 
 ## Requisitos não funcionais
 

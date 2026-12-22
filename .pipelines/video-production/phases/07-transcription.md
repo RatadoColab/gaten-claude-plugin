@@ -39,7 +39,7 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 
 Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 
-- Opções do filtro `whisper` no 9.0.x e ausência de tempo por palavra (P1): sem FFmpeg ≥ 8 aqui, a referência marca as opções como "a conferir" e a conferência fica para a fase 20
+- Opções do filtro `whisper` no 9.0.x e ausência de tempo por palavra (P1): sem FFmpeg ≥ 8 na nuvem (D27), a referência marca as opções como "a conferir" e a conferência fica para a fase 20
 
 ## Requisitos não funcionais
 

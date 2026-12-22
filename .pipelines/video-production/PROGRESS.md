@@ -3,7 +3,7 @@
 ## Retomada
 
 - Etapa: 1 — Definição (assistida). Portão: pendente.
-- Feito: abertura (execução na nuvem decidida pelo André, D10), descoberta, especificação geral, 20 specs de fase, revisão das specs (seção 4.5, 3 revisores independentes; gaps aplicados como D13 a D26). `check-proofs.sh` e `check-premises.sh` passam em todas (com `LC_ALL=C.UTF-8`).
+- Feito: abertura (execução na nuvem decidida pelo André, D10; instalações só no computador dele, D27), descoberta, especificação geral, 20 specs de fase, revisão das specs (seção 4.5, 3 revisores independentes; gaps aplicados como D13 a D26). `check-proofs.sh` e `check-premises.sh` passam em todas (com `LC_ALL=C.UTF-8`).
 - Próximo passo exato: o André responde os "Pontos a validar" do `PLAN.md` (modo, autorizações e escolhas propostas); depois, gravar as respostas, aplicar as emendas aprovadas na spec do plugin e registrar `Portão: aprovado em AAAA-MM-DD` e `Base:` (seção 4.7).
 - Arquivos não commitados: nenhum (Etapa 1 enviada à branch).
 - Pendências abertas: P-001, P-002, P-003.

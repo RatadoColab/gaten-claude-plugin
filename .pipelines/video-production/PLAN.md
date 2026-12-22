@@ -7,7 +7,7 @@ Modo: assistido
 Teto de gasto: sem gasto externo
 Teto de delta: 2500 linhas
 Git: repositório
-Ambiente da Etapa 2: nuvem (Claude Duet), exceto as fases 16 e 19, no computador do André (D10, D11)
+Ambiente da Etapa 2: nuvem (Claude Duet) nas fases 01 a 15, 17 e 18, sem instalar nada; computador do André nas fases 16, 19 e 20 (D10, D11, D27)
 Branch de trabalho: feature/video-production (principal: develop; nada é feito na develop nem na main)
 Base: a gravar no portão (HEAD da branch no dia da aprovação)
 Portão: pendente
@@ -35,9 +35,9 @@ Portão: pendente
 | Commits locais na `feature/video-production` | Um por fase (mais os de correção de revisão), padrão `video-production: fase N - <tema>`, depois dos testes; `wip:` antes de pausar |
 | `git push` da `feature/video-production` | Só no modo assistido, ao fechar cada fase e depois de cada commit `wip:` (D12); nunca `--force` |
 | Escrita em arquivos do repositório | Só em `video-production/`, `.pipelines/video-production/`, `.claude-plugin/marketplace.json` (acrescentar a entrada), `.gitignore` (acrescentar 3 linhas), `README.md` da raiz (fases 17 e 19, só acréscimos) e `.claude/specs/video-production.md` (só as emendas aprovadas no portão: D1, D3, D5, D6, D7, D14, D25) |
-| Escrita fora do repositório, na nuvem | Diretórios temporários (`mktemp -d`), `~/.cache/video-production/` e `/mnt/project-files/video-production/` (workspaces, revisões estáticas, vídeos reais, `tools-cache/`; D12, D14) |
-| Escrita fora do repositório, no computador do André | Diretórios temporários e o comando temporário que o `run_loop` grava em `.claude/commands/` do projeto, removido ao fim (fase 16) |
-| Instalação de pacotes e download de modelos | Nenhuma por padrão; cada uma pedida ao André com nome, tamanho e destino (D-12 da spec). Previstas na nuvem: `espeak-ng` (fase 02), build estático do FFmpeg 8.x/9.x em `/mnt/project-files/video-production/tools-cache/` (fase 05 ou 20), `faster-whisper` e modelo `small` (fase 20). No computador do André: o que faltar para as fases 16 e 19 (FFmpeg, `python3`, `skill-creator`), pedido no pré-voo |
+| Escrita fora do repositório, na nuvem | Diretórios temporários (`mktemp -d`) e `/mnt/project-files/video-production/` (workspaces, revisões estáticas, vídeos reais; D12, D14) |
+| Escrita fora do repositório, no computador do André | Diretórios temporários, `~/.cache/video-production/` (modelos, fase 20) e o comando temporário que o `run_loop` grava em `.claude/commands/` do projeto, removido ao fim (fase 16) |
+| Instalação de pacotes e download de modelos | Nenhuma por padrão; cada uma pedida ao André com nome, tamanho e destino (D-12 da spec). Na nuvem: nenhuma (D27). No computador do André: o que faltar para as fases 16 e 19 (FFmpeg, `python3`, `skill-creator`) e, na fase 20, FFmpeg 8.x/9.x com `whisper`, `espeak-ng`, `faster-whisper` e o modelo `small`, cada um pedido no pré-voo |
 | Configuração do Claude Code do André | Instalar o marketplace local da branch (fase 16) e desinstalar antes do passo do README (fase 19), cada vez com pedido explícito |
 | Remoções de código nomeadas | Nenhuma (o trabalho só cria arquivos) |
 | `fullstack-development/` | Vedado: nenhuma alteração (restrição da spec, CA-13, D13) |
@@ -56,7 +56,7 @@ As três entregas da spec (D-10) viram pontos de revisão do pipeline, na mesma 
 | 02 | Base de provas | `make-fixtures.sh`, `check-evals.sh` com o esquema de checks, FFmpeg falso, ferramentas do pipeline | CT-30, fixtures F1–F15 conferidos | high | `phases/02-test-harness.md` |
 | 03 | Hook `SessionStart` | detecção de vídeos, FFmpeg, filtros e ferramentas, linha de formato fixo | CT-17, CT-19, silêncio de D-16 | high | `phases/03-session-start-hook.md` |
 | 04 | Skill `video-base` completa | RF-6, RF-17, RF-18 com o `skill-creator` | CT-31, CA-9, metade "6.0" do CT-18 | high | `phases/04-video-base.md` |
-| 05 | Fumaça com vídeos reais (nuvem) | vídeos reais enviados ao projeto, FFmpeg novo se aprovado | linha do hook e inventário conferidos | none | `phases/05-smoke-real.md` |
+| 05 | Fumaça com vídeos reais (nuvem) | vídeos reais enviados ao projeto, FFmpeg da nuvem | linha do hook e inventário conferidos | none | `phases/05-smoke-real.md` |
 | 06 | Skill `cutting` (molde do lote) | RF-7, D-13, D-14, EDL | CT-4, CT-5, CT-6, CT-38 | high | `phases/06-cutting.md` |
 | 07 | Skill `transcription` | RF-8, D-12, cache semeado | CT-18, CT-26 (sem motor) | medium | `phases/07-transcription.md` |
 | 08 | Skill `captions` | RF-9, regimes tradicional e dinâmico | CT-9, CT-10, CT-11, CT-41 | medium | `phases/08-captions.md` |
@@ -71,7 +71,7 @@ As três entregas da spec (D-10) viram pontos de revisão do pipeline, na mesma 
 | 17 | Documentação | RF-31, README da raiz, CHANGELOG | CT-29 | medium | `phases/17-docs.md` |
 | 18 | Revisão de segurança | `/security-review` e `security-reviewer` | achados triados por script | high | `phases/18-security.md` |
 | 19 | Homologação no computador do André | README seguido na ordem, disparo final, CT-23, CT-32, CT-25 somente leitura | provas locais e manuais | none | `phases/19-homologation-local.md` |
-| 20 | Homologação na nuvem e revisão final | FFmpeg ≥ 8 com `whisper`, F11, iteração `homolog`, dados adversariais, revisão `xhigh` | matriz sem pendente; revisão final triada | xhigh | `phases/20-homologation-cloud.md` |
+| 20 | Homologação com FFmpeg novo e revisão final (computador do André) | FFmpeg ≥ 8 com `whisper`, `espeak-ng`, `faster-whisper`, F11, iteração `homolog`, dados adversariais, revisão `xhigh` | matriz sem pendente; revisão final triada | xhigh | `phases/20-homologation-ffmpeg.md` |
 
 Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento de revisões". As fases 07 a 14 são revisadas nos pontos R4 a R6; a 19 entra na revisão final (R10).
 
@@ -185,7 +185,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 - Data: 2026-12-22
 - Origem: emenda
 - Descrição: pergunta da abertura sobre o ambiente de teste.
-- Decisão: a execução roda na nuvem (Claude Duet); decidido pelo André.
+- Decisão: a execução roda na nuvem (Claude Duet); decidido pelo André. Ajustada por D27.
 - Arquivos afetados: `PLAN.md`, `RUNBOOK.md`, fases 05, 19 e 20.
 
 ## D11 — O que só roda no computador do André
@@ -265,8 +265,8 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 - Data: 2026-12-22
 - Origem: review-spec
 - Descrição: uma fase única de homologação não rodaria o `check-proofs --run` inteiro em nenhuma das máquinas.
-- Opções: A) fase 19 no computador do André e fase 20 na nuvem, com a revisão final por último; B) versionar um resumo do disparo e provar tudo na nuvem; C) homologação inteira no computador do André.
-- Decisão: proposta A.
+- Opções: A) fase 19 (instalação, disparo e provas manuais) e fase 20 (FFmpeg novo, iteração `homolog` e revisão final), as duas no computador do André depois de D27; B) uma fase só de homologação local.
+- Decisão: proposta A: cada fase cabe numa sessão e a 19 precisa de uma configuração do Claude Code sem o plugin, que a 20 não precisa.
 - Arquivos afetados: fases 19 e 20, matriz.
 
 ## D22 — CT-25 dividido
@@ -302,26 +302,33 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 - Data: 2026-12-22
 - Origem: review-spec
 - Descrição: a fase 05 depende de vídeos enviados pelo André.
-- Opções: A) bloquear até chegarem; B) adiar a fase 05 e rodá-la antes da fase 20, sem travar as skills; C) baixar uma amostra de domínio público, fora do git, com autorização.
+- Opções: A) bloquear até chegarem; B) adiar a fase 05 e rodá-la no computador do André antes da fase 20, com os vídeos de lá, sem travar as skills; C) baixar uma amostra de domínio público, fora do git, com autorização.
 - Decisão: proposta B.
 - Arquivos afetados: fases 05, 06, 20.
+
+## D27 — Nada instalado na nuvem
+- Data: 2026-12-22
+- Origem: emenda
+- Descrição: o André pediu para rodar na nuvem só as fases que não precisam de `espeak-ng`, FFmpeg mais novo ou `faster-whisper`, e as que precisam no computador dele. Só a fase 20 precisa delas: a 02 gera F11 só se houver `espeak-ng` (sem ele, fica "pulado"); as fases 08 e 15 usam a alternativa sem fala (JSON de exemplo e cache semeado); a 05 roda com o FFmpeg 6.1 da nuvem; a 07 prova o cache sem motor (D23).
+- Decisão: decidido pelo André: nuvem nas fases 01 a 15, 17 e 18, sem instalação; computador do André nas fases 16, 19 e 20; as instalações acontecem lá, na fase 20.
+- Arquivos afetados: `PLAN.md`, `RUNBOOK.md`, fases 02, 05, 07, 20.
 
 ## Riscos e pontos a validar
 
 Riscos:
-- R1 — Estação sem `whisper`, `espeak-ng` e `faster-whisper`: F11, CA-6 com fala real e CT-26 com motor dependem de instalação (fase 20).
+- R1 — Nuvem sem `whisper`, `espeak-ng` e `faster-whisper` (D27): F11, CA-6 com fala real e CT-26 com motor só são provados na fase 20, no computador do André; defeito achado lá volta para fases já fechadas (reabertura `N.1`).
 - R2 — Volume das execuções de ponta a ponta: cerca de 40 casos × 3 execuções × com e sem o plugin × 2 iterações (~480 execuções de subagente). Tokens não medidos. Mitigação possível: `without_skill` com 1 execução por caso na iteração 2 (ponto 5).
 - R3 — Disparo do router instável (CA-10 pede ≥ 80%); mitigado pela fase 16 com o `run_loop`.
 - R4 — 16 premissas da spec estão "não conferido" (`.claude/specs/video-production.md:111-126`); cada uma é conferida no pré-voo da fase que a usa (`notes/coverage-matrix.md`).
 - R5 — `claude plugin eval` dentro de `video-production/` carregar só esse plugin: não conferido; pré-voo da fase 16 (os graders por nome, D20, reduzem o impacto).
 - R6 — Scripts do `skill-creator` com skills aninhadas lidas por caminho: não conferido; pré-voo da fase 06.
-- R7 — Container da nuvem recriado no meio de uma fase: perde o que não foi commitado e enviado e as instalações fora de `/mnt/project-files` (D12; o início de sessão do RUNBOOK restaura).
+- R7 — Container da nuvem recriado no meio de uma fase: perde o que não foi commitado e enviado (D12; o início de sessão do RUNBOOK refaz o clone, o link e os fixtures).
 - R8 — Espaço da pasta do projeto com workspaces e vídeos; mitigado apagando as mídias depois de cada fase (D12).
 - R9 — O executor (subagente) não reproduz o Claude com o plugin carregado de verdade: o disparo e o carregamento real só são provados nas fases 16 e 19.
 
 Pontos a validar com o André no portão:
 1. A divisão em 20 fases (19 e 20 são a homologação em duas máquinas, D21).
-2. Sessões no computador dele para as fases 16 e 19 (D11), vídeos reais de teste no projeto (D26) e as instalações da nuvem.
+2. Sessões no computador dele para as fases 16, 19 e 20 (D11, D27), com as instalações da fase 20 feitas lá, e vídeos reais de teste no projeto para a fase 05 (D26).
 3. PR único no fim ou um por entrega (D1).
 4. Pipeline versionado e a regra de pendências (D2).
 5. Modo assistido, teto de delta de 2500 linhas por fase e a tabela de autorização.

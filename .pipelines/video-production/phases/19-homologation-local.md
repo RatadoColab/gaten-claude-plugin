@@ -4,7 +4,7 @@ Tipo: homologação
 
 ## Objetivo
 
-No computador do André (D11, D21): disparo do router de novo com a versão final, CT-23 com o comando de verdade, CT-32 no sistema dele, metade "pasta somente leitura" do CT-25 (D22), convivência com o `fullstack-development` e o procedimento de instalação do README seguido na ordem, numa configuração do Claude Code sem o plugin.
+No computador do André (D11, D21, D27): disparo do router de novo com a versão final, CT-23 com o comando de verdade, CT-32 no sistema dele, metade "pasta somente leitura" do CT-25 (D22), convivência com o `fullstack-development` e o procedimento de instalação do README seguido na ordem, numa configuração do Claude Code sem o plugin.
 
 ## Por que agora
 

@@ -27,7 +27,7 @@ Estação = container na nuvem em que a Etapa 1 foi feita. Fatos conferidos com 
 
 - A estação atende o mínimo de D-11 (6.1) e as bibliotecas da pré-condição, mas não o FFmpeg ≥ 8.0 nem o `espeak-ng`.
 - Não exercitado na estação sem instalação: F11 (fala), CT-26 com motor real, caminho do filtro `whisper` (P1), macOS e Git Bash (CT-32). Prova obrigatória da fase 19.
-- Execução na nuvem decidida pelo André (D10); o que só roda no computador dele ficou nas fases 16 e 19 (D11).
+- Execução na nuvem decidida pelo André (D10); o que só roda no computador dele ficou nas fases 16 e 19 (D11), e as instalações (FFmpeg novo, `espeak-ng`, `faster-whisper`) ficaram na fase 20, também lá (D27).
 - A sessão da nuvem roda como root (`id -u` = 0): `chmod` não impede escrita (D22).
 
 ## Ferramentas de revisão

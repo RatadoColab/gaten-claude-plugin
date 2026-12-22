@@ -15,19 +15,20 @@ Gerado na Etapa 1 (seção 4.6 do `ptp.md`) e aprovado junto com o portão. Até
 
 1. `git clone --depth 50 -b feature/video-production https://github.com/RatadoColab/gaten-claude-plugin` e, dentro do clone, `git fetch --depth 50 origin develop:refs/remotes/origin/develop`.
 2. `mkdir -p /mnt/project-files/video-production/workspaces` e `ln -s /mnt/project-files/video-production/workspaces video-production/evals/workspaces` (a partir da fase 04; o `.gitignore` sem barra final ignora o link, D14).
-3. Restaurar o que foi aprovado e se perde com o container: FFmpeg novo de `/mnt/project-files/video-production/tools-cache/ffmpeg/` no início do `PATH`; reinstalar `espeak-ng` e `faster-whisper` se a aprovação estiver na tabela; modelos em `~/.cache/video-production/` baixados de novo só se aprovados para esta fase.
+3. Nada é instalado na nuvem (D27): o FFmpeg é o 6.1 do sistema, F11 fica "pulado" e a transcrição usa cache semeado.
 4. `bash video-production/scripts/make-fixtures.sh` (a partir da fase 02).
 5. Ler, por caminho, `fullstack-development/commands/pipeline-ptp.md` e `fullstack-development/pipelines/ptp.md`: os comandos do `fullstack-development` podem não estar carregados na nuvem. `review-spec` e `release-review` também são lidos por caminho. `/code-review` e `/security-review` são skills da própria sessão. O `security-reviewer` roda como subagente `general-purpose` com `fullstack-development/agents/security-reviewer.md` como prompt.
 6. Não usar `claude -p`, `claude plugin eval` nem o `run_loop` na nuvem: falham sem login (D11). `claude plugin validate` funciona.
 
 Ao fechar a fase: push; depois, apagar as mídias de `workspaces/<skill>/` (ficam `*.json`, `checks.txt`, `response.md` e o `iteration-log.md` versionado). Antes de pausar com trabalho aberto: commit `wip: <fase> - <o quê>` e push.
 
-## Execução no computador do André (fases 16 e 19, D11)
+## Execução no computador do André (fases 16, 19 e 20, D11, D27)
 
 - Nunca trabalhar nas duas máquinas ao mesmo tempo: antes de começar, a nuvem está com tudo enviado; ao terminar, o computador do André envia tudo.
 - `git fetch` e `git checkout feature/video-production`; `git pull --ff-only`; conferir `git log -1` contra a *Retomada*.
 - Pré-requisitos, conferidos no pré-voo e pedidos se faltarem: Claude Code autenticado (com `claude plugin eval`), FFmpeg, `python3` que executa (no Git Bash, não o atalho da Microsoft Store), `jq` opcional, plugin `skill-creator`, locale UTF-8 disponível.
-- `bash video-production/scripts/make-fixtures.sh` localmente.
+- `bash video-production/scripts/make-fixtures.sh` localmente. Os workspaces da fase 20 ficam em `video-production/evals/workspaces/` local (pasta comum, ignorada pelo git).
+- Fase 20: FFmpeg 8.x/9.x com `whisper`, `espeak-ng`, `faster-whisper` e o modelo `small` (em `~/.cache/video-production/` ou no cache do Hugging Face, D-12), cada um pedido ao André no pré-voo se faltar.
 - Os scripts do PTP rodam no bash da máquina (3.2 no macOS): registrar no `PROGRESS.md` se algum falhar por isso.
 - Resultados agregados (`notes/router-eval-*.json`) são versionados; caminhos pessoais nunca entram neles.
 
@@ -121,7 +122,7 @@ Etapa 1 — continuação: fazer o início de sessão e seguir `fullstack-develo
 Etapa 2 — modo assistido:
 
 ```
-Faça o "Início de sessão na nuvem" do .pipelines/video-production/RUNBOOK.md (ou, nas fases 16 e 19,
+Faça o "Início de sessão na nuvem" do .pipelines/video-production/RUNBOOK.md (ou, nas fases 16, 19 e 20,
 a "Execução no computador do André"). Depois siga fullstack-development/commands/pipeline-ptp.md,
 slug video-production, fase <N | retomar de onde parou>. Leia fullstack-development/CLAUDE.md e,
 em .pipelines/video-production/, PLAN.md, RUNBOOK.md, PROGRESS.md e o arquivo da fase. Confira git

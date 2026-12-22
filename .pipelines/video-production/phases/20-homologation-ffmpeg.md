@@ -1,10 +1,10 @@
-# Fase 20 — Homologação na nuvem e revisão final
+# Fase 20 — Homologação com FFmpeg novo e revisão final (computador do André)
 
 Tipo: homologação
 
 ## Objetivo
 
-Na nuvem, com FFmpeg 8.x/9.x, `espeak-ng` e motor de transcrição autorizados: suíte, todos os casos de ponta a ponta numa iteração `homolog`, transcrição real (F11, CT-26 com motor, filtro `whisper`), dados adversariais e a matriz completa; depois, revisão final `xhigh` e `release-review`.
+No computador do André (D27), com FFmpeg 8.x/9.x, `espeak-ng` e `faster-whisper` instalados lá: suíte, todos os casos de ponta a ponta numa iteração `homolog`, transcrição real (F11, CT-26 com motor, filtro `whisper`), dados adversariais e a matriz completa; depois, revisão final `xhigh` e `release-review`.
 
 ## Por que agora
 
@@ -12,7 +12,7 @@ Na nuvem, com FFmpeg 8.x/9.x, `espeak-ng` e motor de transcrição autorizados: 
 
 ## Pré-requisito
 
-Fases 01 a 19 concluídas (a 05, se tinha sido adiada, também). Instalações da nuvem aprovadas pelo André e restauradas no início da sessão (RUNBOOK).
+Fases 01 a 19 concluídas (a 05, se tinha sido adiada, também). Sessão no computador do André conforme o RUNBOOK, com FFmpeg ≥ 8.0 (com `whisper`), `espeak-ng` e `faster-whisper` instalados por ele ou com a aprovação dele, e o modelo `small` baixado com aprovação (D-12).
 
 ## Escopo
 
@@ -37,8 +37,8 @@ Fases 01 a 19 concluídas (a 05, se tinha sido adiada, também). Instalações d
 
 | Requisito | Marca |
 |---|---|
-| Padrões seguros | aplica — vídeos reais fora do git; nenhum caminho pessoal nos registros |
-| Versão-alvo da linguagem | aplica — FFmpeg mínimo 6.1, recomendado 8.x/9.x, decisão por recurso (D-11) |
+| Padrões seguros | aplica — vídeos reais fora do git; nenhum caminho pessoal nos registros; instalações só com aprovação |
+| Versão-alvo da linguagem | aplica — FFmpeg 8.x/9.x (o recomendado de D-11) e o bash do sistema do André |
 | Concorrência e estado global | aplica — casos em paralelo não compartilham pasta de saída (D16) |
 | Validação de entrada | aplica — dados adversariais (Método) |
 | Idioma | aplica — corpo, exemplos e mensagens em português; `description` em inglês (D-7) |
@@ -46,7 +46,7 @@ Fases 01 a 19 concluídas (a 05, se tinha sido adiada, também). Instalações d
 
 ## Método
 
-- Dados adversariais: F15; legenda e título com `& < > ' "`, `{ } \ : %` e acentos (CT-10 de novo); vídeo real de celular com rotação e gravação de tela VFR (pasta de vídeos reais); pausas no limite de 0,49/0,50/0,51 s (CT-6 de novo); nome repetido em `edit/` (sufixo `-2` de D-15); pasta vazia.
+- Dados adversariais: F15; legenda e título com `& < > ' "`, `{ } \ : %` e acentos (CT-10 de novo); vídeo real de celular com rotação e gravação de tela VFR (vídeos do computador do André, fora do git); pausas no limite de 0,49/0,50/0,51 s (CT-6 de novo); nome repetido em `edit/` (sufixo `-2` de D-15); pasta vazia.
 - `check-e2e.sh --all --iteration homolog` lê o estado gravado pela iteração (estágio lento grava, prova lê); nenhum caso pode ficar pulado.
 
 ## Entregáveis
@@ -103,11 +103,11 @@ Itens com prova manual (texto repetido do critério) e o que esta fase não prov
 
 ## Modo
 
-`assistido` — provas manuais e decisões de release.
+`assistido` — computador do André, instalações, provas manuais e decisões de release.
 
 ## Decisões
 
-D21, D23 e D26 do `PLAN.md`. Itens da matriz provados só por prova manual ficam como `provado manual (fase NN)`; os não exercitados, como `não exercitado (motivo)`; nenhum fica `pendente`.
+D21, D23, D26 e D27 do `PLAN.md`. Itens da matriz provados só por prova manual ficam como `provado manual (fase NN)`; os não exercitados, como `não exercitado (motivo)`; nenhum fica `pendente`.
 
 ## Emendas
 
