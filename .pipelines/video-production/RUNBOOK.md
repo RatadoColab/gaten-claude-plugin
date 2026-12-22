@@ -1,6 +1,6 @@
 # RUNBOOK — video-production
 
-Gerado na Etapa 1 (seção 4.6 do `ptp.md`) e aprovado junto com o portão. Até lá, é proposta.
+Gerado na Etapa 1 (seção 4.6 do `ptp.md`) e aprovado junto com o portão em 2026-12-22.
 
 ## Ponteiros externos (únicos)
 

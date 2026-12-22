@@ -9,10 +9,10 @@ Teto de delta: 2500 linhas
 Git: repositório
 Ambiente da Etapa 2: nuvem (Claude Duet) nas fases 01 a 15, 17 e 18, sem instalar nada; computador do André nas fases 16, 19 e 20 (D10, D11, D27)
 Branch de trabalho: feature/video-production (principal: develop; nada é feito na develop nem na main)
-Base: a gravar no portão (HEAD da branch no dia da aprovação)
-Portão: pendente
+Base: 6e995f98bc402c707f1e8f869d060a35ddfdd5c0
+Portão: aprovado em 2026-12-22
 
-> Etapa 1 em andamento. Os valores de `Versionamento`, `Modo`, `Teto de delta`, a tabela de autorização e a divisão em fases são **propostas** e só valem depois de aprovados pelo André no portão (seção 4.7 do `ptp.md`). Os pontos que dependem dele estão em "Pontos a validar".
+> Portão aprovado pelo André em 2026-12-22, com as propostas deste arquivo (D1 a D28), a tabela de autorização, o `RUNBOOK.md`, as specs das fases e os comandos de `Prova:`. Ficam em aberto, sem bloquear a fase 01: o público-alvo (D-8 da spec), o formato da tag (P-003, antes da fase 17) e os vídeos reais (D26, antes da fase 05).
 
 ## Objetivo (A → B)
 
@@ -28,7 +28,7 @@ Portão: pendente
 - Fluxo de criação de skills: plugin `skill-creator` (`skill-creator:skill-creator`).
 - Fatos levantados na descoberta: `notes/discovery.md`. Matriz A × B: `notes/coverage-matrix.md`.
 
-## Tabela de autorização (proposta, a aprovar no portão)
+## Tabela de autorização (aprovada no portão de 2026-12-22)
 
 | Autorizado | Limite |
 |---|---|
@@ -110,6 +110,8 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 - Execução na nuvem decidida pelo André em 2026-12-22 (D10). Detalhes em `notes/discovery.md`.
 
 ## Decisões
+
+As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-12-22 (resposta "Aprovar" à proposta final).
 
 ## D1 — PTP no lugar de D-10 (três PRs)
 - Data: 2026-12-22
