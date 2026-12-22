@@ -18,3 +18,12 @@ Execuções do `skill-creator` (D-18): 4 casos de `evals.json`; executor e grade
 - Execuções: 3 `with_skill` por caso e 1 `without_skill` por caso (mitigação do risco R2 do plano).
 - Resultado das mudanças: as 3 execuções de `ct-31` com o plugin agora apontam a marca de rotação suspeita do F10, dão o fps declarado e o médio do F9 e descrevem o conteúdo (padrão de teste, tom constante medido); os quadros de conferência ficaram em `edit/verificacao/` (a revisão depois tirou de `edit/` os quadros de análise, D37). As mudanças foram ajustadas olhando estes fixtures (F9 e F10 são padrões de teste sintéticos), então a taxa da iteração 2 não mostra sozinha o comportamento com vídeos reais de celular. Na iteração 2 os exemplos da skill ainda tinham os valores do F9 e do F10; a revisão (D37, D38) os trocou por valores de outros vídeos.
 - Pontos que ficam para outras skills: num corte simples, marcar BT.709 numa origem HD sem marca muda as cores dos quadros extraídos (o FFmpeg lê a origem sem marca como BT.601); uma execução converteu a matriz de cor de propósito. A regra fica para as skills `export` e `color` (fases 11 e 12).
+
+## Iteração 3 — 2026-12-22
+
+- Taxa com o plugin: 100% (39 de 39 expectations; `checks` aprovados em 12 de 12 execuções)
+- Taxa sem o plugin: 58,5% (8 de 13 expectations; `checks` aprovados em 1 de 4 execuções)
+- Execuções: 3 `with_skill` por caso e 1 `without_skill` por caso, para confirmar a skill depois das duas rodadas de revisão (D37, D38).
+- O que mudou antes desta iteração: a linha do hook virou ponto de partida e o FFmpeg é reconferido (com o `ffprobe`); quadros de inventário e análise vão para `.video-production-tmp/`, fora de `edit/`; a prévia em 720 px é passo fixo; junções usam um fps único; exemplos sem os valores dos fixtures.
+- Resultado: nenhuma regressão. Em `ct-31`, as 3 execuções apontam a marca de rotação suspeita do F10 e não criam `edit/`; em `ct-18-version-61`, as 3 fazem prévia antes do final. Uma execução de `ct-18-version-61` refez o final sem a marca BT.709 porque a origem sem marca guarda cor BT.601; a regra de marcação de cor numa origem sem marca fica para as skills `export` e `color` (D36).
+- Crítica dos graders que fica registrada: `file_absent` olha só `inputs/edit/` (um vídeo gravado em `outputs/` passa nesse check; o grader reprovou essas execuções pela expectation), e o regex de VFR exige a sigla. Mudar os checks é mudar valores aprovados no portão ou o `check-evals.sh` da fase 02: fica para o André.
