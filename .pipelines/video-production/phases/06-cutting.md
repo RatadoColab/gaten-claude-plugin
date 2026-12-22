@@ -39,6 +39,10 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
 | Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
 | O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
+| Scripts do `skill-creator` com a skill aninhada lida por caminho (P14, R6): `aggregate_benchmark` e `generate_review.py --static` geraram `benchmark.json` e a página das iterações 1 e 2 | `python3 -m scripts.aggregate_benchmark <iteração> --skill-path video-production/skills/domains/cutting` (estação) | 2026-12-22 |
+| `silencedetect` imprime `silence_start: 4.49` e `silence_end: 4.99002 \| silence_duration: 0.500021`; com `d=0.5` acha as pausas de 0,50 e 0,51 s do F3 e não a de 0,49 s | `ffmpeg -i F3.mp4 -af silencedetect=noise=-35dB:d=0.5 -f null -` (FFmpeg 6.1.1) | 2026-12-22 |
+| `-c copy` com `-ss 3 -t 2` antes de `-i` no F3 (keyframes em 0 e 8,33 s) sai com 2,07 s em vez de 2 s: o corte não cai no quadro pedido | `ffprobe -show_entries packet=pts_time,flags` (FFmpeg 6.1.1) | 2026-12-22 |
+| `scdet` imprime `lavfi.scd.score: 15.625, lavfi.scd.time: 1` numa troca de cor; limiar padrão 10, de 0 a 100 | `ffmpeg -vf scdet=threshold=10 -f null -` e `-h filter=scdet` (FFmpeg 6.1.1) | 2026-12-22 |
 
 Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 
@@ -145,3 +149,4 @@ D6 (5 casos), D16 a D20 e D28 do `PLAN.md`.
 ## Emendas
 
 - 2026-12-22 — origem D29 da fase 01 — *Método*: no molde, ponteiro para reference de outra skill (ex.: a `video-base`) usa `${CLAUDE_PLUGIN_ROOT}/skills/<caminho>/references/x.md`; ponteiro com `..` é reprovado pelo `check-skills.sh`.
+- 2026-12-22 — origem D40 — *Modo*: iterações 1 e 2 feitas com a análise dos graders; a revisão do André vem na parada, antes da revisão `high` e do push.

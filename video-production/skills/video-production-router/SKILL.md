@@ -31,3 +31,4 @@ Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relat
 | Skill | Quando carregar | Caminho |
 |---|---|---|
 | video-base | todo pedido de edição de vídeo (sempre, antes das demais) | base/video-base/SKILL.md |
+| cutting | cortar trechos, juntar vídeos, tirar silêncios ou pausas, jump cut, cortar palavras pela transcrição (EDL), separar cenas, J-cut e L-cut | domains/cutting/SKILL.md |

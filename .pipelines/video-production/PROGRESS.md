@@ -2,20 +2,21 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução; sequência autônoma 01 a 04 (D28) concluída na nuvem. Parada da sequência: commits locais na branch, push à espera do ok do André.
-- Fase em andamento: nenhuma. Próxima: 05 (fumaça com vídeos reais), adiada pelo André.
-- Próximo passo exato: com o ok do André, `git push origin feature/video-production`; depois, a fase 05 quando ele enviar os vídeos reais.
+- Etapa: 2 — Execução. Sequência autônoma 01 a 04 concluída e enviada (push com o ok do André em 2026-12-22: `origin/feature/video-production` = `2b95989`). Fase 05 adiada (sem vídeos reais, D26).
+- Fase em andamento: 06 (`cutting`), parada para a revisão do André (D40): skill, casos e 2 iterações feitos, commit local, sem push.
+- Próximo passo exato: o André olha as saídas (`/mnt/project-files/video-production/reviews/cutting-iteration-2.html` e o resumo na tarefa) e decide as 3 pendências da análise (`iteration-log.md`, iteração 2); se mudar a skill, iteração 3; depois a revisão `high` com a integração `Base..HEAD` (R3), a checagem de impacto, a matriz e o push com o ok dele.
 - Arquivos não commitados: nenhum.
 - Pendências abertas: P-001, P-002, P-003.
-- Bloqueios: nenhum.
-- Testes de referência: inicial 0 testes, 0 assertivas; atual 14 arquivos de teste, 635 assertivas executadas (587 do plugin + 48 das ferramentas).
-- Cobertura provada: 9 / 42 (mais a metade 6.0 do CT-18).
-- Gasto acumulado: sem gasto externo; cerca de 12,5 milhões de tokens em subagentes na fase 04; demais fases não medidas.
+- Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36).
+- Testes de referência: 14 arquivos de teste, suíte verde (`run.sh`: 13 arquivos do plugin) e `check-assertions` OK.
+- Cobertura provada: 9 / 42 (CT-4, CT-5, CT-6 e CT-38 passam no `check-e2e.sh`, mas só viram "provado" no fechamento da fase).
+- Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 8,8 milhões.
 
 ## Registro
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-22 | 06 | Skill `cutting` (SKILL.md com 1.590 palavras e 4 referências com 4 scripts conferidos no F1, F3 e F14), `evals.json` com 5 casos, `words-f3.json`, oráculo e termos nos testes, linha no router; 2 iterações do skill-creator (com o plugin 100% nas duas; sem 58,3% e 50,0%); D39, D40; emenda conferida no RUNBOOK | suíte verde, `check-assertions` OK, `check-proofs --run` 15/15, `check-e2e` 3/3 nos 5 casos, `check-skill-evidence` OK; não exercitado: `shellcheck` (ausente; `bash -n`), auto-editor e PySceneDetect (ausentes) | Revisão do André (D40) |
 | 2026-12-22 | 04 | Skill `video-base` com 4 referências, `evals.json` com 4 casos, 3 testes novos e 3 iterações do skill-creator (com o plugin 100% nas 3; sem o plugin 61,9%, 58,5% e 58,5%); revisão `xhigh` em 2 rodadas (15 e 15 achados, D37 e D38); workspaces fora da pasta do projeto (D35) | suíte verde (587 assertivas), `check-proofs --run` 14/14, `check-e2e` 3/3 nos 4 casos, `check-skill-evidence` OK; não exercitado: `shellcheck` (ausente), versões do `apt` por distribuição (do conhecimento do modelo) | Parada da sequência: push com o ok do André |
 | 2026-12-22 | 03 | Fechamento: revisão `xhigh` em 2 rodadas (15 e 12 achados, todos introduzidos pela fase e corrigidos com teste, D33 e D34); checagem de impacto com emenda na fase 19 (CT-32: `ffmpeg.exe` travado no Git Bash) | suíte verde (548 assertivas), `check-proofs --run` 14/14, `check-assertions` OK; hook em 0,1 s normal e 3,0 s com FFmpeg e Python travados; não exercitado: `shellcheck` (ausente), Git Bash e macOS reais (CT-32, fase 19) | Fase 04 |
 | 2026-12-22 | 03 | `hooks/session-start.sh`, entrada `SessionStart` no `hooks.json` e `test-session-start.sh` (10 casos); D32 | suíte verde (10 arquivos, 546 assertivas), `check-proofs --run` 14/14, `check-assertions` OK; hook em 0,3 s com 5.003 arquivos e ~2,2 s com `python3` travado | Commit e revisão `xhigh` |
@@ -64,6 +65,15 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] `test-capabilities-matrix.sh`, `test-evals-values.sh`, `test-skill-content.sh`
 - [x] Provas do *Critério de pronto* (`check-proofs --run`)
 - [x] Revisão `xhigh` e checagem de impacto
+
+### Fase 06
+- [x] Pré-voo (`silencedetect`, keyframes com `-c copy`, `scdet`; scripts do skill-creator com skill aninhada)
+- [x] `SKILL.md` e as 4 referências, com os termos obrigatórios
+- [x] `evals.json`, `files/words-f3.json`, 2 iterações e `iteration-log.md`
+- [x] Oráculo em `test-evals-values.sh`, termos em `test-skill-content.sh`, linha no router
+- [x] Provas do *Critério de pronto* (`check-proofs --run`)
+- [ ] Revisão do André (D40) e, se mudar a skill, iteração 3
+- [ ] Revisão `high` (R3, com integração `Base..HEAD`) e checagem de impacto
 
 ## Checagem de impacto
 

@@ -84,7 +84,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 03 | concluída | 2026-12-22 | `c1cb9f7`, `fae27a9`, `ec5eefd` | `xhigh` (autônomo), 2 rodadas: 15 + 12 achados corrigidos (D33, D34) | sem gasto externo; tokens não medido |
 | 04 | concluída | 2026-12-22 | `b80696b`, `fd2b6be`, `49f4f3b`, `eb9922d` e o commit de fechamento seguinte | `xhigh` (autônomo), 2 rodadas: 15 + 15 achados corrigidos (D37, D38); 3 iterações do skill-creator (D35, D36) | sem gasto externo; cerca de 12,5 milhões de tokens em subagentes (executores, graders e análise; sem as revisões) |
 | 05 | pendente | | | | |
-| 06 | pendente | | | | |
+| 06 | em revisão do André | 2026-12-22 | commit local da fase (ver `PROGRESS.md`) | `high` depois do retorno do André (D40); 2 iterações do skill-creator (D39) | sem gasto externo; cerca de 8,8 milhões de tokens em subagentes (50 executores e 10 graders) |
 | 07 | pendente | | | | |
 | 08 | pendente | | | | |
 | 09 | pendente | | | | |
@@ -406,6 +406,26 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Opções: A) corrigir todos; B) só os importantes.
 - Decisão: A (modo autônomo). Quadros de inventário e análise vão para `.video-production-tmp/` na pasta de trabalho (fora de `edit/`, apagada depois), criada e lida no mesmo comando; junções usam um fps único, a taxa média arredondada ao padrão mais próximo; o resumo do `ebur128` mostra também as linhas de erro; a conferência do FFmpeg cobre versão antiga, itens fora da linha e sempre o `ffprobe`. Os exemplos de rotação e VFR não usam mais os valores dos fixtures.
 - Arquivos afetados: `skills/video-production-router/SKILL.md`, `skills/base/video-base/SKILL.md` e `references/`, os 3 testes novos, `iteration-log.md`.
+
+## D39 — Execução da fase 06 (cutting)
+- Data: 2026-12-22
+- Origem: implementação
+- Descrição: escolhas de implementação da fase 06 que a spec da fase não fixa.
+- Decisões (modo autônomo, opção mais simples que mantém o oráculo):
+  - Oráculo do `ct-06`: as posições `near` das pausas na saída (2,0, 4,49 e 6,64 s) vêm do F3 e de D-14 (a 0,49 s não muda; cada pausa encurtada começa 0,10 s depois do fim do tom, e a segunda fica 0,35 s mais cedo pela primeira); janela padrão de 1 s.
+  - `rf-07-edl`: `files/words-f3.json` com "teste" de 2,70 a 3,26 s, encostada em "de" e "sobre" (sem espaço entre as palavras), para que o único corte que não entra em palavra seja exatamente nesses tempos. Os checks "cortes fora das palavras" são dois `file_contains` com esses limites (`"end": 2.7` e `"start": 3.26`, com zeros à direita aceitos). O `file_contains` não aceita glob, então a skill fixa o nome `edit/<base>.edl.json`.
+  - Montagem: a skill traz 4 scripts em Python nas referências (pausas → EDL, palavras → EDL, conferência da EDL, EDL → vídeo), conferidos no F1, F3 e F14 antes da iteração 1. Os trechos da remoção de silêncio caem em quadros inteiros (vídeo e áudio com a mesma duração: deriva de 0 ms no F14 contra 30 ms sem isso); o respiro fica a até meio quadro de 0,15 s. Na edição por transcrição, o áudio é cortado no tempo exato da palavra e o vídeo no quadro mais próximo.
+  - Prompt do executor no caso com JSON de palavras: o arquivo entra em `inputs/` e vai na linha "Vídeo(s): ...; transcrição: ..." (emenda no RUNBOOK).
+  - Grader por caso, avisado de que o prompt do executor traz a aprovação prévia do plano (sem isso, os graders da iteração 1 marcaram a frase "você já tinha aprovado o plano" como não verificável). Análise feita pela sessão principal a partir dos relatórios dos graders.
+- Arquivos afetados: `video-production/skills/domains/cutting/`, `evals/skills/cutting/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, router, `RUNBOOK.md`.
+
+## D40 — Parada da fase 06 para a revisão do André
+- Data: 2026-12-22
+- Origem: emenda
+- Descrição: a fase 06 é assistida para o André ver as primeiras saídas da skill antes de as fases 07 a 14 copiarem o molde (D28); o procedimento da "Fase de skill" põe a revisão dele entre a iteração 1 e a 2.
+- Opções: A) parar depois da iteração 1 e esperar o retorno dele para a iteração 2; B) fazer as iterações 1 e 2 com a análise dos graders, commitar localmente e parar com as saídas das duas e as pendências da análise para ele decidir, antes da revisão `high` e do push.
+- Decisão: B (pedido do André na sessão: modo autônomo com a parada na 06). O retorno dele vira uma iteração 3 se mudar a skill; a revisão `high` (R3, com a integração `Base..HEAD`) e o push vêm depois do ok dele.
+- Arquivos afetados: `PROGRESS.md`, fase 06.
 
 ## Riscos e pontos a validar
 

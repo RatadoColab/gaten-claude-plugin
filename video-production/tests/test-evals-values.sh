@@ -2,7 +2,8 @@
 # Compares the evals.json of a skill with the table "Casos e valores esperados" of its phase spec
 # (D19): same cases, same input files, same FFmpeg setup and the same checks with the same values.
 # The oracle below is copied from the phase specs approved at the gate, never from the skill; the
-# "fixtures/" prefix of the files and the "ffmpeg" field come from D36 of the PLAN.
+# "fixtures/" prefix of the files and the "ffmpeg" field come from D36 of the PLAN; the "near"
+# positions of cutting/ct-06 and the word limits of cutting/rf-07-edl come from D39.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -34,10 +35,39 @@ oracle() {
 }
 EOF
     ;;
+    cutting) cat <<EOF
+{
+  "ct-04": {"files": ["fixtures/F1.mp4"], "ffmpeg": "real", "prompt": "[Rr]emova os silêncios", "checks": [
+    {"type": "duration", "min": 8.05, "max": 8.30},
+    {"type": "source_unchanged"}]},
+  "ct-05": {"files": ["fixtures/F2.mp4"], "ffmpeg": "real", "prompt": "[Rr]emova os silêncios", "checks": [
+    {"type": "file_absent", "glob": "*.mp4"},
+    {"type": "file_contains", "file": "$R", "regex": "(silêncio|sem fala|sem conteúdo)"},
+    {"type": "source_unchanged"}]},
+  "ct-06": {"files": ["fixtures/F3.mp4"], "ffmpeg": "real", "prompt": "[Rr]emova os silêncios", "checks": [
+    {"type": "silence_gaps", "noise": "-35dB", "d": 0.1, "expect": [
+      {"near": 2.0, "dur": 0.49, "tol": 0.02},
+      {"near": 4.49, "dur": 0.15, "tol": 0.02},
+      {"near": 6.64, "dur": 0.15, "tol": 0.02}]},
+    {"type": "source_unchanged"}]},
+  "ct-38": {"files": ["fixtures/F14.mp4"], "ffmpeg": "real", "prompt": "[Rr]emova as pausas", "checks": [
+    {"type": "av_drift", "max_ms": 40},
+    {"type": "junction_peaks", "window_ms": 20, "max_db": 6},
+    {"type": "source_unchanged"}]},
+  "rf-07-edl": {"files": ["fixtures/F3.mp4", "skills/cutting/files/words-f3.json"], "ffmpeg": "real", "prompt": "[Cc]orte a palavra 'teste' usando a transcrição", "checks": [
+    {"type": "file_exists", "glob": "*.edl.json"},
+    {"type": "file_contains", "file": "F3.edl.json", "regex": "\"total_duration_s\""},
+    {"type": "file_contains", "file": "F3.edl.json", "regex": "\"ranges\""},
+    {"type": "file_contains", "file": "F3.edl.json", "regex": "\"end\"\\\\s*:\\\\s*2\\\\.70*\\\\s*[,}]"},
+    {"type": "file_contains", "file": "F3.edl.json", "regex": "\"start\"\\\\s*:\\\\s*3\\\\.260*\\\\s*[,}]"},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base"
+SKILLS="video-base cutting"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not

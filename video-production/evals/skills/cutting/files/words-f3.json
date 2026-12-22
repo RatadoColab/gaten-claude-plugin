@@ -1,0 +1,19 @@
+{
+  "language": "pt",
+  "source": "F3.mp4",
+  "words": [
+    {"word": "Este", "start": 0.12, "end": 0.58},
+    {"word": "é", "start": 0.62, "end": 0.80},
+    {"word": "um", "start": 0.86, "end": 1.30},
+    {"word": "vídeo", "start": 1.34, "end": 1.92},
+    {"word": "de", "start": 2.52, "end": 2.70},
+    {"word": "teste", "start": 2.70, "end": 3.26},
+    {"word": "sobre", "start": 3.26, "end": 3.80},
+    {"word": "cortes", "start": 3.84, "end": 4.40},
+    {"word": "sem", "start": 5.02, "end": 5.40},
+    {"word": "perder", "start": 5.46, "end": 6.10},
+    {"word": "nenhuma", "start": 6.14, "end": 6.90},
+    {"word": "palavra", "start": 7.56, "end": 8.20},
+    {"word": "importante.", "start": 8.26, "end": 9.40}
+  ]
+}

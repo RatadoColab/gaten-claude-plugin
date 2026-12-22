@@ -69,12 +69,13 @@ case_row_format() {
   assert "a cópia do router tem fim de linha CRLF" grep -q "$(printf '\r')\$" "$router"
   assert "router com fim de linha CRLF é lido" bash "$d/scripts/validate-router.sh"
   d=$(copy_plugin)
+  n=$(bash "$d/scripts/validate-router.sh" | sed -n 's/^OK: \([0-9]*\) skills.*/\1/p')
   mkdir -p "$d/skills/domains/export/youtube"
   printf -- '---\nname: y\ndescription: x\n---\n' > "$d/skills/domains/export/youtube/SKILL.md"
   printf '| youtube | teste | domains/export/youtube/SKILL.md |\n' >> "$d/skills/video-production-router/SKILL.md"
   out=$(bash "$d/scripts/validate-router.sh"); rc=$?
   assert "skill aninhada com linha na tabela: sai 0" equals "$rc" 0
-  assert "skill aninhada entra na contagem" contains "$out" "OK: 2 skills"
+  assert "skill aninhada entra na contagem" contains "$out" "OK: $((n + 1)) skills"
 }
 
 case_no_router() {

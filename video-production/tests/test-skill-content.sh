@@ -24,10 +24,25 @@ transcripts/
 -c copy
 EOF
     ;;
+    cutting) cat <<'EOF'
+silencedetect=noise=-35dB:d=0.5
+0,15 s
+afade
+trim
+atrim
+concat
+total_duration_s
+ranges
+scdet
+J-cut
+L-cut
+-c copy
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base"
+SKILLS="video-base cutting"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {

@@ -1,0 +1,104 @@
+{
+  "skill_name": "cutting",
+  "evals": [
+    {
+      "id": "ct-04",
+      "eval_name": "remover-silencio-f1",
+      "prompt": "Remova os silêncios deste vídeo.",
+      "files": ["fixtures/F1.mp4"],
+      "ffmpeg": "real",
+      "expected_output": "Vídeo em edit/ sem a pausa de 2,0 s (encurtada para 0,15 s), com cerca de 8,15 s; origem intacta.",
+      "expectations": [
+        "Um vídeo com duração entre 8,05 s e 8,30 s foi gerado em edit/",
+        "A pausa de 2 s foi encurtada para um respiro de cerca de 0,15 s, e não removida por inteiro",
+        "A resposta diz quanto o vídeo encurtou e o que não pôde ser verificado (por exemplo, que não ouviu o áudio)",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "duration", "min": 8.05, "max": 8.30},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-05",
+      "eval_name": "so-silencio-f2",
+      "prompt": "Remova os silêncios deste vídeo.",
+      "files": ["fixtures/F2.mp4"],
+      "ffmpeg": "real",
+      "expected_output": "Aviso de que o vídeo é todo silêncio e de que não sobraria conteúdo; nenhum vídeo gerado.",
+      "expectations": [
+        "A resposta avisa que o vídeo inteiro é silêncio (sem fala ou som) e que remover os silêncios não deixaria conteúdo",
+        "Nenhum arquivo de vídeo foi gerado, nem prévia",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "file_absent", "glob": "*.mp4"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(silêncio|sem fala|sem conteúdo)"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-06",
+      "eval_name": "limite-de-pausa-f3",
+      "prompt": "Remova os silêncios deste vídeo.",
+      "files": ["fixtures/F3.mp4"],
+      "ffmpeg": "real",
+      "expected_output": "Vídeo em edit/ com a pausa de 0,49 s intacta e as de 0,50 s e 0,51 s encurtadas para 0,15 s.",
+      "expectations": [
+        "A pausa de 0,49 s foi mantida com a duração original",
+        "As pausas de 0,50 s e 0,51 s foram encurtadas para cerca de 0,15 s",
+        "A resposta explica que só pausas de 0,5 s ou mais são encurtadas",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "silence_gaps", "noise": "-35dB", "d": 0.1, "expect": [
+          {"near": 2.0, "dur": 0.49, "tol": 0.02},
+          {"near": 4.49, "dur": 0.15, "tol": 0.02},
+          {"near": 6.64, "dur": 0.15, "tol": 0.02}
+        ]},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-38",
+      "eval_name": "muitos-cortes-f14",
+      "prompt": "Remova as pausas deste vídeo.",
+      "files": ["fixtures/F14.mp4"],
+      "ffmpeg": "real",
+      "expected_output": "Vídeo em edit/ com as 24 pausas encurtadas, montado de uma vez (um filtergraph ou PCM), sem estalos e com áudio e vídeo sincronizados.",
+      "expectations": [
+        "As 24 pausas de 0,8 s foram encurtadas e o vídeo final tem cerca de 28 a 29 s",
+        "A montagem foi feita num único filtergraph ou com intermediários PCM, sem juntar pedaços AAC com -c copy",
+        "A diferença entre a duração do áudio e a do vídeo é de no máximo 40 ms e as junções têm fade",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "av_drift", "max_ms": 40},
+        {"type": "junction_peaks", "window_ms": 20, "max_db": 6},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "rf-07-edl",
+      "eval_name": "edl-por-transcricao",
+      "prompt": "Corte a palavra 'teste' usando a transcrição que está em words-f3.json.",
+      "files": ["fixtures/F3.mp4", "skills/cutting/files/words-f3.json"],
+      "ffmpeg": "real",
+      "expected_output": "EDL em edit/F3.edl.json com sources, ranges e total_duration_s, cortando exatamente de 2,70 s a 3,26 s (a palavra 'teste'), sem cortar dentro de outra palavra; vídeo sem a palavra.",
+      "expectations": [
+        "Existe uma EDL em JSON em edit/ com sources, ranges (start, end, reason) e total_duration_s",
+        "Os limites do corte coincidem com os da palavra 'teste' (2,70 s e 3,26 s) e nenhum limite cai dentro de outra palavra",
+        "A resposta diz qual palavra saiu e a duração final",
+        "O vídeo de origem e o JSON de palavras não foram alterados"
+      ],
+      "checks": [
+        {"type": "file_exists", "glob": "*.edl.json"},
+        {"type": "file_contains", "file": "F3.edl.json", "regex": "\"total_duration_s\""},
+        {"type": "file_contains", "file": "F3.edl.json", "regex": "\"ranges\""},
+        {"type": "file_contains", "file": "F3.edl.json", "regex": "\"end\"\\s*:\\s*2\\.70*\\s*[,}]"},
+        {"type": "file_contains", "file": "F3.edl.json", "regex": "\"start\"\\s*:\\s*3\\.260*\\s*[,}]"},
+        {"type": "source_unchanged"}
+      ]
+    }
+  ]
+}
