@@ -28,6 +28,15 @@ fake_python() {
   chmod +x "$1/python3"
 }
 
+# python3 that runs the real one without site packages (-S), so a machine with faster-whisper or
+# WhisperX installed still gives the expected answers; PYTHONPATH is still honoured
+bare_python() {
+  mkdir -p "$1"
+  printf '#!/usr/bin/env bash\nexec "%s" -S "$@"\n' "$(command -v python3)" > "$1/python3"
+  chmod +x "$1/python3"
+  printf '%s\n' "$1"
+}
+
 # Prints the additionalContext of the hook run in project $1 with PATH $2 (empty when silent)
 context() {
   local out
@@ -126,6 +135,20 @@ case_silent() {
     : > "$T_TMP/named/$b/clip.mp4"
     assert "projeto cuja própria pasta se chama $b é examinado" contains "$(context "$T_TMP/named/$b" "$base")" "1 vídeo(s)"
   done
+  # A one-letter folder is an ordinary project on Linux and macOS, and a drive root only on Git Bash
+  local letter="" l
+  for l in q w x y z; do [ -e "/$l" ] || { letter=$l; break; }; done
+  if [ -n "$letter" ] && mkdir "/$letter" 2>/dev/null; then
+    : > "/$letter/clip.mp4"
+    assert "pasta de uma letra (/$letter) no Linux é examinada" contains "$(context "/$letter" "$base")" "1 vídeo(s)"
+    mkdir -p "$T_TMP/uname-mingw"
+    printf '#!/usr/bin/env bash\necho MINGW64_NT-10.0-19045\n' > "$T_TMP/uname-mingw/uname"
+    chmod +x "$T_TMP/uname-mingw/uname"
+    assert "raiz de unidade do Git Bash (/$letter com uname MINGW64): silêncio" equals "$(context "/$letter" "$T_TMP/uname-mingw:$base")" ""
+    rm -rf -- "/${letter:?}"
+  else
+    printf '# pulado: sem permissão para criar uma pasta de uma letra em /\n'
+  fi
   assert "pasta inexistente: silêncio" equals "$(context "$T_TMP/nao-existe" "$base")" ""
   assert "CLAUDE_PROJECT_DIR vazio usa o PWD" equals "$(cd "$p" && env PATH="$base" CLAUDE_PROJECT_DIR= HOME="$T_TMP/home" bash "$hook")" ""
   p=$(project pwd 1)
@@ -175,8 +198,10 @@ case_detection() {
   # The real python3 runs the hook's snippet: a package on PYTHONPATH is found (not imported)
   mkdir -p "$T_TMP/pkgs/faster_whisper"
   printf 'raise SystemExit("importado")\n' > "$T_TMP/pkgs/faster_whisper/__init__.py"
+  local bare
+  bare=$(bare_python "$T_TMP/py-bare")
   assert "python3 real acha faster_whisper sem importá-lo" contains \
-    "$(env PATH="$(dirname "$(command -v python3)"):$base" PYTHONPATH="$T_TMP/pkgs" CLAUDE_PROJECT_DIR="$p" HOME="$T_TMP/home" bash "$hook" | jq -r .hookSpecificOutput.additionalContext)" \
+    "$(env PATH="$bare:$base" PYTHONPATH="$T_TMP/pkgs" CLAUDE_PROJECT_DIR="$p" HOME="$T_TMP/home" bash "$hook" | jq -r .hookSpecificOutput.additionalContext)" \
     "; python: faster_whisper=sim whisperx=não; "
   # A project types.py or faster_whisper/ folder is neither run nor taken for an installed package
   local evil="$T_TMP/evil"
@@ -185,9 +210,20 @@ case_detection() {
   printf 'open("PWNED", "w").close()\n' > "$evil/types.py"
   : > "$evil/faster_whisper/__init__.py"
   assert "pasta do projeto não entra no sys.path do python3" contains \
-    "$(cd "$evil" && env PATH="$(dirname "$(command -v python3)"):$base" CLAUDE_PROJECT_DIR="$evil" HOME="$T_TMP/home" bash "$hook" | jq -r .hookSpecificOutput.additionalContext)" \
+    "$(cd "$evil" && env PATH="$bare:$base" CLAUDE_PROJECT_DIR="$evil" HOME="$T_TMP/home" bash "$hook" | jq -r .hookSpecificOutput.additionalContext)" \
     "; python: faster_whisper=não whisperx=não; "
   assert "types.py do projeto não foi executado nem compilado" bash -c "test ! -e '$evil/PWNED' && test ! -e /PWNED && test ! -d '$evil/__pycache__'"
+  # Like a pyenv shim: the project's own interpreter is picked only when python runs in the project
+  mkdir -p "$T_TMP/py-shim"
+  printf '#!/usr/bin/env bash\nif [ "$(pwd -P)" = "%s" ]; then echo "1 0"; else echo "0 0"; fi\n' "$(cd "$p" && pwd -P)" > "$T_TMP/py-shim/python3"
+  chmod +x "$T_TMP/py-shim/python3"
+  assert "python roda na pasta do projeto (versão do pyenv ou asdf do projeto)" contains "$(context "$p" "$T_TMP/py-shim:$base")" "; python: faster_whisper=sim whisperx=não; "
+  # FFmpeg whose filter list stops in the middle: the list says nothing, so every filter is ?
+  mkdir -p "$T_TMP/ff-half"
+  printf '#!/usr/bin/env bash\ncase "$*" in\n *-version*) echo "ffmpeg version 6.1.1 Copyright";;\n *-filters*) printf " ... subtitles V->V x\\n"; sleep 10;;\n *-encoders*) printf " V..... libx265 x\\n V..... libsvtav1 x\\n";;\nesac\n' > "$T_TMP/ff-half/ffmpeg"
+  chmod +x "$T_TMP/ff-half/ffmpeg"
+  assert "lista de filtros cortada no meio: filtros ? e o resto lido" equals "$(context "$p" "$T_TMP/ff-half:$base")" \
+    "$(line 1 'ffmpeg 6.1.1' 'whisper=? subtitles=? drawtext=? vidstabdetect=? zscale=?' "$E_ALL" "$T_NONE" "$P_NONE" não)"
   # Windows python prints CRLF
   fake_python "$T_TMP/py-crlf" "$(printf '1 0\r')"
   assert "resposta do python com CRLF é lida" contains "$(context "$p" "$T_TMP/py-crlf:$base")" "; python: faster_whisper=sim whisperx=não; "
@@ -246,6 +282,14 @@ case_depth() {
   ln -s "$p/link-alvo" "$p/pasta-link"
   : > "$p/link-alvo/real.mp4"
   assert "link para pasta não conta o vídeo duas vezes e pasta.mp4 não é vídeo" contains "$(context "$p" "$base")" "video-production: 1 vídeo(s);"
+  ln -s "$T_TMP/sumiu.mp4" "$p/antigo.mp4"
+  ln -s "$p/link-alvo" "$p/pasta-link.mov"
+  assert "link quebrado e link para pasta com nome de vídeo não contam" contains "$(context "$p" "$base")" "video-production: 1 vídeo(s);"
+  dd if=/dev/zero of="$T_TMP/cartao.MTS" bs=1024 count=300 2>/dev/null
+  printf 'export default {}\n' > "$T_TMP/pequeno.mts"
+  ln -s "$T_TMP/cartao.MTS" "$p/clip.MTS"
+  ln -s "$T_TMP/pequeno.mts" "$p/config.mts"
+  assert ".MTS de câmera por link conta (tamanho do destino); .mts pequeno por link não" contains "$(context "$p" "$base")" "video-production: 2 vídeo(s);"
 }
 
 case_uppercase() {
@@ -283,7 +327,7 @@ out = subprocess.run(['/usr/bin/env', 'bash', hook], env=env, stdout=subprocess.
 dt = time.time() - t
 ctx = json.loads(out)['hookSpecificOutput']['additionalContext']
 print('%.2f s: %s' % (dt, ctx))
-sys.exit(0 if dt < 5 and '; python: faster_whisper=não whisperx=não; ' in ctx else 1)
+sys.exit(0 if dt < 4.5 and '; python: faster_whisper=não whisperx=não; ' in ctx else 1)
 PY
   # A hung FFmpeg and a hung python3 together still end before the 5 s timeout
   mkdir -p "$T_TMP/ff-slow"
@@ -298,8 +342,21 @@ out = subprocess.run(['/usr/bin/env', 'bash', hook], env=env, stdout=subprocess.
 dt = time.time() - t
 ctx = json.loads(out)['hookSpecificOutput']['additionalContext']
 print('%.2f s: %s' % (dt, ctx))
-sys.exit(0 if dt < 5 and 'ffmpeg não respondeu' in ctx else 1)
+sys.exit(0 if dt < 4.5 and 'ffmpeg não respondeu' in ctx else 1)
 PY
+  # A hung FFmpeg does not hide the answer of a python3 that answered at once
+  fake_python "$T_TMP/py-fast" "1 0"
+  assert "FFmpeg travado e python3 rápido: a resposta do python3 é usada" contains \
+    "$(context "$p" "$T_TMP/ff-slow:$T_TMP/py-fast:$base")" "ffmpeg não respondeu; filtros: whisper=? subtitles=? drawtext=? vidstabdetect=? zscale=?; encoders: libx265=? libsvtav1=?; ferramentas: $T_NONE; python: faster_whisper=sim whisperx=não; "
+  # python3 answers and python hangs: python is stopped too, not left running after the hook
+  local hung="$T_TMP/py-hung"
+  mkdir -p "$hung"
+  printf '#!/usr/bin/env bash\necho "0 1"\n' > "$hung/python3"
+  printf '#!/usr/bin/env bash\nsleep 20\n' > "$hung/python"
+  chmod +x "$hung/python3" "$hung/python"
+  assert "python3 responde e python travado: resposta do python3" contains "$(context "$p" "$hung:$base")" "; python: faster_whisper=não whisperx=sim; "
+  sleep 4
+  assert "o python travado não continua rodando depois do hook" bash -c "! pgrep -f '[p]y-hung/python' >/dev/null"
   # Like the Microsoft Store shortcut: prints a message and fails
   d="$T_TMP/brokenpy"
   mkdir -p "$d"

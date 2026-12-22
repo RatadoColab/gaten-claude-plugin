@@ -4,9 +4,9 @@
 # the skills decide on, the optional tools in PATH and the Python packages found without importing
 # them (RF-16). Silent when there is no video and no Remotion project, and in /, a drive root and
 # $HOME (D-16). Pure bash with find, awk, grep and sed: Linux, macOS (bash 3.2) and Git Bash.
-# Writes nothing. FFmpeg and Python run in parallel and are read until a 4 s deadline (timeout: 5 s).
+# Writes nothing. FFmpeg and Python run in parallel; each one is stopped after at most 3 s from the
+# start of the hook (at least 1 s), so the line is out in about 4 s at worst (hook timeout: 5 s).
 
-deadline=$((SECONDS + 4))
 cr=$(printf '\r')
 
 root="${CLAUDE_PROJECT_DIR:-$PWD}"
@@ -15,21 +15,39 @@ root="${CLAUDE_PROJECT_DIR:-$PWD}"
 root=$(cd "$root" 2>/dev/null && pwd -P) || exit 0
 home=$(cd "${HOME:-/nonexistent}" 2>/dev/null && pwd -P)
 
-# Skip the filesystem root, a Git Bash drive root and the home directory
+# Skip the filesystem root, a drive root (Git Bash /c, Cygwin /cygdrive/c, WSL /mnt/c) and the
+# home directory. A one-letter folder such as /w on Linux or macOS is an ordinary project.
 case "$root" in
-  /|//|/[A-Za-z]) exit 0 ;;
+  /|//) exit 0 ;;
+esac
+case "$(uname -s 2>/dev/null)" in
+  MINGW*|MSYS*|CYGWIN*)
+    case "$root" in /[A-Za-z]|/cygdrive/[A-Za-z]) exit 0 ;; esac ;;
+  Linux)
+    if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+      case "$root" in /mnt/[A-Za-z]) exit 0 ;; esac
+    fi ;;
 esac
 [ "$root" = "$home" ] && exit 0
 
-# Video files up to 3 levels down (regular files or links), ignoring dependency, build and output
-# folders and macOS "._" metadata files. A lowercase .mts is also a TypeScript module, so .mts
-# counts only above 256 KiB. Names are never read: each match prints one NUL byte, which are counted.
-# The scan starts at "$root/." so a project folder that is itself named build or edit is still scanned.
+# Video files up to 3 levels down, ignoring dependency, build and output folders and macOS "._"
+# metadata files. A lowercase .mts is also a TypeScript module, so .mts counts only above 256 KiB.
+# A link counts only when it leads to a regular file (the size rule applies to that file); dangling
+# links and links to folders do not. Names are never read: each match prints one NUL byte (with
+# -print0, after its name), and only the NUL bytes are counted. The scan starts at "$root/." so a
+# project folder that is itself named build or edit is still scanned.
 videos=$(find "$root/." -maxdepth 3 \
   \( -type d \( -name node_modules -o -name .git -o -name vendor -o -name dist -o -name build -o -name edit \) \) -prune \
-  -o \( -type f -o -type l \) ! -name '._*' \
-     \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.mkv' -o -iname '*.webm' -o -iname '*.m4v' \
-        -o -iname '*.avi' -o -iname '*.mxf' -o \( -iname '*.mts' -size +256k \) \) -print0 2>/dev/null \
+  -o ! -name '._*' \( \
+     \( -type f \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.mkv' -o -iname '*.webm' -o -iname '*.m4v' \
+        -o -iname '*.avi' -o -iname '*.mxf' -o \( -iname '*.mts' -size +256k \) \) -print0 \) \
+     -o \( -type l \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.mkv' -o -iname '*.webm' -o -iname '*.m4v' \
+        -o -iname '*.avi' -o -iname '*.mxf' -o -iname '*.mts' \) \
+        -exec sh -c 'for f; do
+          [ -f "$f" ] || continue
+          case "$f" in *.[mM][tT][sS]) n=$(wc -c < "$f" | tr -d " "); [ "${n:-0}" -gt 262144 ] || continue ;; esac
+          printf "\\000"
+        done' sh {} + \) \) 2>/dev/null \
   | tr -dc '\000' | wc -c | tr -d ' ')
 videos=${videos:-0}
 
@@ -43,21 +61,31 @@ if [ "$videos" -eq 0 ] && [ "$remotion" = não ]; then
   exit 0
 fi
 
-# Starts a command whose first output line is its own PID, so it can be stopped at the deadline.
-# Runs from / with no input, so nothing of the project is executed or written by it.
-start() {
-  (cd / && exec sh -c 'echo "$$"; exec "$@"' sh "$@" </dev/null 2>/dev/null)
+# Runs a command in folder $1 with no input and stops it (and its direct children, as a version
+# manager shim has) after $2 seconds, then prints rc=N (its exit status) on a line of its own. The output
+# is complete only when that line says rc=0. Called inside a process substitution, so it replaces
+# that subshell and leaves nothing behind that holds the hook's own output.
+probe() {
+  local dir="$1" t="$2"
+  shift 2
+  cd "$dir" 2>/dev/null || cd / || return 0
+  exec sh -c '
+    t=$1; shift
+    "$@" </dev/null 2>/dev/null &
+    p=$!
+    (sleep "$t"; c=$(pgrep -P "$p"); kill "$p"; [ -n "$c" ] && kill $c) </dev/null >/dev/null 2>&1 &
+    w=$!
+    wait "$p"; rc=$?
+    kill "$w" 2>/dev/null
+    echo "rc=$rc"' sh "$t" "$@" 2>/dev/null
 }
 
-# Prints the lines of the command started on fd $1 until it ends or the deadline passes, then
-# stops it. A trailing CR (Windows programs) is removed from each line.
+# Prints the lines that arrive on fd $1 until it ends or the read deadline passes. The probes end by
+# themselves before that deadline, so their answers are already waiting when an earlier fd was slow.
 drain() {
-  local fd="$1" pid="" line left
-  left=$((deadline - SECONDS))
-  [ "$left" -ge 1 ] || left=1
-  IFS= read -t "$left" -r -u "$fd" pid || return 0
-  while [ "$SECONDS" -lt "$deadline" ]; do
-    left=$((deadline - SECONDS))
+  local fd="$1" line left
+  while [ "$SECONDS" -lt "$read_deadline" ]; do
+    left=$((read_deadline - SECONDS))
     line=""
     if IFS= read -t "$left" -r -u "$fd" line; then
       printf '%s\n' "${line%"$cr"}"
@@ -66,18 +94,22 @@ drain() {
       break
     fi
   done
-  case "$pid" in
-    ''|*[!0-9]*) ;;
-    *) [ "$pid" -gt 0 ] && kill "$pid" 2>/dev/null ;;
-  esac
   return 0
 }
+
+# Value of the line "<key>=..." in the drained text $2 (first match)
+field() { printf '%s\n' "$2" | awk -v k="$1=" 'index($0, k) == 1 { print substr($0, length(k) + 1); exit }'; }
 
 yes_no() { if [ "$1" -eq 0 ]; then printf 'sim'; else printf 'não'; fi; }
 
 # Python candidates: python3, and python for Windows installs where python3 is the Store shortcut.
 # On macOS without the Command Line Tools, /usr/bin/python3 only opens an install dialog: skipped.
-snippet='import importlib.util as u
+# Python runs in the project folder, so a version manager (pyenv, asdf, mise) picks the project's
+# own interpreter, but the folder itself is removed from sys.path before any lookup: a types.py or a
+# faster_whisper/ folder of the project is neither run nor taken for an installed package.
+snippet='import sys
+sys.path[:] = [p for p in sys.path if p not in ("", ".")]
+import importlib.util as u
 print(" ".join("1" if u.find_spec(m) else "0" for m in ("faster_whisper", "whisperx")))'
 use_python() {
   local p
@@ -88,30 +120,41 @@ use_python() {
   return 0
 }
 
+# Each probe may run until 3 s after the start of the hook, and at least 1 s; reading stops 1 s later
+wait_s=$((3 - SECONDS))
+[ "$wait_s" -ge 1 ] || wait_s=1
+read_deadline=$((SECONDS + wait_s + 1))
+F_WANT="whisper subtitles drawtext vidstabdetect zscale"
+E_WANT="libx265 libsvtav1"
+pick='BEGIN { n = split(w, a, " "); for (i = 1; i <= n; i++) want[a[i]] = 1 }
+/^rc=/ { print; next } ($2 in want) { print "x=" $2 }'
+first='{ sub(/\r$/, "") } /^rc=/ { print; next } !seen { seen = 1; print "x=" $0 }'
+
 have_ffmpeg=0
 command -v ffmpeg >/dev/null 2>&1 && have_ffmpeg=1
 if [ "$have_ffmpeg" -eq 1 ]; then
-  exec 3< <(start ffmpeg -hide_banner -version)
-  exec 4< <(start ffmpeg -hide_banner -filters)
-  exec 5< <(start ffmpeg -hide_banner -encoders)
+  exec 3< <(exec 2>/dev/null 3<&- 4<&- 5<&- 6<&- 7<&-; probe / "$wait_s" ffmpeg -hide_banner -version | awk '/^rc=/ { print; next } !seen { seen = 1; print "x=" $3 }')
+  exec 4< <(exec 2>/dev/null 3<&- 4<&- 5<&- 6<&- 7<&-; probe / "$wait_s" ffmpeg -hide_banner -filters | awk -v w="$F_WANT" "$pick")
+  exec 5< <(exec 2>/dev/null 3<&- 4<&- 5<&- 6<&- 7<&-; probe / "$wait_s" ffmpeg -hide_banner -encoders | awk -v w="$E_WANT" "$pick")
 fi
 have_py3=0; have_py=0
 if use_python python3; then
   have_py3=1
-  exec 6< <(start python3 -B -c "$snippet")
+  exec 6< <(exec 2>/dev/null 3<&- 4<&- 5<&- 6<&- 7<&-; probe "$root" "$wait_s" python3 -B -c "$snippet" | awk "$first")
 fi
 if use_python python; then
   have_py=1
-  exec 7< <(start python -B -c "$snippet")
+  exec 7< <(exec 2>/dev/null 3<&- 4<&- 5<&- 6<&- 7<&-; probe "$root" "$wait_s" python -B -c "$snippet" | awk "$first")
 fi
 
 filters_txt=""
 encoders_txt=""
 raw=""
 if [ "$have_ffmpeg" -eq 1 ]; then
-  raw=$(drain 3 | awk 'NR == 1 { print $3 }')
-  filter_list=$(drain 4 | awk '{ print $2 }')
-  encoder_list=$(drain 5 | awk '{ print $2 }')
+  out=$(drain 3)
+  [ "$(field rc "$out")" = 0 ] && raw=$(field x "$out")
+  filter_out=$(drain 4)
+  encoder_out=$(drain 5)
   exec 3<&- 4<&- 5<&-
 fi
 if [ "$have_ffmpeg" -eq 1 ] && [ -n "$raw" ]; then
@@ -121,13 +164,22 @@ if [ "$have_ffmpeg" -eq 1 ] && [ -n "$raw" ]; then
     *) version="$raw" ;;
   esac
   ff="ffmpeg $version"
-  for f in whisper subtitles drawtext vidstabdetect zscale; do
-    printf '%s\n' "$filter_list" | grep -qx "$f"
-    filters_txt="$filters_txt $f=$(yes_no $?)"
+  # A list that did not come out whole (stopped, or an error) says nothing: ? for each entry
+  for f in $F_WANT; do
+    if [ "$(field rc "$filter_out")" = 0 ]; then
+      printf '%s\n' "$filter_out" | grep -qx "x=$f"
+      filters_txt="$filters_txt $f=$(yes_no $?)"
+    else
+      filters_txt="$filters_txt $f=?"
+    fi
   done
-  for e in libx265 libsvtav1; do
-    printf '%s\n' "$encoder_list" | grep -qx "$e"
-    encoders_txt="$encoders_txt $e=$(yes_no $?)"
+  for e in $E_WANT; do
+    if [ "$(field rc "$encoder_out")" = 0 ]; then
+      printf '%s\n' "$encoder_out" | grep -qx "x=$e"
+      encoders_txt="$encoders_txt $e=$(yes_no $?)"
+    else
+      encoders_txt="$encoders_txt $e=?"
+    fi
   done
 else
   # Not in PATH, or in PATH but it did not answer: nothing is known about filters and encoders
@@ -142,15 +194,20 @@ for t in auto-editor scenedetect espeak-ng; do
   tools_txt="$tools_txt $t=$(yes_no $?)"
 done
 
-# First usable answer: python3, then python
+# First usable answer: python3, then python. A probe that is not read is still stopped on time.
+py_answer() {
+  local out
+  out=$(drain "$1")
+  [ "$(field rc "$out")" = 0 ] && field x "$out"
+}
 py=""
 if [ "$have_py3" -eq 1 ]; then
-  py=$(drain 6 | head -n 1)
+  py=$(py_answer 6)
   exec 6<&-
 fi
 case "$py" in
   "0 0"|"0 1"|"1 0"|"1 1") [ "$have_py" -eq 1 ] && exec 7<&- ;;
-  *) if [ "$have_py" -eq 1 ]; then py=$(drain 7 | head -n 1); exec 7<&-; fi ;;
+  *) if [ "$have_py" -eq 1 ]; then py=$(py_answer 7); exec 7<&-; fi ;;
 esac
 case "$py" in
   "1 1") fw=sim; wx=sim ;;

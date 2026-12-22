@@ -107,3 +107,4 @@ D11, D21 e D22 do `PLAN.md`.
 ## Emendas
 
 - 2026-12-22 — origem D29 da fase 01 — *Método*: no Git Bash (CT-32), conferir também que o hook de leitura aprova uma skill com a raiz do plugin em forma `C:\...` (a conversão para `/c/...` só foi testada em Linux, com pastas que não existem).
+- 2026-12-22 — origem D34 da fase 03 — *Método*: no CT-32 em Git Bash, conferir também que um `ffmpeg.exe` travado (por exemplo um atalho que não retorna) é parado pelo hook dentro de 5 s e não fica rodando depois.

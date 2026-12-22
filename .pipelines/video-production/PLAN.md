@@ -81,7 +81,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 |---|---|---|---|---|---|
 | 01 | concluída | 2026-12-22 | `889a48e`, `76032c3`, `6f873e0` | `xhigh` (autônomo), 2 rodadas: 15 + 14 achados corrigidos (D29) | sem gasto externo; tokens não medido |
 | 02 | concluída | 2026-12-22 | `c072eaa`, `dffb974`, `1126b8d` | `xhigh` (autônomo), 2 rodadas: 15 + 15 achados corrigidos (D31) | sem gasto externo; tokens não medido |
-| 03 | pendente | | | | |
+| 03 | concluída | 2026-12-22 | `c1cb9f7`, `fae27a9`, COMMIT3 | `xhigh` (autônomo), 2 rodadas: 15 + 12 achados corrigidos (D33, D34) | sem gasto externo; tokens não medido |
 | 04 | pendente | | | | |
 | 05 | pendente | | | | |
 | 06 | pendente | | | | |
@@ -367,6 +367,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Opções: A) corrigir todos, com teste; B) corrigir só os importantes.
 - Decisão: A (modo autônomo). FFmpeg e Python rodam a partir de `/`, sem entrada, com `-B`, em paralelo, lidos até um prazo de 4 s e parados depois; `python` é tentado quando o `python3` não dá resposta válida; a linha diz `ffmpeg não respondeu` (filtros e encoders `?`) quando o FFmpeg existe mas não responde; caminhos comparados com `pwd -P`; `/`, `//` e `/c` (raiz de unidade) são pulados; a busca começa em `"$root/."`, conta links e ignora `._*`. O `.mts` só conta acima de 256 KiB (vídeo de câmera; um módulo TypeScript tem poucos KB): a extensão continua na busca de RF-16, e a escolha do limite fica para o André confirmar no fim da sequência.
 - Arquivos afetados: `video-production/hooks/session-start.sh`, `tests/test-session-start.sh`; emenda na fase 03 (*Método*).
+
+## D34 — Segunda rodada da revisão da fase 03
+- Data: 2026-12-22
+- Origem: code-review
+- Descrição: a segunda rodada (foco em regressões de `fae27a9`) trouxe 12 achados (8 importantes): resposta já pronta de um programa descartada depois do prazo de outro; leitura até 1 s além do prazo (o hook podia passar de 5 s); lista de filtros cortada no prazo tomada como completa (`não` para filtros presentes); Python rodando em `/` ignorava o `.python-version` do pyenv, asdf ou mise; pasta de uma letra (`/w`) no Linux tomada como raiz de unidade; testes com o `python3` real falhariam numa máquina com faster-whisper; `.MTS` por link medido pelo tamanho do link; `python` travado continuava rodando depois do hook; `head -n 1` matando a leitura antes do `kill`; `kill` em PID que já terminou; descritores herdados pelos programas seguintes; link quebrado e link para pasta contados como vídeo.
+- Opções: A) cada programa com um vigia próprio (`sleep` e `kill`, com os filhos diretos) que o para depois do prazo e imprime `rc=N` no fim, a saída filtrada por `awk` antes de chegar ao bash; B) arquivos temporários (a spec da fase diz que o hook não escreve em disco); C) manter a leitura com prazo e só ajustar os números.
+- Decisão: A (modo autônomo). Cada programa roda no máximo até 3 s depois do início do hook (pelo menos 1 s) e a leitura para 1 s depois; uma lista só vale com `rc=0`, senão cada item sai `?`; o Python roda na pasta do projeto com a pasta tirada do `sys.path` antes de qualquer busca; a raiz de unidade só é pulada no Git Bash/MSYS/Cygwin (`/c`, `/cygdrive/c`) e no WSL (`/mnt/c`); um link só conta quando leva a um arquivo comum, e o limite de 256 KiB do `.mts` vale para esse arquivo; os testes com o `python3` real usam `-S`. Limite: no Git Bash não há `pgrep` (os filhos de um atalho travado não são parados) e não foi conferido que o `kill` para um `ffmpeg.exe` nativo travado; isso entra no CT-32 da fase 19.
+- Arquivos afetados: `video-production/hooks/session-start.sh`, `tests/test-session-start.sh`; emendas nas fases 03 e 19 (*Método*).
 
 ## Riscos e pontos a validar
 
