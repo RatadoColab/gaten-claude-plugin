@@ -94,3 +94,4 @@ sys.exit(1 if ruins else 0)
 - O Whisper pode omitir hesitações e inventar texto em trechos de silêncio: antes de prometer que um "é…" saiu, medir o trecho com `silencedetect=noise=-35dB:d=0.1` e olhar o tempo das palavras vizinhas.
 - A palavra pedida aparece mais de uma vez: tirar todas só se o pedido disser; senão, listar as ocorrências com o tempo e perguntar (ou, com aprovação prévia, tirar todas e dizer quantas foram).
 - A palavra pedida não aparece: dizer isso e não gerar arquivo.
+- A frase que fica perde o sentido ("vídeo de teste sobre cortes" sem "teste" vira "vídeo de sobre cortes"): avisar sempre, mostrando a frase como fica, e oferecer tirar também a palavra vizinha ("de teste"). Ler a palavra antes e a depois de cada corte no JSON para perceber isso.

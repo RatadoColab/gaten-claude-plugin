@@ -18,11 +18,11 @@ O filtro escreve no log (saída de erro), uma linha por evento:
 
 ## Script: pausas → EDL
 
-Gravar em `.video-production-tmp/silence_edl.py` (pasta de trabalho, apagada no fim) e rodar com `python3 .video-production-tmp/silence_edl.py "aula.mp4" > "edit/aula.edl.json"`. Os trechos saem em quadros inteiros (o mesmo número de quadros no vídeo e no áudio), então o respiro fica a até meio quadro de 0,15 s (a 30 fps, entre 0,133 s e 0,167 s).
+Gravar em `.video-production-tmp/silence_edl.py` (pasta de trabalho, apagada no fim) e rodar com `python3 .video-production-tmp/silence_edl.py "aula.mp4" > "edit/aula.edl.json"`. Os trechos saem em quadros inteiros (o mesmo número de quadros no vídeo e no áudio). O lado da fala que volta é arredondado para trás, para nunca sobrar menos de 0,05 s antes dela (a 30 fps, de 0,05 a 0,083 s); o lado da fala que termina se ajusta para o respiro total ficar a até meio quadro de 0,15 s (a 30 fps, entre 0,133 s e 0,167 s).
 
 ```python
 # Uso: python3 silence_edl.py <vídeo> [ruído=-35dB] [mínimo=0.5]  -> EDL em JSON na saída padrão
-import json, os, re, subprocess, sys
+import json, math, os, re, subprocess, sys
 src = sys.argv[1]
 ruido = sys.argv[2] if len(sys.argv) > 2 else '-35dB'
 minimo = float(sys.argv[3]) if len(sys.argv) > 3 else 0.5
@@ -38,12 +38,16 @@ n, d = [s for s in info['streams'] if s['codec_type'] == 'video'][0]['avg_frame_
 fps = int(n) / int(d)
 ini = [max(0.0, float(x)) for x in re.findall(r'silence_start: (-?[\d.]+)', log)]
 fim = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)] + [dur]
-cortes = []
+cortes = []                                       # trechos em quadros inteiros
 for s, e in zip(ini, fim):
-    a = s + DEPOIS if s > 0.01 else 0.0           # pausa no começo: corta desde 0
-    b = e - ANTES if e < dur - 0.01 else dur      # pausa no fim: corta até o fim
-    fa = round(a * fps); fb = fa + round((b - a) * fps)   # trechos em quadros inteiros
-    cortes.append((fa / fps, min(fb / fps, dur)))
+    if e >= dur - 0.01:                           # pausa no fim: corta até o fim
+        a = 0.0 if s <= 0.01 else math.ceil((s + DEPOIS) * fps - 1e-6) / fps
+        cortes.append((a, dur)); continue
+    fb = math.floor((e - ANTES) * fps + 1e-6)     # pelo menos 0,05 s antes da fala que volta
+    if s <= 0.01:                                 # pausa no começo: corta desde 0
+        cortes.append((0.0, fb / fps)); continue
+    fa = fb - round((e - s - ANTES - DEPOIS) * fps)   # respiro total a até meio quadro de 0,15 s
+    cortes.append((fa / fps, fb / fps))
 ranges, t = [], 0.0
 for a, b in cortes:
     if a - t > 0.001:
@@ -56,7 +60,7 @@ json.dump({'sources': {'v': os.path.basename(src)}, 'ranges': ranges, 'total_dur
            'pausas_encurtadas': len(cortes)}, sys.stdout, ensure_ascii=False, indent=1)
 ```
 
-Sem Python: ler as linhas do `silencedetect`, fazer a mesma conta à mão (para cada pausa, cortar de `silence_start + 0,10` até `silence_end − 0,05`, arredondando ao quadro) e escrever a EDL e o filtergraph diretamente.
+Sem Python: ler as linhas do `silencedetect`, fazer a mesma conta à mão (para cada pausa, cortar até o quadro que fica pelo menos 0,05 s antes de `silence_end` e começar o corte o número de quadros antes que deixa o respiro total mais perto de 0,15 s) e escrever a EDL e o filtergraph diretamente.
 
 O vídeo precisa ter fps constante (CFR). Origem VFR: normalizar antes para um intermediário CFR (regra da `video-base`) e detectar as pausas no intermediário.
 

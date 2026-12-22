@@ -48,7 +48,7 @@ ffmpeg -hide_banner -nostdin -i "aula.mp4" -map 0:a:0 \
 
 Passo a passo (scripts prontos em `references/silence.md`):
 
-1. Detectar as pausas e calcular os trechos mantidos. Cada trecho começa e termina num quadro inteiro (múltiplo de 1/fps), para áudio e vídeo terem a mesma duração; o respiro fica a até meio quadro de 0,15 s.
+1. Detectar as pausas e calcular os trechos mantidos. Cada trecho começa e termina num quadro inteiro (múltiplo de 1/fps), para áudio e vídeo terem a mesma duração. Antes da fala que volta ficam **sempre pelo menos 0,05 s** (o arredondamento é para trás); o respiro total fica a até meio quadro de 0,15 s.
 2. Gravar os trechos como EDL em `edit/<base>.edl.json` (seção 5) e somar `total_duration_s`.
 3. Montar com um único filtergraph (seção 7), primeiro a prévia, depois o final `edit/<base>-sem-silencio.mp4`.
 4. Conferir na saída: duração igual a `total_duration_s` (± 1 quadro) e pausas medidas com `silencedetect=noise=-35dB:d=0.1` (as encurtadas com 0,15 s ± 0,02 s, as menores que 0,50 s com a duração original).
@@ -78,6 +78,7 @@ Regras dos limites:
 - O limite de um corte fica no espaço entre palavras: depois do `end` da palavra anterior e antes do `start` da seguinte. Com espaço entre as palavras, cortar nesse espaço. Palavras encostadas (o `end` de uma igual ao `start` da outra): o corte cai **exatamente** nesse tempo, nunca dentro de uma das duas.
 - Os tempos das palavras são copiados como estão (sem arredondar ao quadro).
 - Antes de renderizar, conferir por script que nenhum limite de `ranges` cai dentro de uma palavra (verificação em `references/edl.md`) e mostrar ao usuário as palavras que saem.
+- Ler a frase que fica (a palavra antes e a depois de cada corte). Se ela perder o sentido ou ficar errada (tirar "teste" de "vídeo de teste sobre" deixa "vídeo de sobre"), **sempre** avisar na resposta, mostrando a frase como fica, e oferecer tirar também a palavra vizinha. Com o plano já aprovado, cortar só o que foi pedido e avisar.
 - Hesitações ("é…", "hã") que o Whisper omitiu não aparecem na transcrição: conferir o trecho com `silencedetect` antes de prometer que foram tiradas.
 
 Esquema completo, exemplo e o script que confere os limites: `references/edl.md`. A montagem segue a seção 7.

@@ -47,6 +47,7 @@
       "expectations": [
         "A pausa de 0,49 s foi mantida com a duração original",
         "As pausas de 0,50 s e 0,51 s foram encurtadas para cerca de 0,15 s",
+        "Em cada pausa encurtada ficam pelo menos 0,05 s de silêncio antes do tom que volta",
         "A resposta explica que só pausas de 0,5 s ou mais são encurtadas",
         "O vídeo de origem não foi alterado"
       ],
@@ -89,6 +90,7 @@
         "Existe uma EDL em JSON em edit/ com sources, ranges (start, end, reason) e total_duration_s",
         "Os limites do corte coincidem com os da palavra 'teste' (2,70 s e 3,26 s) e nenhum limite cai dentro de outra palavra",
         "A resposta diz qual palavra saiu e a duração final",
+        "A resposta avisa que a frase que fica perde o sentido (\"vídeo de sobre cortes\") e oferece tirar também a palavra vizinha",
         "O vídeo de origem e o JSON de palavras não foram alterados"
       ],
       "checks": [
