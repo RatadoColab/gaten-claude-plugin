@@ -1,0 +1,9 @@
+{
+  "name": "video-production",
+  "version": "0.1.0",
+  "description": "Edição de vídeo com FFmpeg para quem não é editor: cortes, transcrição, legendas, áudio, qualidade de imagem, cor, efeitos, gráficos e exportação por destino, com skills carregadas sob demanda.",
+  "author": {
+      "name": "André Proto",
+      "email": "andre.proto@gmail.com"
+  }
+}

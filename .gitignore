@@ -4,3 +4,6 @@
 fullstack-development/evals/results/
 *.swp
 *.swo
+video-production/evals/results
+video-production/evals/workspaces
+video-production/evals/fixtures

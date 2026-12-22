@@ -6,6 +6,11 @@
       "name": "fullstack-development",
       "source": "./fullstack-development",
       "description": "Desenvolvimento fullstack e mobile com agentes especializados em spec, backend, frontend, DevOps/CI-CD e mobile (Android/Flutter), e skills por domínio e linguagem"
+    },
+    {
+      "name": "video-production",
+      "source": "./video-production",
+      "description": "Edição de vídeo com FFmpeg: cortes, legendas, áudio, qualidade, cor, efeitos, gráficos e exportação para cada destino"
     }
   ]
 }

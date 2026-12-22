@@ -1,0 +1,33 @@
+---
+name: video-production-router
+description: Índice das skills do plugin video-production para editar arquivos de vídeo com FFmpeg. Consultar ANTES de qualquer pedido de edição de um vídeo existente — cortar, tirar silêncios, juntar, legendar, transcrever, melhorar imagem ou som, normalizar áudio, corrigir cor, aplicar efeitos ou títulos, deixar vertical, exportar para um destino, reduzir tamanho, converter formato. Não usar para escrever código de aplicação que manipule vídeo (player, upload, componente web).
+---
+
+# Índice de skills — video-production
+
+Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relativos a ela. Ler com `Read`.
+
+## Como carregar
+
+1. Ler primeiro a skill base `base/video-base/SKILL.md`, sempre, antes de qualquer outra.
+2. Depois, ler só as linhas da tabela que casarem com a tarefa pedida.
+3. Ler `references/` apenas quando a `SKILL.md` apontar.
+4. Seguir o fluxo da `video-base`: inventário, plano em português simples, aprovação do usuário, prévia, autoverificação e arquivo final.
+
+## Detecção de ambiente
+
+- Se o contexto da sessão trouxer a linha "video-production:", partir dela: quantidade de vídeos, versão do FFmpeg, filtros, encoders, ferramentas e pacotes Python presentes.
+- Sem essa linha, a `video-base` faz a checagem do FFmpeg no primeiro pedido.
+- Sem FFmpeg, nenhuma edição: mostrar como instalar no sistema detectado, sem instalar.
+
+## Precedência e exclusões
+
+- A `video-base` vale para todo pedido; as skills de domínio só acrescentam o que é próprio da tarefa.
+- Pedido de código de aplicação (player, upload, componente que exibe vídeo) não é edição de vídeo: este índice não se aplica.
+- Nada é instalado nem baixado sem aprovação do usuário.
+
+## Tabela de skills
+
+| Skill | Quando carregar | Caminho |
+|---|---|---|
+| video-base | todo pedido de edição de vídeo (sempre, antes das demais) | base/video-base/SKILL.md |
