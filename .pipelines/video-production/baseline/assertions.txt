@@ -1,0 +1,8 @@
+video-production/tests/lib.sh 5 0
+video-production/tests/run.sh 0 0
+video-production/tests/test-allow-skill-read.sh 42 0
+video-production/tests/test-bash32.sh 4 0
+video-production/tests/test-check-skills.sh 25 0
+video-production/tests/test-lib.sh 22 0
+video-production/tests/test-packaging.sh 27 0
+video-production/tests/test-validate-router.sh 16 0

@@ -3,19 +3,21 @@
 ## Retomada
 
 - Etapa: 2 — Execução, sequência autônoma 01 a 04 (D28), na nuvem.
-- Fase em andamento: 01 — testes e provas verdes; commit da fase feito; revisão `xhigh` em andamento.
-- Próximo passo exato: triar a revisão da fase 01, corrigir, checagem de impacto e iniciar a fase 02.
+- Fase em andamento: 02 — suíte e provas verdes; commit da fase feito; revisão `xhigh` em andamento.
+- Próximo passo exato: triar a revisão da fase 02, corrigir, checagem de impacto e iniciar a fase 03.
 - Arquivos não commitados: nenhum.
 - Pendências abertas: P-001, P-002, P-003.
 - Bloqueios: nenhum.
-- Testes de referência: inicial 0 testes, 0 assertivas; atual 6 arquivos de teste, 120 assertivas executadas.
-- Cobertura provada: 5 / 42.
+- Testes de referência: inicial 0 testes, 0 assertivas; atual 10 arquivos de teste (9 do plugin + `tools/tests/test-tools.sh`), 491 assertivas executadas.
+- Cobertura provada: 6 / 42.
 - Gasto acumulado: sem gasto externo; tokens não medido.
 
 ## Registro
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-22 | 02 | `make-fixtures.sh` (F1–F15, F11 pulado), `check-evals.sh` com os 26 tipos, FFmpeg falso, `check-e2e.sh`, `check-skill-evidence.sh` e os testes; D30 | suíte verde (9 arquivos, 454 assertivas), `test-tools.sh` 37, `check-proofs --run` 11/11, `check-assertions` OK; fixtures em 28 s | Commit e revisão `xhigh` |
+| 2026-12-22 | 01 | Fechamento: revisão `xhigh` em 2 rodadas (15 e 14 achados, todos introduzidos pela fase e corrigidos com teste, D29); checagem de impacto com emendas nas fases 04, 06 e 19; matriz atualizada | suíte verde (211 assertivas), `check-proofs --run` 14/14, `check-assertions` OK; não exercitado: `shellcheck` (ausente; `bash -n` em todos os scripts) e o hook no Windows real (CT-32, fase 19) | Fase 02 |
 | 2026-12-22 | 01 | Esqueleto: manifesto, marketplace, `.gitignore`, LICENSE, router, `video-base` mínima, hook de leitura, `validate-router.sh`, `check-skills.sh`, `tests/` | suíte verde (6 arquivos); `check-proofs --run` 14/14; `check-assertions` OK | Commit e revisão `xhigh` |
 | 2026-12-22 | 01 | Início de sessão na nuvem (clone `--depth 50`, `origin/develop`), `check-assertions --snapshot` (0 arquivos de teste) | Estado confere com a Retomada | Fase 01 |
 | 2026-12-22 | Etapa 1 | Portão aprovado pelo André; emendas aplicadas na spec | `check-proofs.sh` e `check-premises.sh` sem falha | Fase 01 em modo autônomo |
@@ -33,8 +35,17 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] `validate-router.sh` e `check-skills.sh`
 - [x] `tests/lib.sh`, `run.sh`, `test-bash32.sh`, `test-lib.sh`, `test-packaging.sh`, `test-validate-router.sh`, `test-check-skills.sh`, `test-allow-skill-read.sh`
 - [x] Provas do *Critério de pronto* (`check-proofs --run`)
-- [ ] Revisão `xhigh` (autônomo: `high` + 1) e checagem de impacto
+- [x] Revisão `xhigh` (autônomo: `high` + 1), 2 rodadas, e checagem de impacto
+
+### Fase 02
+- [x] Pré-voo: `espeak-ng` ausente (F11 pulado), Pillow 13.0.0, filtros `silencedetect`, `astats`, `ebur128`, `anoisesrc`, `aevalsrc` presentes (2026-12-22)
+- [x] `make-fixtures.sh` e `test-fixtures.sh`
+- [x] `check-evals.sh` e `test-check-evals.sh`
+- [x] `tests/fakes/make-fake-ffmpeg.sh` e `test-fake-ffmpeg.sh`
+- [x] `tools/check-e2e.sh`, `tools/check-skill-evidence.sh` e `tools/tests/test-tools.sh`
+- [x] Provas do *Critério de pronto* (`check-proofs --run`)
+- [ ] Revisão `xhigh` e checagem de impacto
 
 ## Checagem de impacto
 
-Nenhuma fase executada.
+- Fase 01 (2026-12-22): D29 afeta fases futuras — ponteiros entre skills na forma `${CLAUDE_PLUGIN_ROOT}/skills/...` (emendas nas fases 04 e 06, só *Método*) e conferência do hook com raiz `C:\...` no Git Bash (emenda na fase 19, só *Método*). Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.

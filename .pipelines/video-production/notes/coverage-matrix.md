@@ -8,9 +8,9 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 
 | CT | Origem | Fase | Prova | Estado |
 |---|---|---|---|---|
-| CT-1 | RF-29 | 01 | `validate-router.sh` (OK: 1 skills) | pendente |
-| CT-2 | RF-29 | 01 | `tests/test-validate-router.sh` | pendente |
-| CT-3 | RF-5 | 01 | `tests/test-check-skills.sh` | pendente |
+| CT-1 | RF-29 | 01 | `validate-router.sh` (OK: 1 skills) | provado (fase 01, 2026-12-22) |
+| CT-2 | RF-29 | 01 | `tests/test-validate-router.sh` | provado (fase 01, 2026-12-22) |
+| CT-3 | RF-5 | 01 | `tests/test-check-skills.sh` | provado (fase 01, 2026-12-22) |
 | CT-4 | RF-7 | 06 | `check-e2e.sh cutting ct-04` | pendente |
 | CT-5 | RF-7 | 06 | `check-e2e.sh cutting ct-05` | pendente |
 | CT-6 | RF-7, D-14 | 06 | `check-e2e.sh cutting ct-06` | pendente |
@@ -28,16 +28,16 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-18 | RF-18, RF-8 | 04 + 07 | `check-e2e.sh video-base ct-18-version` e `check-e2e.sh transcription ct-18-whisper` (D8) | pendente |
 | CT-19 | RF-16, RNF-2 | 03 | `test-session-start.sh timing` | pendente |
 | CT-20 | RF-19, RF-14 | 14 | `check-e2e.sh motion-graphics ct-20-remotion` e `ct-20-plain` | pendente |
-| CT-21 | RF-20 | 01 (de novo na 18) | `tests/test-allow-skill-read.sh` | pendente |
+| CT-21 | RF-20 | 01 (de novo na 18) | `tests/test-allow-skill-read.sh` | provado (fase 01, 2026-12-22) |
 | CT-22 | RF-21 | 15 | `check-e2e.sh new-edit ct-22` | pendente |
 | CT-23 | RF-22 | 19 (computador do André) | manual (D7) | pendente |
 | CT-24 | RF-27, RF-28 | 16 (de novo na 19) | `tools/check-router-eval.sh --read notes/router-eval-16.json` (D7) | pendente |
 | CT-25 | Invariantes, D-15 | 11 + 19 (D22) | `check-e2e.sh export ct-25` (nome especial) e prova manual da fase 19 (pasta somente leitura) | pendente |
 | CT-26 | RF-8, D-15 | 07 + 20 (D23) | `check-e2e.sh transcription ct-26` (cache semeado; com motor na fase 20) | pendente |
-| CT-27 | RF-1, RF-2 | 01 | `tests/test-packaging.sh` | pendente |
+| CT-27 | RF-1, RF-2 | 01 | `tests/test-packaging.sh` | provado (fase 01, 2026-12-22) |
 | CT-28 | RF-3, RNF-1 | 16 | `tests/test-router-limits.sh` | pendente |
 | CT-29 | RF-31 | 17 | `tests/test-docs.sh` | pendente |
-| CT-30 | RF-30 | 02 | `tests/test-check-evals.sh` | pendente |
+| CT-30 | RF-30 | 02 | `tests/test-check-evals.sh` | provado (fase 02, 2026-12-22) |
 | CT-31 | RF-6 | 04 | `check-e2e.sh video-base ct-31` | pendente |
 | CT-32 | RNF-2 | 19 (computador do André) | manual | pendente |
 | CT-33 | RF-12 | 12 | `check-e2e.sh color ct-33-lut`, `ct-33-invalid`, `ct-33-missing` | pendente |

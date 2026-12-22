@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Tests the pipeline tools check-e2e.sh (2 of 3 rule, skipped case, missing iteration, numeric
+# order of iterations, checks.txt read after the media are deleted) and check-skill-evidence.sh.
+# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence ...]
+
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/video-production/tests/lib.sh"
+
+tools="$REPO_ROOT/.pipelines/video-production/tools"
+export VP_WORKSPACES="$T_TMP/ws" VP_EVALS_DIR="$T_TMP/evals"
+
+# evals.json of skill "s" with cases a, b, c, d whose only check looks for edit/ok.txt
+write_evals() {
+  mkdir -p "$VP_EVALS_DIR/s"
+  local c checks='[{"type":"file_exists","glob":"ok.txt"}]' list=""
+  for c in a b c d e; do
+    list="$list${list:+,}{\"id\":\"$c\",\"prompt\":\"p\",\"expected_output\":\"x\",\"files\":[],\"expectations\":[\"e\"],\"checks\":$checks}"
+  done
+  printf '{"skill_name":"s","evals":[%s]}\n' "$list" > "$VP_EVALS_DIR/s/evals.json"
+}
+
+# Creates the runs of a case: make_runs <iteration> <case> <result per run: ok|bad|skip ...>
+make_runs() {
+  local it="$1" cid="$2" k=0 r d
+  shift 2
+  for r in "$@"; do
+    k=$((k + 1))
+    d="$VP_WORKSPACES/s/iteration-$it/eval-$cid/with_skill/run-$k"
+    rm -rf -- "${d:?}"
+    mkdir -p "$d/inputs/edit" "$d/outputs"
+    case "$r" in
+      ok) : > "$d/inputs/edit/ok.txt" ;;
+      skip) printf 'sem espeak-ng\n' > "$d/skipped.txt" ;;
+    esac
+  done
+}
+
+e2e() { bash "$tools/check-e2e.sh" "$@"; }
+
+case_e2e() {
+  write_evals
+  make_runs 1 a ok ok ok
+  make_runs 1 b ok ok bad
+  make_runs 1 c ok bad bad
+  make_runs 1 d ok ok skip
+  assert "3 de 3 aprovadas sai 0" e2e s a
+  assert "2 de 3 aprovadas sai 0" e2e s b
+  assert "1 de 3 aprovadas sai 1" fails_with 1 e2e s c
+  assert "caso pulado sai 1 mesmo com 2 aprovadas" fails_with 1 e2e s d
+  assert "caso pulado aparece como pulado" contains "$(e2e s d)" "pulado"
+  assert "checks.txt gravado em cada execução" test -s "$VP_WORKSPACES/s/iteration-1/eval-b/with_skill/run-3/checks.txt"
+  assert "checks.txt tem as linhas PASS/FAIL e o código" grep -q '^FAIL file_exists' "$VP_WORKSPACES/s/iteration-1/eval-b/with_skill/run-3/checks.txt"
+  # Media deleted after the phase (D12): the kept checks.txt decides
+  rm -rf -- "${VP_WORKSPACES:?}/s/iteration-1/eval-b/with_skill/run-1/inputs" "${VP_WORKSPACES:?}/s/iteration-1/eval-b/with_skill/run-2/inputs"
+  assert "sem mídias, lê o checks.txt e mantém 2 de 3" e2e s b
+  rm -f -- "$VP_WORKSPACES/s/iteration-1/eval-b/with_skill/run-2/checks.txt"
+  assert "sem inputs nem checks.txt, a execução não conta" fails_with 1 e2e s b
+  # Iteration choice: 10 comes after 9 (numeric order), and --iteration picks another one
+  make_runs 9 a ok ok ok
+  make_runs 10 a bad bad bad
+  assert "iteração 10 é escolhida antes da 9" fails_with 1 e2e s a
+  assert "a saída cita a iteration-10" contains "$(e2e s a)" "iteration-10"
+  assert "--iteration 9 escolhe a 9" e2e s a --iteration 9
+  assert "--iteration iteration-9 também" e2e s a --iteration iteration-9
+  make_runs homolog a ok ok bad
+  assert "--iteration homolog (nome)" e2e s a --iteration homolog
+  assert "iteração ausente sai 2" fails_with 2 e2e s a --iteration 7
+  assert "skill sem workspace sai 2" fails_with 2 bash -c "VP_WORKSPACES='$T_TMP/nada' bash '$tools/check-e2e.sh' s a"
+  assert "caso fora do evals.json sai 2" fails_with 2 e2e s z
+  make_runs 11 e ok ok
+  assert "só 2 execuções sai 1" fails_with 1 e2e s e --iteration 11
+  assert "uso sem argumentos sai 2" fails_with 2 e2e
+  assert "uso com --all e id sai 2" fails_with 2 e2e s a --all
+  # --all: every case of every skill, on the newest iteration of each case
+  rm -rf -- "${VP_WORKSPACES:?}/s"
+  make_runs 1 a ok ok ok; make_runs 1 b ok ok bad; make_runs 1 c ok ok ok; make_runs 1 d ok ok ok; make_runs 1 e ok ok ok
+  assert "--all com todos os casos aprovados sai 0" e2e --all
+  assert "<skill> --all sai 0" e2e s --all
+  make_runs 1 e bad bad ok
+  assert "--all com um caso reprovado sai 1" fails_with 1 e2e --all
+}
+
+# Writes a complete evidence set for skill "v": evals.json with N cases and a 2-iteration log
+write_evidence() {
+  local n="$1" k list="" d="$VP_EVALS_DIR/v"
+  mkdir -p "$d"
+  for k in $(seq 1 "$n"); do
+    list="$list${list:+,}{\"id\":\"c$k\",\"prompt\":\"p$k\",\"expected_output\":\"x\",\"files\":[\"fixtures/F1.mp4\"],\"expectations\":[\"e\"],\"checks\":[{\"type\":\"duration\",\"min\":1,\"max\":2},{\"type\":\"source_unchanged\"}]}"
+  done
+  printf '{"skill_name":"v","evals":[%s]}\n' "$list" > "$d/evals.json"
+  printf '# Log\n\n## Iteração 1 — 2026-12-22\n- Taxa com o plugin: 67%% (8/12)\n- Taxa sem o plugin: 8%% (1/12)\n- O que mudou: rascunho\n\n## Iteração 2 — 2026-12-22\n- Taxa com o plugin: 100%% (12/12)\n- Taxa sem o plugin: 8%% (1/12)\n- O que mudou: exemplo\n' > "$d/iteration-log.md"
+}
+
+ev() { bash "$tools/check-skill-evidence.sh" "$@"; }
+
+case_evidence() {
+  local j="$VP_EVALS_DIR/v/evals.json" l="$VP_EVALS_DIR/v/iteration-log.md"
+  write_evidence 2
+  assert "2 casos completos passam" ev v
+  write_evidence 5
+  assert "5 casos completos passam" ev v
+  write_evidence 1
+  assert "1 caso reprova" fails_with 1 ev v
+  write_evidence 6
+  assert "6 casos reprova" fails_with 1 ev v
+  write_evidence 3
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["evals"][1]["checks"]=[]; json.dump(d,open(sys.argv[1],"w"))' "$j"
+  assert "caso sem checks reprova" fails_with 1 ev v
+  write_evidence 3
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["evals"][2]["checks"]=[{"type":"duration","min":1,"max":2}]; json.dump(d,open(sys.argv[1],"w"))' "$j"
+  assert "caso com vídeo sem source_unchanged reprova" fails_with 1 ev v
+  assert "a falha cita o caso sem source_unchanged" contains "$(ev v)" "c3 tem vídeo de entrada"
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["evals"][2]["files"]=["skills/v/files/words.json"]; json.dump(d,open(sys.argv[1],"w"))' "$j"
+  assert "caso sem vídeo de entrada dispensa source_unchanged" ev v
+  write_evidence 3
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["evals"][0]["expectations"]=[]; json.dump(d,open(sys.argv[1],"w"))' "$j"
+  assert "caso sem expectations reprova" fails_with 1 ev v
+  write_evidence 3
+  printf '## Iteração 1 — 2026-12-22\n- Taxa com o plugin: 67%%\n- Taxa sem o plugin: 8%%\n' > "$l"
+  assert "log com 1 iteração reprova" fails_with 1 ev v
+  printf '## Iteração 1 — 2026-12-22\n- Taxa com o plugin: 67%%\n- Taxa sem o plugin: 8%%\n\n## Iteração 2 — 2026-12-22\n- Taxa com o plugin: 90%%\n' > "$l"
+  assert "iteração sem taxa sem o plugin reprova" fails_with 1 ev v
+  write_evidence 3
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["skill_name"]="outra"; json.dump(d,open(sys.argv[1],"w"))' "$j"
+  assert "skill_name diferente reprova" fails_with 1 ev v
+  assert "skill sem evals.json sai 2" fails_with 2 ev nada
+  assert "uso sem argumento sai 2" fails_with 2 ev
+}
+
+run_cases "e2e evidence" "$@"

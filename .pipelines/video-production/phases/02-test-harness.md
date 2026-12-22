@@ -43,6 +43,8 @@ Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela ac
 
 - `espeak-ng` gera fala pt-BR inteligível para o Whisper (P15): conferido na fase 20, no computador do André (D27)
 
+Resultado do pré-voo (2026-12-22, nuvem): `which espeak-ng` sem resultado (F11 pulado); `python3 -c 'import PIL'` → 13.0.0; `ffmpeg -hide_banner -filters | awk '$2=="silencedetect"||$2=="astats"||$2=="ebur128"||$2=="anoisesrc"||$2=="aevalsrc"'` lista os cinco; `ffmpeg -display_rotation:v:0 90 -i x.mp4 -c copy y.mp4` grava o displaymatrix de 90° (F10).
+
 ## Requisitos não funcionais
 
 | Requisito | Marca |

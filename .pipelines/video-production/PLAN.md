@@ -79,7 +79,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 
 | Fase | Estado | Data | Commits | Revisão | Gasto |
 |---|---|---|---|---|---|
-| 01 | pendente | | | | |
+| 01 | concluída | 2026-12-22 | `889a48e`, `76032c3`, `6f873e0` | `xhigh` (autônomo), 2 rodadas: 15 + 14 achados corrigidos (D29) | sem gasto externo; tokens não medido |
 | 02 | pendente | | | | |
 | 03 | pendente | | | | |
 | 04 | pendente | | | | |
@@ -330,6 +330,18 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Segunda rodada (foco no commit de correção `76032c3`): 14 achados, 3 importantes, todos corrigidos com teste: o hook agora falha fechado quando a pasta não existe, rejeita `:`, nome terminado em ponto ou espaço e workspace em qualquer caixa (também pelo caminho real), remove o CR do `jq.exe` e não aceita caminho `/c/...` quando a raiz é `C:\...`; o `check-skills.sh` resolve `${CLAUDE_PLUGIN_ROOT}/skills/...` pela raiz das skills e reprova ponteiro com `..` (o hook não aprova caminho com `..`); `fails_with` recusa código não numérico; testes com controle positivo, CRLF portátil e `core.excludesFile=/dev/null`.
 - Decisão: A (decidido no modo autônomo). Para o Windows, o hook converte `C:\...` e `C:/...` para `/c/...` só quando a raiz ou o caminho têm letra de unidade; a confirmação real fica no CT-32 (fase 19). `video-production/.gitattributes` fixa LF em `*.sh`, `*.md` e `*.json`. O `test-packaging.sh` compara a entrada do `fullstack-development` com o ponto de saída da `develop` (`git merge-base`), como D15, e testa o link dos workspaces num repositório temporário. Novo auxiliar `fails_with <código>` em `tests/lib.sh` para as verificações negativas.
 - Arquivos afetados: `video-production/hooks/allow-skill-read.sh`, `scripts/check-skills.sh`, `scripts/validate-router.sh`, `.gitattributes`, `tests/*.sh`; emendas nas fases 01, 04, 06 e 19.
+
+## D30 — Detalhes de implementação da base de provas (fase 02)
+- Data: 2026-12-22
+- Origem: implementação
+- Descrição: a spec da fase 02 deixa abertos alguns detalhes que as fases de skill usam.
+- Decisão (modo autônomo, opção mais simples que mantém o oráculo):
+  - `check-evals.sh`: "pasta vazia" (sai 2) é o argumento vazio; uma pasta `edit/` que não existe é válida (`file_absent` passa, `file_exists` reprova, `../../outputs/response.md` é resolvido sem ela), porque o caso `ca-09` exige que nada seja criado. Erro interno de um check sai 2. `dims` usa as dimensões codificadas (sem aplicar rotação). `mean_color_delta` compara o quadro do meio reduzido a 160×90 e passa com média ≥ `min`. `silence_gaps` procura a pausa que começa até `window` (padrão 1 s) de `near` e aceita `count` opcional. `junction_peaks` mede o pico de cada janela e reprova a que passa das duas vizinhas por mais de `max_db`.
+  - `make-fake-ffmpeg.sh`: a versão `ausente` cria uma pasta que, usada sozinha como `PATH`, tem todas as ferramentas menos `ffmpeg` e `ffprobe` (caso `ca-09` da fase 04).
+  - `check-e2e.sh`: execução pulada é marcada por `run-K/skipped.txt`; o `checks.txt` termina com `# exit=<código>`; são exigidas 3 execuções.
+  - `iteration-log.md`: seções `## Iteração <N> — <data>` com `- Taxa com o plugin: <x>%` e `- Taxa sem o plugin: <y>%` (formato no cabeçalho de `check-skill-evidence.sh`).
+  - `make-fixtures.sh [--out <pasta>] [--force] [F1 ...]`: tons por `aevalsrc` (precisão de amostra nas pausas), F5 em 4:4:4 (4:2:0 não aceita dimensão ímpar), F14 com trechos de 1,0 s (44,2 s), F8 com `random()` semeado com 1 e 2.
+- Arquivos afetados: `video-production/scripts/check-evals.sh`, `make-fixtures.sh`, `tests/fakes/make-fake-ffmpeg.sh`, `.pipelines/video-production/tools/`.
 
 ## Riscos e pontos a validar
 
