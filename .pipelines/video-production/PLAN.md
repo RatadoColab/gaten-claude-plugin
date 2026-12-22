@@ -399,6 +399,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Decisão: A (modo autônomo). A skill passa a reconferir o FFmpeg (e o `ffprobe`) quando a linha do hook diz ausente, sem resposta ou `?`, ou quando o usuário diz que instalou; quadros de inventário e análise vão para `mktemp -d`; quadros de verificação levam o nome do arquivo conferido; a prévia é passo fixo; o resumo do `ebur128` é lido a partir de `Summary:`. As versões do `apt` por distribuição (Ubuntu 22.04: 4.4; Debian 12: 5.1) vêm do conhecimento do modelo e não foram conferidas na página dos pacotes nesta fase. Como a skill mudou depois da iteração 2, uma iteração 3 de confirmação roda depois da segunda rodada da revisão.
 - Arquivos afetados: `skills/base/video-base/SKILL.md` e `references/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, `tests/test-capabilities-matrix.sh`, `evals/skills/video-base/iteration-log.md`.
 
+## D38 — Achados da revisão da fase 04 (segunda rodada)
+- Data: 2026-12-22
+- Origem: code-review
+- Descrição: a segunda rodada (foco em `fd2b6be`) trouxe 15 achados (6 importantes): a lista de palavras portuguesas reprovava inglês com `do`; o router ainda mandava partir da linha do hook; quadros em `mktemp -d` ficam fora da pasta de trabalho (o `Read` pede permissão ou é negado) e a variável não passa entre comandos; normalizar cada entrada no próprio fps quebra o `xfade`; "fps nominal" sem definição (a taxa declarada de um VFR duplica quadros); o `sed` do `ebur128` escondia erros; filtros e encoders fora da linha do hook nunca conferidos; versão antiga na linha do hook sem nova conferência; controles do `test-evals-values.sh` que não podiam falhar (comparação de bytes) e exceções contadas como reprovação; mutações faltando para `ass`, caminho e FFmpeg; exemplo de rotação ainda igual ao F10; glossário da prévia; `PATH` do Windows depois do `winget`.
+- Opções: A) corrigir todos; B) só os importantes.
+- Decisão: A (modo autônomo). Quadros de inventário e análise vão para `.video-production-tmp/` na pasta de trabalho (fora de `edit/`, apagada depois), criada e lida no mesmo comando; junções usam um fps único, a taxa média arredondada ao padrão mais próximo; o resumo do `ebur128` mostra também as linhas de erro; a conferência do FFmpeg cobre versão antiga, itens fora da linha e sempre o `ffprobe`. Os exemplos de rotação e VFR não usam mais os valores dos fixtures.
+- Arquivos afetados: `skills/video-production-router/SKILL.md`, `skills/base/video-base/SKILL.md` e `references/`, os 3 testes novos, `iteration-log.md`.
+
 ## Riscos e pontos a validar
 
 Riscos:

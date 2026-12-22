@@ -23,4 +23,4 @@ Explicações curtas para usar na conversa, sem jargão. Usar o termo técnico s
 | Filtergraph | A "receita" de filtros que o FFmpeg aplica em sequência. |
 | Legenda queimada | Texto desenhado na imagem; aparece em qualquer lugar e não dá para desligar. |
 | Legenda embutida | Faixa de texto dentro do arquivo; o espectador liga e desliga, mas redes sociais ignoram. |
-| Prévia | Versão curta e menor do resultado, para conferir antes do render final. |
+| Prévia | O resultado em 720 px no lado menor, para conferir antes do render final. |

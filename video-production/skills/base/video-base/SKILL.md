@@ -14,7 +14,7 @@ Duas regras que nunca mudam:
 
 ## 1. Checagem do FFmpeg no primeiro pedido
 
-A linha `video-production: ...` do hook, se estiver no contexto, é só um ponto de partida: ela foi escrita no início da sessão. Conferir de novo antes de editar quando ela disser `ffmpeg não encontrado` ou `ffmpeg não respondeu`, quando um filtro ou encoder necessário estiver como `?`, quando o usuário disser que instalou ou atualizou o FFmpeg, e sempre que não houver linha. Conferir a versão (`ffmpeg -version`, e também `ffprobe -version`), os filtros (`-filters`) e os encoders (`-encoders`):
+A linha `video-production: ...` do hook, se estiver no contexto, é só um ponto de partida: ela foi escrita no início da sessão. Conferir de novo antes de editar ou de recusar quando ela disser `ffmpeg não encontrado` ou `ffmpeg não respondeu`, quando a versão for anterior a 6.1 (o `PATH` da sessão pode achar outro FFmpeg), quando um filtro ou encoder que o plano usa estiver como `?` ou não estiver na linha (ela lista só 5 filtros e 2 encoders; `libx264`, por exemplo, falta em algumas compilações), quando o usuário disser que instalou ou atualizou o FFmpeg, e sempre que não houver linha. `ffprobe -version` é conferido sempre, porque a linha não fala dele. Conferir a versão (`ffmpeg -version`), os filtros (`-filters`) e os encoders (`-encoders`):
 
 ```bash
 ffmpeg -hide_banner -version | head -n 1
@@ -28,7 +28,7 @@ ffmpeg -hide_banner -encoders | awk '$2=="libx265"'
 - macOS: `brew install ffmpeg`
 - Windows: `winget install -e --id Gyan.FFmpeg`
 
-O FFmpeg do `apt` de distribuições mais antigas é anterior a 6.1 (Ubuntu 22.04 traz 4.4, Debian 12 traz 5.1): nelas, oferecer a compilação estática (`references/ffmpeg-capabilities.md`), sem baixar. Outros sistemas: mesma referência. Explicar que, depois de instalar, é só repetir o pedido.
+O FFmpeg do `apt` de distribuições mais antigas é anterior a 6.1 (Ubuntu 22.04 traz 4.4, Debian 12 traz 5.1): nelas, oferecer a compilação estática (`references/ffmpeg-capabilities.md`), sem baixar. Outros sistemas: mesma referência. Explicar que, depois de instalar, é só repetir o pedido. No Windows, o `winget` só atualiza o `PATH` de programas abertos depois: se a nova conferência ainda não achar o FFmpeg logo após a instalação, pedir para abrir um terminal novo (ou reiniciar o Claude Code) antes de repetir.
 
 **Versão.** Ler o número em `ffmpeg version X` (`n7.1` vale 7.1; `6.1.1-3ubuntu5` vale 6.1.1):
 
@@ -50,8 +50,8 @@ ffprobe -v error -of json -show_entries \
 
 Informar ao usuário, em linguagem simples: codec, resolução, fps, CFR ou VFR, duração, faixas de áudio e rotação.
 
-- **Rotação:** o `ffprobe` informa largura e altura **sem** aplicar a rotação. A rotação vem do side data `Display Matrix` (o displaymatrix), campo `rotation`. Com 90, 270 ou −90, o vídeo aparece de pé: informar as dimensões exibidas já rotacionadas (gravado 1920×1080 com rotação de 90° → exibido **1080×1920**, vertical). Conferir num quadro extraído se a imagem fica de pé com a rotação aplicada; se texto ou horizonte ficarem de lado, a marca provavelmente está errada: avisar e oferecer corrigir só a marca.
-- **Quadros do inventário e da análise** vão para uma pasta temporária (`mktemp -d`), nunca para `edit/`: antes da aprovação, `edit/` só recebe o inventário e `edit/transcripts/`.
+- **Rotação:** o `ffprobe` informa largura e altura **sem** aplicar a rotação. A rotação vem do side data `Display Matrix` (o displaymatrix), campo `rotation`. Com 90, 270 ou −90, o vídeo aparece de pé: informar as dimensões exibidas já rotacionadas (gravado 1280×720 com rotação de −90° → exibido **720×1280**, vertical). Conferir num quadro extraído se a imagem fica de pé com a rotação aplicada; se texto ou horizonte ficarem de lado, a marca provavelmente está errada: avisar e oferecer corrigir só a marca.
+- **Quadros do inventário e da análise** vão para `.video-production-tmp/` na pasta de trabalho (fora de `edit/`, apagada depois de ler os quadros), nunca para `edit/`: antes da aprovação, `edit/` só recebe o inventário e `edit/transcripts/`. Criar a pasta, extrair e imprimir o caminho no mesmo comando (variáveis não passam de um comando para o outro).
 - **VFR:** `r_frame_rate` diferente de `avg_frame_rate` é indício de taxa variável; confirmar pelos intervalos entre quadros. Celular e gravação de tela costumam ser VFR. Escrever "VFR (taxa de quadros variável)" no inventário, com o fps declarado e o médio (por exemplo, "declara 60 fps, média de 29,97").
 - Sem faixa de áudio, ou sem vídeo: dizer isso antes de planejar.
 
@@ -66,7 +66,7 @@ Pedido só de análise ("analise", "o que tem neste vídeo"): entregar o invent�
 1. Inventário (seção 2).
 2. Plano em 4 a 8 frases sem jargão: o que será feito, o arquivo que vai sair e o que pode ficar diferente do pedido.
 3. Aprovação explícita do usuário. Se ele já disse de antemão que aprova o plano, seguir e escrever "segui porque você já tinha aprovado o plano"; nunca citar uma aprovação que não aconteceu. Isso não dispensa as paradas da seção 1.
-4. Prévia com o menor lado em 720 px (1280×720 ou 720×1280), sempre, antes do render final.
+4. Prévia do resultado com o menor lado em 720 px (1280×720 ou 720×1280), sempre, antes do render final.
 5. Autoverificação (seção 7) na prévia e depois no arquivo final.
 6. Final: dizer os arquivos gerados, as medidas e o que não pôde ser verificado.
 
@@ -97,7 +97,7 @@ ffmpeg -n -i "entrada.mp4" -c:v libx264 -crf 20 -pix_fmt yuv420p \
 - `-movflags +faststart`: começa a tocar antes de baixar inteiro.
 - BT.709 marcado na saída (`bt709` nas três marcas), para a cor não mudar no player. Origem com outra marca (`bt2020`, `smpte170m`): manter a da origem ou converter de propósito (skill `color`), nunca só trocar a etiqueta.
 
-**VFR para CFR antes de `concat`, `xfade` e `trim`:** normalizar no fps nominal da origem, numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia. `-fps_mode` é opção de saída: no mesmo comando do `xfade` ele não muda o que o filtro recebe. `-vsync` é obsoleto; não usar.
+**VFR para CFR antes de `concat`, `xfade` e `trim`:** normalizar todas as entradas de uma junção para **um único** fps de destino, numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia. O destino é a taxa média (`avg_frame_rate`) arredondada para o padrão mais próximo (23,976, 24, 25, 29,97, 30, 50, 59,94, 60) ou a que o destino pede; nunca a taxa declarada de um VFR que difere da média (duplica quadros). Entradas com taxas diferentes ficam todas na mais comum entre elas. `-fps_mode` é opção de saída: no mesmo comando do `xfade` ele não muda o que o filtro recebe. `-vsync` é obsoleto; não usar.
 
 ## 7. Verificação sem ver nem ouvir
 

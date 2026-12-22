@@ -14,11 +14,12 @@ O Claude não assiste nem ouve o resultado. Toda afirmação sobre o arquivo fin
 | Imagem em pontos-chave | quadros PNG (abaixo), lidos como imagem | corte, texto e enquadramento no lugar |
 
 ```bash
-ffmpeg -nostats -i "edit/saida.mp4" -map 0:a:0 -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p'
+ffmpeg -nostats -i "edit/saida.mp4" -map 0:a:0 -af ebur128=peak=true -f null - 2>&1 \
+  | sed -n -e '/Summary:/,$p' -e '/Error\|matches no streams\|Invalid/p'
 ffmpeg -n -ss 2.5 -i "edit/saida.mp4" -frames:v 1 "edit/verificacao/saida-2.5.png"
 ```
 
-O resumo do `ebur128` (a partir da linha `Summary:`; no FFmpeg 7 e mais novo, outras linhas vêm depois dele) traz `I:` (loudness integrado, LUFS) e `Peak:` (pico verdadeiro, dBFS).
+Saída vazia ou com erro: conferir com `ffprobe` se há faixa de áudio e dizer "sem áudio" em vez de um número. O resumo do `ebur128` (a partir da linha `Summary:`; no FFmpeg 7 e mais novo, outras linhas vêm depois dele) traz `I:` (loudness integrado, LUFS) e `Peak:` (pico verdadeiro, dBFS).
 
 ## Onde tirar quadros
 
@@ -28,7 +29,7 @@ O resumo do `ebur128` (a partir da linha `Summary:`; no FFmpeg 7 e mais novo, ou
 
 Quadros de verificação ficam em `edit/verificacao/` (criar a pasta antes), com o nome `<base do arquivo conferido>-<tempo>.png`, separados do arquivo entregue, e são citados na resposta. Prévia e final nunca dividem nome de quadro. Com `-n`, o FFmpeg não regrava um arquivo que já existe e sai com 0 (mensagem `already exists. Exiting.`): conferir a mensagem e dar nome novo, senão o quadro lido é o antigo. Um novo render, depois de uma correção, também ganha nome novo (`-2`, `-3`).
 
-Quadros do inventário e de um pedido só de análise, antes de qualquer aprovação, vão para uma pasta temporária (`mktemp -d`), não para `edit/`.
+Quadros do inventário e de um pedido só de análise, antes de qualquer aprovação, vão para `.video-production-tmp/` na pasta de trabalho, não para `edit/`, e a pasta é apagada depois.
 
 ## O que dizer ao usuário
 

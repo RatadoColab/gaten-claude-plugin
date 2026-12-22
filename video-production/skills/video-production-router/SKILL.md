@@ -16,9 +16,9 @@ Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relat
 
 ## Detecção de ambiente
 
-- Se o contexto da sessão trouxer a linha "video-production:", partir dela: quantidade de vídeos, versão do FFmpeg, filtros, encoders, ferramentas e pacotes Python presentes.
-- Sem essa linha, a `video-base` faz a checagem do FFmpeg no primeiro pedido.
-- Sem FFmpeg, nenhuma edição: mostrar como instalar no sistema detectado, sem instalar.
+- A linha "video-production:" do contexto da sessão, se houver, é um ponto de partida (quantidade de vídeos, versão do FFmpeg, filtros, encoders, ferramentas e pacotes Python), escrito no início da sessão.
+- A `video-base` confere o FFmpeg no primeiro pedido nos casos que ela lista (linha ausente, FFmpeg não encontrado ou sem resposta, versão sem suporte, item com `?` ou fora da linha, usuário que diz ter instalado).
+- Sem FFmpeg depois dessa conferência, nenhuma edição: mostrar como instalar no sistema detectado, sem instalar.
 
 ## Precedência e exclusões
 

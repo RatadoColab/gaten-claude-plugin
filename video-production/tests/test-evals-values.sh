@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Compares the evals.json of a skill with the table "Casos e valores esperados" of its phase spec
 # (D19): same cases, same input files, same FFmpeg setup and the same checks with the same values.
-# The oracle below is copied from the phase specs approved at the gate, never from the skill.
+# The oracle below is copied from the phase specs approved at the gate, never from the skill; the
+# "fixtures/" prefix of the files and the "ffmpeg" field come from D36 of the PLAN.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -46,40 +47,54 @@ values_ok() {
   want=$(oracle "$1") || { echo "skill sem oráculo: $1"; return 2; }
   printf '%s' "$want" | python3 -c '
 import json, os, re, sys
-want = json.load(sys.stdin)
-try:
+def main():
+  want = json.load(sys.stdin)
+  try:
     got = json.load(open(sys.argv[1], encoding="utf-8"))
-except (OSError, ValueError) as exc:
+  except (OSError, ValueError) as exc:
     print("evals.json ilegível: %s" % exc)
-    sys.exit(2)
-cases = {str(c.get("id")): c for c in got.get("evals", []) if isinstance(c, dict)}
-canon = lambda checks: sorted(json.dumps(c, sort_keys=True, ensure_ascii=False) for c in checks)
-problems = []
-if sorted(cases) != sorted(want):
-    problems.append("casos %s (esperado %s)" % (sorted(cases), sorted(want)))
-for cid, w in want.items():
-    c = cases.get(cid)
-    if c is None:
-        continue
-    files = sorted(c.get("files", []))
-    if files != sorted(w["files"]):
-        problems.append("%s: arquivos %s (esperado %s)" % (cid, files, sorted(w["files"])))
-    if not re.search(w["prompt"], str(c.get("prompt", ""))):
-        problems.append("%s: prompt sem /%s/ (pedido da tabela da spec)" % (cid, w["prompt"]))
-    if c.get("ffmpeg") != w["ffmpeg"]:
-        problems.append("%s: ffmpeg %r (esperado %r)" % (cid, c.get("ffmpeg"), w["ffmpeg"]))
-    if canon(c.get("checks", [])) != canon(w["checks"]):
-        problems.append("%s: checks diferentes da tabela da spec:\n  obtido   %s\n  esperado %s"
-                        % (cid, canon(c.get("checks", [])), canon(w["checks"])))
-for p in problems:
-    print(p)
-sys.exit(1 if problems else 0)
+    return 2
+  if not isinstance(got, dict) or not isinstance(got.get("evals"), list):
+    print("evals.json sem o objeto {\"evals\": [...]}")
+    return 2
+  return compare(want, got)
+def compare(want, got):
+  cases = {str(c.get("id")): c for c in got.get("evals", []) if isinstance(c, dict)}
+  canon = lambda checks: sorted(json.dumps(c, sort_keys=True, ensure_ascii=False) for c in checks)
+  problems = []
+  if sorted(cases) != sorted(want):
+      problems.append("casos %s (esperado %s)" % (sorted(cases), sorted(want)))
+  for cid, w in want.items():
+      c = cases.get(cid)
+      if c is None:
+          continue
+      files = sorted(c.get("files", []))
+      if files != sorted(w["files"]):
+          problems.append("%s: arquivos %s (esperado %s)" % (cid, files, sorted(w["files"])))
+      if not re.search(w["prompt"], str(c.get("prompt", ""))):
+          problems.append("%s: prompt sem /%s/ (pedido da tabela da spec)" % (cid, w["prompt"]))
+      if c.get("ffmpeg") != w["ffmpeg"]:
+          problems.append("%s: ffmpeg %r (esperado %r)" % (cid, c.get("ffmpeg"), w["ffmpeg"]))
+      if canon(c.get("checks", [])) != canon(w["checks"]):
+          problems.append("%s: checks diferentes da tabela da spec:\n  obtido   %s\n  esperado %s"
+                          % (cid, canon(c.get("checks", [])), canon(w["checks"])))
+  for p in problems:
+      print(p)
+  return 1 if problems else 0
+try:
+  sys.exit(main())
+except SystemExit:
+  raise
+except Exception as exc:
+  print("erro interno ao comparar: %s: %s" % (type(exc).__name__, exc))
+  sys.exit(2)
 ' "$2"
 }
 
 # Writes to $2 a copy of the evals.json $1 changed by $3: value (first check value with a
 # value, numbers +1, text +"x", lists with one more item), drop (first case removed) or prompt
-# (every prompt replaced). Nothing is written when the change is impossible.
+# (every prompt replaced), files (paths without folder) or ffmpeg (first case's setup changed).
+# Nothing is written when the change is impossible.
 mutate() {
   python3 -c '
 import json, sys
@@ -90,6 +105,11 @@ if how == "drop":
 elif how == "prompt":
     for c in d["evals"]:
         c["prompt"] = "Faça outra coisa."
+elif how == "files":
+    for c in d["evals"]:
+        c["files"] = [f.split("/")[-1] for f in c.get("files", [])]
+elif how == "ffmpeg":
+    d["evals"][0]["ffmpeg"] = "9.9"
 else:
     def change(v):
         if isinstance(v, bool):
@@ -116,6 +136,16 @@ json.dump(d, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
 ' "$1" "$2" "$3"
 }
 
+# Succeeds when JSON file $2 exists and its content differs from JSON file $1 (parsed, not bytes)
+differs() {
+  python3 -c '
+import json, sys
+a = json.load(open(sys.argv[1], encoding="utf-8"))
+b = json.load(open(sys.argv[2], encoding="utf-8"))
+sys.exit(0 if a != b else 1)
+' "$1" "$2"
+}
+
 # Checks the real evals.json of each skill, then that a changed copy is refused
 check_skill() {
   local s="$1" f="$evals_root/$1/evals.json" copy
@@ -125,14 +155,22 @@ check_skill() {
   copy="$T_TMP/$s-evals.json"
   # Each mutation writes a new copy; the control proves it exists and differs from the original
   mutate "$f" "$copy.1" value
-  assert "$s: controle: cópia com valor mudado existe e difere" bash -c "test -s '$copy.1' && ! cmp -s '$f' '$copy.1'"
+  assert "$s: controle: cópia com valor mudado existe e difere" differs "$f" "$copy.1"
   assert "$s: valor diferente da tabela é reprovado" fails_with 1 values_ok "$s" "$copy.1"
   mutate "$f" "$copy.2" drop
-  assert "$s: controle: cópia sem um caso existe e difere" bash -c "test -s '$copy.2' && ! cmp -s '$f' '$copy.2'"
+  assert "$s: controle: cópia sem um caso existe e difere" differs "$f" "$copy.2"
   assert "$s: caso a menos é reprovado" fails_with 1 values_ok "$s" "$copy.2"
   mutate "$f" "$copy.3" prompt
-  assert "$s: controle: cópia com outro pedido existe e difere" bash -c "test -s '$copy.3' && ! cmp -s '$f' '$copy.3'"
+  assert "$s: controle: cópia com outro pedido existe e difere" differs "$f" "$copy.3"
   assert "$s: pedido trocado é reprovado" fails_with 1 values_ok "$s" "$copy.3"
+  mutate "$f" "$copy.4" files
+  assert "$s: controle: cópia com arquivos sem pasta existe e difere" differs "$f" "$copy.4"
+  assert "$s: arquivo fora de fixtures/ é reprovado" fails_with 1 values_ok "$s" "$copy.4"
+  mutate "$f" "$copy.5" ffmpeg
+  assert "$s: controle: cópia com outro FFmpeg existe e difere" differs "$f" "$copy.5"
+  assert "$s: FFmpeg do caso trocado é reprovado" fails_with 1 values_ok "$s" "$copy.5"
+  printf '[1, 2]' > "$copy.6"
+  assert "$s: evals.json que não é objeto sai 2 (não conta como reprovado)" fails_with 2 values_ok "$s" "$copy.6"
 }
 
 list="${*:-$SKILLS}"
