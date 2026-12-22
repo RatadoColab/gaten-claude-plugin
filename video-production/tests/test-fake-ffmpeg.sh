@@ -44,8 +44,18 @@ case_listings() {
   assert "-filters mantém subtitles" listed yes subtitles ffmpeg -hide_banner -filters
   assert "-encoders esconde libx265" listed no libx265 ffmpeg -hide_banner -encoders
   assert "-encoders mantém libx264" listed yes libx264 ffmpeg -hide_banner -encoders
-  assert "-h filter=drawtext falha" refused "Unknown filter 'drawtext'" ffmpeg -hide_banner -h filter=drawtext
-  assert "-h encoder=libsvtav1 falha" refused "libsvtav1" ffmpeg -h encoder=libsvtav1
+  # Same answer as the real FFmpeg 6.1 for an item it does not have: message on stdout, exit 0
+  assert "-h filter=drawtext responde como filtro inexistente" equals "$(f ffmpeg -hide_banner -h filter=drawtext 2>/dev/null; echo "rc=$?")" "Unknown filter 'drawtext'.
+rc=0"
+  assert "-h encoder=libsvtav1 responde como encoder inexistente" equals "$(f ffmpeg -h encoder=libsvtav1 2>/dev/null; echo "rc=$?")" "Codec 'libsvtav1' is not recognized by FFmpeg.
+rc=0"
+  assert "o FFmpeg real responde igual para filtro inexistente" equals "$(ffmpeg -hide_banner -h filter=nao_existe 2>/dev/null; echo "rc=$?")" "Unknown filter 'nao_existe'.
+rc=0"
+  assert "-codecs não lista libx265 entre os encoders de hevc" fails_with 1 bash -c "env PATH='$fake:$PATH' ffmpeg -hide_banner -codecs | grep ' hevc ' | grep -q libx265"
+  assert "-version não mostra --enable-libx265 nem --enable-libvidstab" fails_with 1 bash -c "env PATH='$fake:$PATH' ffmpeg -version | grep -qE 'enable-libx265|enable-libvidstab|enable-libfreetype'"
+  assert "-buildconf não mostra --enable-libx265" fails_with 1 bash -c "env PATH='$fake:$PATH' ffmpeg -buildconf | grep -q 'enable-libx265'"
+  assert "o banner de uma chamada comum mostra a versão falsa" contains "$(f ffprobe -f lavfi -i 'color=size=80x60' 2>&1 | head -n 1)" "ffprobe version 6.0 "
+  assert "com -v error não há banner" equals "$(f ffprobe -v error -f lavfi -i 'color=size=80x60' -show_entries stream=width -of csv=p=0 2>&1)" 80
   assert "-h filter=subtitles (não oculto) funciona" f ffmpeg -hide_banner -h filter=subtitles
 }
 
@@ -63,6 +73,16 @@ case_refuse() {
     ffmpeg -hide_banner -f lavfi -i "$src" -c:v libx265 -f null -
   assert "encoder oculto em -vcodec" refused "Unknown encoder 'libsvtav1'" \
     ffmpeg -hide_banner -f lavfi -i "$src" -vcodec libsvtav1 -f null -
+  assert "codec cujo primeiro encoder está oculto (hevc → libx265)" refused "Unknown encoder 'hevc'" \
+    ffmpeg -hide_banner -f lavfi -i "$src" -c:v hevc -f null -
+  assert "filtro oculto com nome de instância (@)" refused "No such filter: 'drawtext'" \
+    ffmpeg -hide_banner -f lavfi -i "$src" -vf "drawtext@titulo=text=Oi" -f null -
+  printf '[0:v]scale=80:60,vidstabdetect=result=x.trf[v]\n' > "$T_TMP/graph.txt"
+  assert "filtro oculto dentro de -filter_complex_script" refused "No such filter: 'vidstabdetect'" \
+    ffmpeg -hide_banner -f lavfi -i "$src" -filter_complex_script "$T_TMP/graph.txt" -map "[v]" -f null -
+  printf 'drawtext=text=a\n' > "$T_TMP/vgraph.txt"
+  assert "filtro oculto dentro de -filter_script:v" refused "No such filter: 'drawtext'" \
+    ffmpeg -hide_banner -f lavfi -i "$src" -filter_script:v "$T_TMP/vgraph.txt" -f null -
   assert "nome de arquivo parecido não é recusado" f ffmpeg -hide_banner -v error -f lavfi -i "$src" -frames:v 1 -y "$T_TMP/drawtext.png"
   assert "filtro não oculto passa para o FFmpeg real" f ffmpeg -hide_banner -v error -f lavfi -i "$src" -vf deshake -f null -
   assert "encoder não oculto passa para o FFmpeg real" f ffmpeg -hide_banner -v error -f lavfi -i "$src" -c:v libx264 -f null -
@@ -78,6 +98,13 @@ case_log() {
   assert "log registra o filtro usado" grep -q 'ffmpeg .*-vf deshake' "$FAKE_FFMPEG_LOG"
   assert "log registra o ffprobe" grep -q '^ffprobe ' "$FAKE_FFMPEG_LOG"
   assert "chamada recusada também vai para o log" bash -c "env PATH='$fake:$PATH' FAKE_FFMPEG_LOG='$FAKE_FFMPEG_LOG' ffmpeg -vf drawtext=text=x >/dev/null 2>&1; grep -q 'drawtext' '$FAKE_FFMPEG_LOG'"
+  local baked="$T_TMP/baked" blog="$T_TMP/run-1/fake-ffmpeg.log"
+  mkdir -p "$T_TMP/run-1"
+  bash "$make_fake" "$baked" 6.1 drawtext - "$blog" >/dev/null
+  env -u FAKE_FFMPEG_LOG PATH="$baked:$PATH" ffmpeg -hide_banner -version >/dev/null
+  env -u FAKE_FFMPEG_LOG PATH="$baked:$PATH" ffmpeg -vf drawtext=text=x >/dev/null 2>&1
+  assert "log gravado no caminho dado na criação, sem variável de ambiente" equals "$(wc -l < "$blog" | tr -d ' ')" 2
+  assert "FAKE_FFMPEG_LOG tem prioridade sobre o caminho da criação" bash -c "env PATH='$baked:$PATH' FAKE_FFMPEG_LOG='$T_TMP/other.log' ffmpeg -hide_banner -version >/dev/null; test -s '$T_TMP/other.log'"
   assert "sem FAKE_FFMPEG_LOG não grava nada" bash -c "env -u FAKE_FFMPEG_LOG PATH='$fake:$PATH' ffmpeg -hide_banner -version >/dev/null; test ! -e '$fake/fake.log'"
 }
 

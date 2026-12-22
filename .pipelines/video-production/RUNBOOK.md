@@ -145,4 +145,4 @@ opção mais recomendada e registre como D<n>. Siga o ciclo e o protocolo de blo
 
 ## Emendas ao roteiro
 
-Nenhuma.
+- 2026-12-22 — origem D31 da fase 02 — passo 4 da "Fase de skill": nos casos com FFmpeg falso, criar o falso por execução com `bash video-production/tests/fakes/make-fake-ffmpeg.sh run-K/fake-bin <versão> <filtros> <encoders> run-K/fake-ffmpeg.log` (o log fica gravado no falso, porque a variável de ambiente não passa de um comando do executor para o outro); no caso sem FFmpeg, `make-fake-ffmpeg.sh run-K/fake-bin ausente - -` e a linha do prompt "use PATH=<dir> em todo comando" sem `:$PATH`. `check-e2e.sh` exige exatamente `run-1` a `run-3` e não reescreve o `checks.txt` depois que as mídias de origem foram apagadas.

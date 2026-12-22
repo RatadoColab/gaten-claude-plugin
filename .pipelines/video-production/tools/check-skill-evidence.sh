@@ -32,6 +32,9 @@ try:
 except ValueError as exc:
     print('ERRO: evals.json inválido: %s' % exc)
     sys.exit(2)
+if not isinstance(data, dict):
+    print('ERRO: evals.json não é um objeto')
+    sys.exit(2)
 if data.get('skill_name') != skill:
     problems.append('skill_name "%s" diferente de "%s"' % (data.get('skill_name'), skill))
 cases = data.get('evals') if isinstance(data.get('evals'), list) else []
@@ -52,7 +55,11 @@ for k, c in enumerate(cases, 1):
     if not isinstance(checks, list) or not checks:
         problems.append('%s sem checks' % cid)
         checks = []
-    videos = [f for f in c.get('files', []) if isinstance(f, str) and VIDEO.search(f)]
+    files = c.get('files', [])
+    if not isinstance(files, list):
+        problems.append('%s: "files" não é lista' % cid)
+        files = []
+    videos = [f for f in files if isinstance(f, str) and VIDEO.search(f)]
     if videos and not any(isinstance(x, dict) and x.get('type') == 'source_unchanged' for x in checks):
         problems.append('%s tem vídeo de entrada (%s) sem source_unchanged' % (cid, ', '.join(videos)))
 if len(set(ids)) != len(ids):

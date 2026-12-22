@@ -27,6 +27,8 @@ make_runs() {
     d="$VP_WORKSPACES/s/iteration-$it/eval-$cid/with_skill/run-$k"
     rm -rf -- "${d:?}"
     mkdir -p "$d/inputs/edit" "$d/outputs"
+    printf 'mídia de origem\n' > "$d/inputs/src.mp4"
+    (cd "$d/inputs" && { sha256sum src.mp4 2>/dev/null || shasum -a 256 src.mp4; } > ../inputs.sha256)
     case "$r" in
       ok) : > "$d/inputs/edit/ok.txt" ;;
       skip) printf 'sem espeak-ng\n' > "$d/skipped.txt" ;;
@@ -49,11 +51,17 @@ case_e2e() {
   assert "caso pulado aparece como pulado" contains "$(e2e s d)" "pulado"
   assert "checks.txt gravado em cada execução" test -s "$VP_WORKSPACES/s/iteration-1/eval-b/with_skill/run-3/checks.txt"
   assert "checks.txt tem as linhas PASS/FAIL e o código" grep -q '^FAIL file_exists' "$VP_WORKSPACES/s/iteration-1/eval-b/with_skill/run-3/checks.txt"
-  # Media deleted after the phase (D12): the kept checks.txt decides
-  rm -rf -- "${VP_WORKSPACES:?}/s/iteration-1/eval-b/with_skill/run-1/inputs" "${VP_WORKSPACES:?}/s/iteration-1/eval-b/with_skill/run-2/inputs"
-  assert "sem mídias, lê o checks.txt e mantém 2 de 3" e2e s b
-  rm -f -- "$VP_WORKSPACES/s/iteration-1/eval-b/with_skill/run-2/checks.txt"
-  assert "sem inputs nem checks.txt, a execução não conta" fails_with 1 e2e s b
+  # Media deleted after the phase (D12), JSON outputs kept: the kept checks.txt decides and stays as it was
+  local b1="$VP_WORKSPACES/s/iteration-1/eval-b/with_skill/run-1" b2="$VP_WORKSPACES/s/iteration-1/eval-b/with_skill/run-2" kept
+  rm -f -- "$b1/inputs/src.mp4" "$b1/inputs/edit/ok.txt" "$b2/inputs/src.mp4" "$b2/inputs/edit/ok.txt"
+  : > "$b1/inputs/edit/edl.json"
+  kept=$(cat "$b1/checks.txt")
+  assert "sem as mídias de origem, lê o checks.txt e mantém 2 de 3" e2e s b
+  assert "o checks.txt guardado não é reescrito" equals "$(cat "$b1/checks.txt")" "$kept"
+  rm -rf -- "${b1:?}/inputs"
+  assert "sem a pasta inputs/, também lê o checks.txt" e2e s b
+  rm -f -- "$b2/checks.txt"
+  assert "sem mídias nem checks.txt, a execução não conta" fails_with 1 e2e s b
   # Iteration choice: 10 comes after 9 (numeric order), and --iteration picks another one
   make_runs 9 a ok ok ok
   make_runs 10 a bad bad bad
@@ -68,6 +76,12 @@ case_e2e() {
   assert "caso fora do evals.json sai 2" fails_with 2 e2e s z
   make_runs 11 e ok ok
   assert "só 2 execuções sai 1" fails_with 1 e2e s e --iteration 11
+  make_runs 12 e ok bad bad bad ok
+  assert "5 execuções (2 de 5 aprovadas) sai 1" fails_with 1 e2e s e --iteration 12
+  assert "a saída pede exatamente 3 execuções" contains "$(e2e s e --iteration 12)" "exatamente 3"
+  make_runs 13 e ok ok bad
+  : > "$VP_WORKSPACES/s/iteration-13/eval-e/with_skill/run-4"
+  assert "arquivo solto chamado run-4 não conta como execução" e2e s e --iteration 13
   assert "uso sem argumentos sai 2" fails_with 2 e2e
   assert "uso com --all e id sai 2" fails_with 2 e2e s a --all
   # --all: every case of every skill, on the newest iteration of each case
@@ -77,6 +91,12 @@ case_e2e() {
   assert "<skill> --all sai 0" e2e s --all
   make_runs 1 e bad bad ok
   assert "--all com um caso reprovado sai 1" fails_with 1 e2e --all
+  mkdir -p "$VP_EVALS_DIR/quebrada"
+  printf '{"evals": [}' > "$VP_EVALS_DIR/quebrada/evals.json"
+  assert "--all com evals.json inválido sai 2" fails_with 2 e2e --all
+  printf '{"skill_name":"quebrada","evals":[]}' > "$VP_EVALS_DIR/quebrada/evals.json"
+  assert "--all com skill sem casos sai 2" fails_with 2 e2e --all
+  rm -rf -- "${VP_EVALS_DIR:?}/quebrada"
 }
 
 # Writes a complete evidence set for skill "v": evals.json with N cases and a 2-iteration log
@@ -122,6 +142,11 @@ case_evidence() {
   write_evidence 3
   python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["skill_name"]="outra"; json.dump(d,open(sys.argv[1],"w"))' "$j"
   assert "skill_name diferente reprova" fails_with 1 ev v
+  printf '[]' > "$j"
+  assert "evals.json que é lista sai 2" fails_with 2 ev v
+  write_evidence 3
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["evals"][0]["files"]=None; json.dump(d,open(sys.argv[1],"w"))' "$j"
+  assert "files que não é lista reprova sem quebrar" fails_with 1 ev v
   assert "skill sem evals.json sai 2" fails_with 2 ev nada
   assert "uso sem argumento sai 2" fails_with 2 ev
 }

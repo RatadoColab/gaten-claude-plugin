@@ -143,4 +143,4 @@ D4, D5, D6, D16, D17 e D18 do `PLAN.md`.
 
 ## Emendas
 
-Nenhuma.
+- 2026-12-22 — origem D31 da fase 02 — *Método*: `junction_peaks` mede o pico por janela de 20 ms depois de um passa-alta de 3 kHz, com piso de −40 dBFS, contra as janelas a 2 e 3 posições de distância, sem a primeira e a última (o pico da amostra de um tom não muda num corte seco). *Entregáveis*: o FFmpeg falso responde `-h filter=X` e `-h encoder=X` de item oculto como o FFmpeg 6.1 responde a um item que não tem (mensagem na saída padrão, código 0), recusa também `nome@id`, arquivos de script de filtro e o nome do codec cujo primeiro encoder está oculto, e aceita o caminho do log como 5º argumento.

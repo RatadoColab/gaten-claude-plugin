@@ -49,6 +49,12 @@ make_media() {
   ff -f lavfi -i "aevalsrc='0.125*sin(2*PI*440*t)*(1-between(t,1,1.5))':s=48000:d=2.5" -c:a pcm_s16le "$edit_dir/gap.mkv"
   ff -f lavfi -i "aevalsrc='0.05*sin(2*PI*440*t)':s=48000:d=2" -c:a pcm_s16le "$edit_dir/clean.mkv"
   ff -f lavfi -i "aevalsrc='0.05*sin(2*PI*440*t)+0.9*between(t,1,1.0005)':s=48000:d=2" -c:a pcm_s16le "$edit_dir/click.mkv"
+  ff -f lavfi -i "aevalsrc='0.05*sin(2*PI*440*t)+0.9*between(t,0.9998,1.0003)':s=48000:d=2" -c:a pcm_s16le "$edit_dir/click-edge.mkv"
+  # A hard cut: the phase jumps at 1.0037 s; the same cut with 15 ms fades on each side
+  ff -f lavfi -i "aevalsrc='0.125*sin(2*PI*440*t+0.9*PI*gte(t,1.0037))':s=48000:d=2" -c:a aac -b:a 128k "$edit_dir/cut.m4a"
+  ff -f lavfi -i "aevalsrc='0.125*sin(2*PI*440*t+0.9*PI*gte(t,1.0037))*min(1,abs(t-1.0037)/0.015)':s=48000:d=2" -c:a aac -b:a 128k "$edit_dir/cut-fade.m4a"
+  # Matroska: 2.0 s of video and 2.5 s of audio (stream durations only in tags)
+  ff -f lavfi -i "$v" -f lavfi -i "sine=frequency=1000:sample_rate=48000:duration=2.5" -c:v libx264 -pix_fmt yuv420p -c:a aac "$edit_dir/drift.mkv"
   # Source of the run: a copy of plain.mp4 listed in inputs.sha256
   cp "$edit_dir/plain.mp4" "$run/inputs/source.mp4"
   (cd "$run/inputs" && { sha256sum source.mp4 2>/dev/null || shasum -a 256 source.mp4; } > ../inputs.sha256)
@@ -95,12 +101,19 @@ case_types() {
   assert "silence_gaps acha a pausa de 0,5 s em 1,0 s" expect 0 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":1.0,"dur":0.5,"tol":0.02}],"count":1}]' '^PASS silence_gaps'
   assert "silence_gaps reprova duração esperada de 0,3 s" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":1.0,"dur":0.3,"tol":0.02}]}]' '^FAIL silence_gaps'
   assert "silence_gaps reprova pausa ausente perto de 2,4 s" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":2.4,"dur":0.5,"tol":0.02,"window":0.3}]}]' '^FAIL silence_gaps'
+  assert "silence_gaps não usa a mesma pausa para duas expectativas" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[{"near":0.8,"dur":0.5,"tol":0.02,"window":0.5},{"near":1.2,"dur":0.5,"tol":0.02,"window":0.5}]}]' 'nenhuma pausa livre'
   assert "silence_gaps reprova contagem errada" expect 1 '[{"type":"silence_gaps","file":"gap.mkv","noise":"-35dB","d":0.1,"expect":[],"count":2}]' '^FAIL silence_gaps'
   assert "junction_peaks passa em tom limpo" expect 0 '[{"type":"junction_peaks","file":"clean.mkv","window_ms":20,"max_db":6}]' '^PASS junction_peaks'
   assert "junction_peaks reprova estalo de 0,5 ms" expect 1 '[{"type":"junction_peaks","file":"click.mkv","window_ms":20,"max_db":6}]' '^FAIL junction_peaks'
   assert "junction_peaks passa em pausa com retomada (início de tom não é estalo)" expect 0 '[{"type":"junction_peaks","file":"gap.mkv"}]' '^PASS'
+  assert "junction_peaks reprova estalo na fronteira de duas janelas" expect 1 '[{"type":"junction_peaks","file":"click-edge.mkv"}]' '^FAIL junction_peaks'
+  assert "junction_peaks reprova corte seco (salto de fase) em AAC" expect 1 '[{"type":"junction_peaks","file":"cut.m4a"}]' '^FAIL junction_peaks'
+  assert "junction_peaks passa no mesmo corte com fades de 15 ms" expect 0 '[{"type":"junction_peaks","file":"cut-fade.m4a"}]' '^PASS junction_peaks'
+  assert "junction_peaks passa no F14 (trechos de tom com pausas)" expect 0 "[{\"type\":\"junction_peaks\",\"file\":\"$VP_DIR/evals/fixtures/F14.mp4\"}]" '^PASS' 
   assert "av_drift passa com áudio e vídeo de 2 s" expect 0 '[{"type":"av_drift","file":"good.mp4","max_ms":40}]' '^PASS av_drift'
   assert "av_drift reprova áudio 500 ms mais longo" expect 1 '[{"type":"av_drift","file":"drift.mp4","max_ms":40}]' '^FAIL av_drift'
+  assert "av_drift reprova a mesma diferença em MKV (duração nas tags)" expect 1 '[{"type":"av_drift","file":"drift.mkv","max_ms":40}]' '^FAIL av_drift'
+  assert "duration da faixa de vídeo do MKV lê a tag (2,0 s)" expect 0 '[{"type":"duration","file":"drift.mkv","stream":"v","min":1.95,"max":2.05}]' '^PASS' 
   # picture
   assert "mean_color_delta passa com imagem invertida (origem pelos inputs)" expect 0 '[{"type":"mean_color_delta","file":"negated.mp4","min":20}]' '^PASS mean_color_delta'
   assert "mean_color_delta reprova imagem igual à origem" expect 1 '[{"type":"mean_color_delta","file":"plain.mp4","min":20}]' '^FAIL mean_color_delta'
@@ -115,6 +128,17 @@ case_types() {
   assert "file_exists reprova com *.srt" expect 1 '[{"type":"file_exists","glob":"*.srt"}]' '^FAIL file_exists'
   assert "file_absent passa com *.srt" expect 0 '[{"type":"file_absent","glob":"*.srt"}]' '^PASS file_absent'
   assert "file_absent reprova com *.mp4" expect 1 '[{"type":"file_absent","glob":"*.mp4"}]' '^FAIL file_absent'
+  : > "$edit_dir/.render.mp4"
+  assert "file_absent vê arquivo oculto" expect 1 '[{"type":"file_absent","glob":"*.render.mp4"}]' '^FAIL file_absent'
+  rm -f -- "$edit_dir/.render.mp4"
+  mkdir -p "$edit_dir/transcripts"
+  : > "$edit_dir/transcripts/abc.json"
+  assert "file_exists acha arquivo em subpasta" expect 0 '[{"type":"file_exists","glob":"transcripts/*.json"}]' '^PASS'
+  assert "file_absent com * atravessa pastas" expect 1 '[{"type":"file_absent","glob":"*.json"}]' '^FAIL'
+  rm -rf -- "${edit_dir:?}/transcripts"
+  mkdir -p "$T_TMP/run-[1]/inputs/edit"
+  : > "$T_TMP/run-[1]/inputs/edit/x.mp4"
+  assert "pasta de saída com [ ] no nome não vira padrão" env CHECK_OUT="$T_TMP/run-[1]/inputs/edit" bash -c "$(declare -f expect write_case); ce='$ce'; T_TMP='$T_TMP'; expect 0 '[{\"type\":\"file_exists\",\"glob\":\"x.mp4\"}]' '^PASS'"
   # A run that never created edit/ (nothing edited): absent passes, exists fails, response.md is found
   mkdir -p "$T_TMP/run-2/inputs" "$T_TMP/run-2/outputs"
   printf 'Instale com sudo apt install ffmpeg\n' > "$T_TMP/run-2/outputs/response.md"
@@ -181,6 +205,10 @@ case_srt_rules() {
   assert "srt_rules reprova 3 linhas" expect 1 '[{"type":"srt_rules","file":"limits.srt","fps":30}]' '3 linhas'
   srt "1\n00:00:00,000 --> 00:00:02,000\nUma frase.\n\n2\n00:00:02,067 --> 00:00:04,000\nOutra frase.\n"
   assert "srt_rules passa com intervalo de 2 quadros a 30 fps (67 ms)" expect 0 '[{"type":"srt_rules","file":"limits.srt","fps":30}]' '^PASS'
+  srt "1\n00:00:00,000 --> 00:00:01,000\nUma frase.\n\n2\n00:00:01,066 --> 00:00:04,000\nOutra frase.\n"
+  assert "srt_rules aceita 2 quadros truncados em ms (66 ms)" expect 0 '[{"type":"srt_rules","file":"limits.srt","fps":30}]' '^PASS'
+  srt "1\n00:00:00,000 --> 00:00:01,000\nUma frase.\n\n2\n00:00:01,065 --> 00:00:04,000\nOutra frase.\n"
+  assert "srt_rules reprova 65 ms a 30 fps" expect 1 '[{"type":"srt_rules","file":"limits.srt","fps":30}]' 'intervalo de 65 ms'
   srt "1\n00:00:00,000 --> 00:00:02,000\nUma frase.\n\n2\n00:00:02,033 --> 00:00:04,000\nOutra frase.\n"
   assert "srt_rules reprova intervalo de 1 quadro" expect 1 '[{"type":"srt_rules","file":"limits.srt","fps":30}]' 'intervalo de 33 ms'
   srt "\xef\xbb\xbf1\r\n00:00:00,000 --> 00:00:02,000\r\nCom BOM e CRLF.\r\n"
@@ -225,6 +253,12 @@ case_usage() {
   assert "tipo desconhecido sai 2" expect 2 '[{"type":"brilho","value":1}]' 'desconhecido'
   assert "campo faltando sai 2" expect 2 '[{"type":"duration","min":1}]' 'campo "max"'
   assert "caso sem checks sai 2" expect 2 '[]' 'sem lista'
+  printf '[{"id":"c","checks":[{"type":"faststart"}]}]' > "$T_TMP/list.json"
+  assert "evals.json que é lista sai 2" fails_with 2 bash "$ce" "$T_TMP/list.json" c "$edit_dir"
+  assert "min como texto sai 2" expect 2 '[{"type":"duration","file":"good.mp4","min":"1","max":3}]' 'deve ser número'
+  assert "stream desconhecido sai 2" expect 2 '[{"type":"duration","file":"good.mp4","stream":"video","min":1,"max":3}]' 'stream'
+  assert "dims malformado sai 2" expect 2 '[{"type":"dims","file":"good.mp4","any":[320,240]}]' 'largura, altura'
+  assert "regex que não é texto sai 2" expect 2 '[{"type":"file_contains","file":"good.mp4","regex":5}]' 'deve ser texto'
   assert "regex inválida sai 2" expect 2 '[{"type":"file_contains","file":"good.mp4","regex":"("}]' 'regex inválida'
   local p
   p=$(path_without ffmpeg ffprobe)

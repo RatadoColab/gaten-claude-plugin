@@ -16,7 +16,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 exec python3 - "$@" <<'PY'
-import glob, json, math, os, re, subprocess, sys
+import fnmatch, json, os, re, subprocess, sys
 
 VIDEO_EXT = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.avi', '.mts', '.mxf', '.gif')
 
@@ -44,7 +44,9 @@ try:
         evals = json.load(fh)
 except (OSError, ValueError) as exc:
     usage('não foi possível ler %s: %s' % (evals_path, exc))
-cases = [c for c in evals.get('evals', []) if isinstance(c, dict) and str(c.get('id')) == case_id]
+if not isinstance(evals, dict) or not isinstance(evals.get('evals'), list):
+    usage('%s não tem o objeto {"evals": [...]}' % evals_path)
+cases = [c for c in evals['evals'] if isinstance(c, dict) and str(c.get('id')) == case_id]
 if len(cases) != 1:
     usage('caso "%s" não encontrado (ou repetido) em %s' % (case_id, evals_path))
 checks = cases[0].get('checks')
@@ -69,12 +71,39 @@ NEEDS_FF = {'duration', 'loudness', 'true_peak', 'pix_fmt', 'vcodec', 'acodec', 
             'sample_rate', 'even_dims', 'dims', 'aspect_delta', 'silence_gaps', 'junction_peaks',
             'av_drift', 'mean_color_delta'}
 
+NUMBER = ('min', 'max', 'max_pct', 'max_ms', 'bytes', 'fps', 'window_ms', 'max_db', 'floor_db', 'd',
+          'max_chars', 'max_lines', 'max_cps', 'min_dur', 'max_dur', 'min_gap_frames', 'max_words', 'count')
+TEXT = ('file', 'glob', 'regex', 'noise', 'flags')
+
+def is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+def is_pair(v):
+    return isinstance(v, list) and len(v) == 2 and all(is_num(x) and x > 0 for x in v)
+
 for c in checks:
-    if not isinstance(c, dict) or c.get('type') not in REQUIRED:
+    if not isinstance(c, dict) or not isinstance(c.get('type'), str) or c['type'] not in REQUIRED:
         usage('tipo de check desconhecido: %r' % (c.get('type') if isinstance(c, dict) else c))
     for field in REQUIRED[c['type']]:
         if field not in c:
             usage('check %s sem o campo "%s"' % (c['type'], field))
+    for field in NUMBER:
+        if field in c and not is_num(c[field]):
+            usage('check %s: o campo "%s" deve ser número' % (c['type'], field))
+    for field in TEXT:
+        if field in c and not (isinstance(c[field], str) and c[field]):
+            usage('check %s: o campo "%s" deve ser texto' % (c['type'], field))
+    if c['type'] == 'duration' and c.get('stream', 'format') not in ('format', 'v', 'a'):
+        usage('check duration: "stream" deve ser format, v ou a')
+    if c['type'] == 'dims' and not (isinstance(c['any'], list) and c['any'] and all(is_pair(x) for x in c['any'])):
+        usage('check dims: "any" deve ser lista de [largura, altura]')
+    if c['type'] == 'aspect_delta' and not is_pair(c['ref']):
+        usage('check aspect_delta: "ref" deve ser [largura, altura]')
+    if c['type'] == 'silence_gaps' and not (isinstance(c['expect'], list) and all(
+            isinstance(e, dict) and all(is_num(e.get(k)) for k in ('near', 'dur', 'tol')) for e in c['expect'])):
+        usage('check silence_gaps: "expect" deve ser lista de {near, dur, tol}')
+    if 'value' in c and not isinstance(c['value'], (str, int)):
+        usage('check %s: "value" inválido' % c['type'])
     if 'regex' in c:
         try:
             re.compile(c['regex'])
@@ -134,11 +163,17 @@ def stream(info, kind):
 
 
 def duration_of(info, which):
+    # A stream duration never falls back to the container: Matroska keeps it in tags.DURATION
     if which == 'format':
         d = info.get('format', {}).get('duration')
     else:
         s = stream(info, 'video' if which == 'v' else 'audio')
-        d = s.get('duration') or info.get('format', {}).get('duration')
+        d = s.get('duration')
+        if d in (None, 'N/A'):
+            tag = next((v for k, v in (s.get('tags') or {}).items() if k.upper() == 'DURATION'), None)
+            m = re.match(r'^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$', tag or '')
+            if m:
+                return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
     try:
         return float(d)
     except (TypeError, ValueError):
@@ -242,11 +277,13 @@ def silences(f, noise, d):
 
 
 def window_peaks(f, window_ms):
-    # Peak level of each window of window_ms, across channels (astats reset per window)
+    # Peak level of each window of window_ms after a steep 3 kHz high-pass, across channels: a hard
+    # cut (phase or level jump) shows up as broadband energy, while a tone, a fade or a gated onset
+    # at a zero crossing stays far below. astats is reset per window.
     n = int(round(48000 * window_ms / 1000.0))
     rc, out, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-v', 'error', '-i', f, '-map', '0:a:0', '-af',
-                        'aresample=48000,asetnsamples=n=%d:p=0,astats=metadata=1:reset=1,'
-                        'ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:file=-' % n,
+                        'aresample=48000,highpass=f=3000,highpass=f=3000,highpass=f=3000,asetnsamples=n=%d:p=0,'
+                        'astats=metadata=1:reset=1,ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:file=-' % n,
                         '-f', 'null', '-'])
     if rc != 0:
         raise Fail('astats falhou: %s' % err.strip()[-200:])
@@ -404,7 +441,7 @@ def check(c):
                 problems.append('evento %d: %.2f CPS' % (k, chars * 1000.0 / dur))
             if dur < min_ms or dur > max_ms:
                 problems.append('evento %d: duração %.3f s' % (k, dur / 1000.0))
-            if k > 1 and st - events[k - 2][1] < min_gap_ms - 1e-9:
+            if k > 1 and st - events[k - 2][1] + 1 < min_gap_ms - 1e-9:
                 problems.append('evento %d: intervalo de %d ms' % (k, st - events[k - 2][1]))
         return not problems, '%s %d eventos%s' % (os.path.basename(f), len(events), ('; ' + '; '.join(problems[:5])) if problems else '')
     if t == 'ass_dynamic':
@@ -432,13 +469,19 @@ def check(c):
         f = target(c)
         found = silences(f, c.get('noise', '-35dB'), c.get('d', 0.1))
         problems = []
-        for e in c['expect']:
-            window = float(e.get('window', 1.0))
-            near = [s for s in found if abs(s[0] - float(e['near'])) <= window]
-            if not near:
-                problems.append('nenhuma pausa perto de %s s' % e['near'])
+        # Each detected pause answers at most one expectation (closest pairs first)
+        pairs = sorted((abs(s[0] - float(e['near'])), i, j) for i, e in enumerate(c['expect'])
+                       for j, s in enumerate(found) if abs(s[0] - float(e['near'])) <= float(e.get('window', 1.0)))
+        chosen, used = {}, set()
+        for dist, i, j in pairs:
+            if i not in chosen and j not in used:
+                chosen[i] = j
+                used.add(j)
+        for i, e in enumerate(c['expect']):
+            if i not in chosen:
+                problems.append('nenhuma pausa livre perto de %s s' % e['near'])
                 continue
-            st, du = min(near, key=lambda s: abs(s[0] - float(e['near'])))
+            st, du = found[chosen[i]]
             if abs(du - float(e['dur'])) > float(e['tol']):
                 problems.append('pausa em %.3f s com %.3f s (esperado %s ± %s)' % (st, du, e['dur'], e['tol']))
         if 'count' in c and len(found) != int(c['count']):
@@ -448,16 +491,19 @@ def check(c):
     if t == 'junction_peaks':
         f = target(c)
         peaks = window_peaks(f, float(c.get('window_ms', 20)))
-        limit = float(c.get('max_db', 6))
-        worst, where = -1e9, 0
-        for k in range(len(peaks)):
-            neighbours = [peaks[j] for j in (k - 1, k + 1) if 0 <= j < len(peaks)]
+        limit, floor = float(c.get('max_db', 6)), float(c.get('floor_db', -40))
+        level = [max(p, floor) for p in peaks]
+        worst, where = 0.0, 0
+        # A click split across two windows raises both, so each window is compared with the windows
+        # two and three steps away on each side. The first and last windows are not junctions.
+        for k in range(1, len(level) - 1):
+            neighbours = [level[j] for j in (k - 3, k - 2, k + 2, k + 3) if 0 <= j < len(level)]
             if not neighbours:
                 continue
-            rise = peaks[k] - max(neighbours)
+            rise = level[k] - max(neighbours)
             if rise > worst:
                 worst, where = rise, k
-        return worst <= limit, '%s maior salto %.1f dB acima das janelas vizinhas em %.2f s (máximo %s dB)' % (
+        return worst <= limit, '%s maior salto de agudos %.1f dB acima das janelas vizinhas em %.2f s (máximo %s dB)' % (
             os.path.basename(f), worst, where * float(c.get('window_ms', 20)) / 1000.0, limit)
     if t == 'av_drift':
         f = target(c)
@@ -477,9 +523,16 @@ def check(c):
         size = os.path.getsize(f)
         return size <= c['bytes'], '%s %d bytes (máximo %s)' % (os.path.basename(f), size, c['bytes'])
     if t in ('file_absent', 'file_exists'):
-        pattern = os.path.join(out_dir, c['glob'])
-        hits = sorted(glob.glob(pattern, recursive=True)) if os.path.isdir(out_dir) else []
-        names = ', '.join(os.path.relpath(h, out_dir) for h in hits[:5])
+        # Paths relative to the output folder, hidden names included; * also crosses folders
+        hits = []
+        if os.path.isdir(out_dir):
+            for base, dirs, files in os.walk(out_dir):
+                for name in dirs + files:
+                    rel = os.path.relpath(os.path.join(base, name), out_dir).replace(os.sep, '/')
+                    if fnmatch.fnmatchcase(rel, c['glob']) or fnmatch.fnmatchcase(name, c['glob']):
+                        hits.append(rel)
+        hits.sort()
+        names = ', '.join(hits[:5])
         if t == 'file_absent':
             return not hits, ('nenhum %s' % c['glob']) if not hits else ('encontrado: %s' % names)
         return bool(hits), ('encontrado: %s' % names) if hits else ('nenhum %s em %s' % (c['glob'], out_dir))

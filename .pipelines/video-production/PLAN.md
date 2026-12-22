@@ -343,6 +343,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
   - `make-fixtures.sh [--out <pasta>] [--force] [F1 ...]`: tons por `aevalsrc` (precisão de amostra nas pausas), F5 em 4:4:4 (4:2:0 não aceita dimensão ímpar), F14 com trechos de 1,0 s (44,2 s), F8 com `random()` semeado com 1 e 2.
 - Arquivos afetados: `video-production/scripts/check-evals.sh`, `make-fixtures.sh`, `tests/fakes/make-fake-ffmpeg.sh`, `.pipelines/video-production/tools/`.
 
+## D31 — Achados da revisão da fase 02
+- Data: 2026-12-22
+- Origem: code-review
+- Descrição: a revisão `xhigh` da fase 02 trouxe 15 achados (11 importantes), todos introduzidos pela fase: `junction_peaks` não via corte seco num tom (o pico da amostra não muda) e perdia estalo na fronteira de duas janelas; `av_drift` e `duration` por faixa liam o contêiner em MKV; o FFmpeg falso respondia `-h filter=X` diferente do real, deixava passar filtro com `@nome` ou em arquivo de script e encoder escolhido pelo nome do codec, não gravava o log sem a variável de ambiente e mostrava a versão real no banner; `check-e2e.sh` reescrevia o `checks.txt` depois da limpeza, contava mais de 3 execuções e saía 0 sem casos; `silence_gaps` usava a mesma pausa para duas expectativas; `srt_rules` reprovava 2 quadros truncados em milissegundos; tipos de campo sem validação; `file_absent` não via arquivo oculto.
+- Opções: A) corrigir todos, com teste que falha sem a correção; B) corrigir só os importantes.
+- Decisão: A (modo autônomo). `junction_peaks` mede o pico de cada janela de 20 ms depois de um passa-alta de 3 kHz (3 estágios), com piso de −40 dBFS, compara cada janela com as que estão a 2 e 3 janelas de distância e ignora a primeira e a última (emenda no *Método* da fase 02). O FFmpeg falso responde `-h filter=X` e `-h encoder=X` como o FFmpeg 6.1 (mensagem na saída padrão, código 0) e recebe o caminho do log como 5º argumento (emenda nos *Entregáveis* da fase 02 e no RUNBOOK). Limite registrado: o encoder padrão de um contêiner não é conferido pelo falso (os encoders ocultos dos casos são `libx265` e `libsvtav1`, que nenhum contêiner usa como padrão).
+- Arquivos afetados: `video-production/scripts/check-evals.sh`, `tests/fakes/make-fake-ffmpeg.sh`, `tests/test-check-evals.sh`, `tests/test-fake-ffmpeg.sh`, `.pipelines/video-production/tools/*`; emendas na fase 02 e no RUNBOOK.
+
 ## Riscos e pontos a validar
 
 Riscos:

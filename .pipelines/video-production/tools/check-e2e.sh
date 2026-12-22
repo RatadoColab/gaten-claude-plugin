@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Pipeline tool (D4): decides the end-to-end cases of a skill from the skill-creator workspaces.
 # For each run-K of with_skill in the newest iteration (or the one asked for), runs check-evals.sh
-# on run-K/inputs/edit/ and writes run-K/checks.txt; when the media were already deleted (D12),
-# reads the checks.txt kept from before. A case passes with 2 or more approved runs out of 3.
+# on run-K/inputs/edit/ and writes run-K/checks.txt while the source files listed in
+# run-K/inputs.sha256 are all there; once they were deleted after the phase (D12), reads the
+# checks.txt kept from before and never overwrites it. A case needs exactly 3 runs (run-1 to run-3)
+# and passes with 2 or more approved.
 # Usage: bash check-e2e.sh <skill> <id> [--iteration <name>]
 #        bash check-e2e.sh <skill> --all [--iteration <name>]
 #        bash check-e2e.sh --all [--iteration <name>]
@@ -52,30 +54,51 @@ iteration_dir() {
   printf '%s\n' "$bestdir"
 }
 
-# Prints the case ids of an evals.json, one per line
+# Prints the case ids of an evals.json, one per line; fails on an unreadable file or no case
 case_ids() {
   python3 -c 'import json, sys
-for c in json.load(open(sys.argv[1], encoding="utf-8")).get("evals", []):
-    print(c.get("id"))' "$1"
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+ids = [str(c.get("id")) for c in d.get("evals", []) if isinstance(c, dict)] if isinstance(d, dict) else []
+print("\n".join(ids))
+sys.exit(0 if ids else 1)' "$1" 2>/dev/null
+}
+
+# Succeeds when every source file listed in run-K/inputs.sha256 is still in run-K/inputs/
+sources_present() {
+  local r="$1" line name
+  [ -d "$r/inputs" ] || return 1
+  [ -f "$r/inputs.sha256" ] || return 0
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    name="${line#* }"; name="${name# }"; name="${name#\*}"
+    [ -f "$r/inputs/$name" ] || return 1
+  done < "$r/inputs.sha256"
+  return 0
 }
 
 # Decides one case; prints the runs and the verdict; returns 0, 1 or 2
 check_case() {
   local sk="$1" cid="$2" evals="$evals_dir/$1/evals.json" itdir runs r rc total=0 approved=0 skipped=0
   [ -f "$evals" ] || { echo "ERRO: $evals não existe"; return 2; }
-  case_ids "$evals" 2>/dev/null | grep -qxF -- "$cid" || { echo "ERRO: caso $cid não está em $evals"; return 2; }
+  case_ids "$evals" | grep -qxF -- "$cid" || { echo "ERRO: caso $cid não está em $evals (ou o arquivo é inválido)"; return 2; }
   itdir=$(iteration_dir "$sk") || { echo "ERRO: iteração ${iteration:-mais recente} ausente em $ws/$sk"; return 2; }
   runs="$itdir/eval-$cid/with_skill"
   [ -d "$runs" ] || { echo "ERRO: $runs não existe"; return 2; }
-  for r in $(cd "$runs" && ls -d run-* 2>/dev/null | sort -t- -k2 -n); do
+  local extra
+  extra=$(cd "$runs" && for x in run-*; do [ -d "$x" ] || continue; case "${x#run-}" in 1|2|3) ;; *) printf '%s ' "$x" ;; esac; done)
+  if [ -n "$extra" ]; then
+    echo "$sk $cid: execuções além de run-1 a run-3 em ${itdir##*/}: $extra(são exigidas exatamente 3)"; return 1
+  fi
+  for r in 1 2 3; do
+    r="$runs/run-$r"
+    [ -d "$r" ] || continue
     total=$((total + 1))
-    r="$runs/$r"
     if [ -f "$r/skipped.txt" ]; then
       skipped=$((skipped + 1))
       echo "$sk $cid ${r##*/}: pulado: $(head -n 1 "$r/skipped.txt")"
       continue
     fi
-    if [ -d "$r/inputs" ]; then
+    if sources_present "$r"; then
       bash "$check_evals" "$evals" "$cid" "$r/inputs/edit" > "$r/checks.txt" 2>&1
       rc=$?
       printf '# exit=%s\n' "$rc" >> "$r/checks.txt"
@@ -83,7 +106,7 @@ check_case() {
       rc=$(sed -n 's/^# exit=\([0-9]*\)$/\1/p' "$r/checks.txt" | tail -n 1)
       [ -n "$rc" ] || rc=2
     else
-      echo "$sk $cid ${r##*/}: sem inputs/ nem checks.txt"
+      echo "$sk $cid ${r##*/}: sem as mídias de origem nem checks.txt"
       continue
     fi
     if [ "$rc" -eq 0 ]; then
@@ -112,8 +135,10 @@ if [ "$all" -eq 1 ]; then
   [ -n "$skills" ] || { echo "ERRO: nenhuma skill em $evals_dir"; exit 2; }
   for sk in $skills; do
     [ -f "$evals_dir/$sk/evals.json" ] || { echo "ERRO: $evals_dir/$sk/evals.json não existe"; exit 2; }
-    for cid in $(case_ids "$evals_dir/$sk/evals.json"); do pairs="$pairs $sk/$cid"; done
+    ids=$(case_ids "$evals_dir/$sk/evals.json") || { echo "ERRO: $evals_dir/$sk/evals.json inválido ou sem casos"; exit 2; }
+    for cid in $ids; do pairs="$pairs $sk/$cid"; done
   done
+  [ -n "$pairs" ] || { echo "ERRO: nenhum caso encontrado"; exit 2; }
 else
   pairs="$skill/$id"
 fi
