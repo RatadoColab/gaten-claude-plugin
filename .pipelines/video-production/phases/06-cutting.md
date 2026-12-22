@@ -134,9 +134,13 @@ Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela ac
 
 `high` — molde do lote de skills e revisão de integração `Base..HEAD` do meio do caminho (ponto R3).
 
+## Modo
+
+`assistido` — molde do lote: o André vê as primeiras saídas das skills antes de as fases 07 a 14 copiarem o padrão (D28).
+
 ## Decisões
 
-D6 (5 casos) e D16 a D20 do `PLAN.md`.
+D6 (5 casos), D16 a D20 e D28 do `PLAN.md`.
 
 ## Emendas
 

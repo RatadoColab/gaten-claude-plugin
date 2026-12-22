@@ -20,7 +20,7 @@ Gerado na Etapa 1 (seção 4.6 do `ptp.md`) e aprovado junto com o portão. Até
 5. Ler, por caminho, `fullstack-development/commands/pipeline-ptp.md` e `fullstack-development/pipelines/ptp.md`: os comandos do `fullstack-development` podem não estar carregados na nuvem. `review-spec` e `release-review` também são lidos por caminho. `/code-review` e `/security-review` são skills da própria sessão. O `security-reviewer` roda como subagente `general-purpose` com `fullstack-development/agents/security-reviewer.md` como prompt.
 6. Não usar `claude -p`, `claude plugin eval` nem o `run_loop` na nuvem: falham sem login (D11). `claude plugin validate` funciona.
 
-Ao fechar a fase: push; depois, apagar as mídias de `workspaces/<skill>/` (ficam `*.json`, `checks.txt`, `response.md` e o `iteration-log.md` versionado). Antes de pausar com trabalho aberto: commit `wip: <fase> - <o quê>` e push.
+Ao fechar a fase: push (no modo autônomo, só na parada, com o ok do André; D28); depois, apagar as mídias de `workspaces/<skill>/` (ficam `*.json`, `checks.txt`, `response.md` e o `iteration-log.md` versionado). Antes de pausar com trabalho aberto: commit `wip: <fase> - <o quê>` e push (fora da sequência autônoma).
 
 ## Execução no computador do André (fases 16, 19 e 20, D11, D27)
 
@@ -49,7 +49,7 @@ A fase 06 (`cutting`) é o **molde**: o procedimento é conferido nela e corrigi
 2. Rascunho de `skills/<base|domains>/<skill>/SKILL.md` (≤ 1.500 palavras como alvo, 2.000 de teto, arquivo inteiro) e `references/*.md` por tópico, com os "Termos obrigatórios" da spec da fase.
 3. `video-production/evals/skills/<skill>/evals.json` com os casos e valores da tabela "Casos e valores esperados" da spec da fase (RF-25; desvio declarado do `skill-creator`, que trata o `evals.json` como formato antigo). Entradas de texto do caso (JSON de palavras, `package.json`) em `evals/skills/<skill>/files/`.
 4. Para cada caso e execução: `run-K/inputs/` com a cópia do fixture e `run-K/inputs.sha256`; `eval_metadata.json` no diretório do caso; executor com o prompt abaixo; depois `check-e2e.sh` grava `run-K/checks.txt`; o grader do `skill-creator` (`agents/grader.md`) recebe as `expectations` e as linhas `PASS|FAIL` do `checks.txt` e grava `grading.json`.
-5. Iteração 1: 3 execuções `with_skill` e 3 `without_skill` (sem o plugin, D16) em `workspaces/<skill>/iteration-1/eval-<id>/{with_skill,without_skill}/run-K/`. `aggregate_benchmark` → `benchmark.json`. `generate_review.py --static /mnt/project-files/video-production/reviews/<skill>-iteration-N.html` para o André; o `feedback.json` que ele enviar volta para o workspace.
+5. Iteração 1: 3 execuções `with_skill` e 3 `without_skill` (sem o plugin, D16) em `workspaces/<skill>/iteration-1/eval-<id>/{with_skill,without_skill}/run-K/`. `aggregate_benchmark` → `benchmark.json`. `generate_review.py --static /mnt/project-files/video-production/reviews/<skill>-iteration-N.html`: nas fases assistidas, para o André, e o `feedback.json` que ele enviar volta para o workspace; no autônomo (D28), a análise do benchmark (`agents/analyzer.md`) substitui o retorno dele e fica registrada no `iteration-log.md`.
 6. Iteração 2 com as melhorias; `evals/skills/<skill>/iteration-log.md` com data, taxa com e sem o plugin (do `benchmark.json`) e o que mudou.
 7. Linha da skill na tabela do router; `validate-router.sh`, `check-skills.sh`, `test-evals-values.sh <skill>` e `test-skill-content.sh <skill>`.
 8. A `description` das skills não registradas não passa pelo `run_loop` (D-5 da spec).
@@ -98,7 +98,7 @@ Regra: o alvo do projeto (bash compatível com 3.2, FFmpeg ≥ 6.1 com decisão 
 | R9 | fase 18 | high | revisão de segurança (a própria fase) e `/code-review high` no commit de correção |
 | R10 | fases 19–20 | xhigh | revisão final da branch contra a `develop` e `release-review`, depois das provas das duas máquinas |
 
-Grupo cujo delta acumulado passar do `Teto de delta:` é dividido em dois pontos.
+Grupo cujo delta acumulado passar do `Teto de delta:` é dividido em dois pontos. No modo autônomo (D28) a revisão é por fase, no nível da spec mais um degrau (seção 6.3), e esta tabela vale só para as fases assistidas e como foco das revisões.
 
 ## Ferramentas de revisão (pré-voo de 2026-12-22)
 

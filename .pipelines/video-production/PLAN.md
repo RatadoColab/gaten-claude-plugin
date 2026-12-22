@@ -3,7 +3,7 @@
 Pipeline: PTP
 Aberto em: 2026-12-22
 Versionamento: versionado
-Modo: assistido
+Modo: autônomo (exceções assistidas: fases 05, 06, 16, 19 e 20; D28)
 Teto de gasto: sem gasto externo
 Teto de delta: 2500 linhas
 Git: repositório
@@ -33,7 +33,7 @@ Portão: pendente
 | Autorizado | Limite |
 |---|---|
 | Commits locais na `feature/video-production` | Um por fase (mais os de correção de revisão), padrão `video-production: fase N - <tema>`, depois dos testes; `wip:` antes de pausar |
-| `git push` da `feature/video-production` | Só no modo assistido, ao fechar cada fase e depois de cada commit `wip:` (D12); nunca `--force` |
+| `git push` da `feature/video-production` | Só nas fases assistidas, ao fechar a fase e depois de cada commit `wip:` (D12), e ao fim de uma sequência autônoma com o ok do André; nunca durante a sequência autônoma (seção 6.3) nem com `--force` |
 | Escrita em arquivos do repositório | Só em `video-production/`, `.pipelines/video-production/`, `.claude-plugin/marketplace.json` (acrescentar a entrada), `.gitignore` (acrescentar 3 linhas), `README.md` da raiz (fases 17 e 19, só acréscimos) e `.claude/specs/video-production.md` (só as emendas aprovadas no portão: D1, D3, D5, D6, D7, D14, D25) |
 | Escrita fora do repositório, na nuvem | Diretórios temporários (`mktemp -d`) e `/mnt/project-files/video-production/` (workspaces, revisões estáticas, vídeos reais; D12, D14) |
 | Escrita fora do repositório, no computador do André | Diretórios temporários, `~/.cache/video-production/` (modelos, fase 20) e o comando temporário que o `run_loop` grava em `.claude/commands/` do projeto, removido ao fim (fase 16) |
@@ -313,6 +313,13 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 - Decisão: decidido pelo André: nuvem nas fases 01 a 15, 17 e 18, sem instalação; computador do André nas fases 16, 19 e 20; as instalações acontecem lá, na fase 20.
 - Arquivos afetados: `PLAN.md`, `RUNBOOK.md`, fases 02, 05, 07, 20.
 
+## D28 — Modo autônomo nas fases da nuvem
+- Data: 2026-12-22
+- Origem: emenda
+- Descrição: o André pediu o modo autônomo.
+- Decisão: decidido pelo André: modo global autônomo; fases 05 (vídeos), 06 (molde, para ele ver as primeiras saídas), 16, 19 e 20 (computador dele) com `Modo: assistido`. Sequências previstas: 01 a 04; parada na 06 (a 05 é adiada se não houver vídeos, D26); 07 a 15; parada na 16; 17 e 18; depois 19 e 20. No autônomo não há push (seção 6.3): os commits ficam locais e o push é pedido ao André em cada parada. Revisão por fase, um nível acima do da spec; sem a revisão humana das saídas do `skill-creator`, exceto na fase 06.
+- Arquivos afetados: `PLAN.md`, `RUNBOOK.md`, fase 06.
+
 ## Riscos e pontos a validar
 
 Riscos:
@@ -324,6 +331,7 @@ Riscos:
 - R6 — Scripts do `skill-creator` com skills aninhadas lidas por caminho: não conferido; pré-voo da fase 06.
 - R7 — Container da nuvem recriado no meio de uma fase: perde o que não foi commitado e enviado (D12; o início de sessão do RUNBOOK refaz o clone, o link e os fixtures).
 - R8 — Espaço da pasta do projeto com workspaces e vídeos; mitigado apagando as mídias depois de cada fase (D12).
+- R10 — Sequência autônoma longa sem push: se o ambiente da nuvem for descartado antes da parada, os commits locais se perdem (o descarte só acontece depois de um tempo parado; D28).
 - R9 — O executor (subagente) não reproduz o Claude com o plugin carregado de verdade: o disparo e o carregamento real só são provados nas fases 16 e 19.
 
 Pontos a validar com o André no portão:
@@ -331,7 +339,7 @@ Pontos a validar com o André no portão:
 2. Sessões no computador dele para as fases 16, 19 e 20 (D11, D27), com as instalações da fase 20 feitas lá, e vídeos reais de teste no projeto para a fase 05 (D26).
 3. PR único no fim ou um por entrega (D1).
 4. Pipeline versionado e a regra de pendências (D2).
-5. Modo assistido, teto de delta de 2500 linhas por fase e a tabela de autorização.
+5. Modo autônomo com as exceções de D28 (escolhido pelo André), teto de delta de 2500 linhas por fase e a tabela de autorização.
 6. Emendas à spec (D3, D5, D6, D7, D14, D25), as escolhas do executor (D16, D17) e o público-alvo em aberto (D-8 da spec).
 7. Formato da tag (P-003).
 
