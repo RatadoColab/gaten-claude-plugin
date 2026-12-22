@@ -56,6 +56,25 @@ case_workspace() {
   assert "workspace do skill-creator não muda a contagem" equals "$out" "$(bash "$VP_DIR/scripts/validate-router.sh")"
 }
 
+case_row_format() {
+  local d out rc router
+  d=$(copy_plugin)
+  router="$d/skills/video-production-router/SKILL.md"
+  sed 's#| base/video-base/SKILL.md |#|   base/video-base/SKILL.md     |#' "$router" > "$router.new" && mv "$router.new" "$router"
+  assert "linha da tabela com espaços extras é lida" bash "$d/scripts/validate-router.sh"
+  d=$(copy_plugin)
+  router="$d/skills/video-production-router/SKILL.md"
+  sed 's/$/\r/' "$router" > "$router.new" && mv "$router.new" "$router"
+  assert "router com fim de linha CRLF é lido" bash "$d/scripts/validate-router.sh"
+  d=$(copy_plugin)
+  mkdir -p "$d/skills/domains/export/youtube"
+  printf -- '---\nname: y\ndescription: x\n---\n' > "$d/skills/domains/export/youtube/SKILL.md"
+  printf '| youtube | teste | domains/export/youtube/SKILL.md |\n' >> "$d/skills/video-production-router/SKILL.md"
+  out=$(bash "$d/scripts/validate-router.sh"); rc=$?
+  assert "skill aninhada com linha na tabela: sai 0" equals "$rc" 0
+  assert "skill aninhada entra na contagem" contains "$out" "OK: 2 skills"
+}
+
 case_no_router() {
   local d rc
   d=$(copy_plugin)
@@ -64,4 +83,4 @@ case_no_router() {
   assert "sem router: sai 1" equals "$rc" 1
 }
 
-run_cases "ok row_without_file file_without_row workspace no_router" "$@"
+run_cases "ok row_without_file file_without_row workspace row_format no_router" "$@"

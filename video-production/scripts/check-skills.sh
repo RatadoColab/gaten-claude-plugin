@@ -13,18 +13,25 @@ skills_dir="${skills_dir%/}"
 [ -d "$skills_dir" ] || { echo "ERRO: diretório de skills não encontrado: $skills_dir"; exit 2; }
 
 # Prints one line per code block longer than the limit, and one for a fence left open.
-# A block is closed by a fence of the same kind (``` or ~~~); the fence lines are not counted.
+# A fence is 3 or more backticks or tildes; it is closed by a line with the same character,
+# at least as many of them and nothing else but spaces. The fence lines are not counted.
 check_blocks() {
-  awk -v max="$max_block" '
+  tr -d '\r' < "$1" | awk -v max="$max_block" '
+    function fence(s,   c, n) {
+      sub(/^[ \t]*/, "", s)
+      c = substr(s, 1, 1)
+      if (c != "`" && c != "~") return ""
+      n = 0
+      while (substr(s, n + 1, 1) == c) n++
+      if (n < 3) return ""
+      rest = substr(s, n + 1)
+      return c n
+    }
     {
-      line = $0
-      sub(/^[ \t]*/, "", line)
-      kind = ""
-      if (substr(line, 1, 3) == "```") kind = "`"
-      else if (substr(line, 1, 3) == "~~~") kind = "~"
+      f = fence($0)
       if (open == "") {
-        if (kind != "") { open = kind; start = NR; count = 0 }
-      } else if (kind == open) {
+        if (f != "") { open = f; start = NR; count = 0 }
+      } else if (f != "" && substr(f, 1, 1) == substr(open, 1, 1) && substr(f, 2) + 0 >= substr(open, 2) + 0 && rest ~ /^[ \t]*$/) {
         if (count > max) printf "bloco de código com %d linhas na linha %d (máximo %d)\n", count, start, max
         open = ""
       } else {
@@ -32,17 +39,24 @@ check_blocks() {
       }
     }
     END { if (open != "") printf "bloco de código sem fechamento na linha %d\n", start }
-  ' "$1"
+  '
 }
 
 status=0
 total=0
-while IFS= read -r f; do
+while IFS= read -r rel; do
   total=$((total + 1))
-  rel="${f#"$skills_dir"/}"
+  f="$skills_dir/$rel"
   dir=$(dirname "$f")
 
+  if [ ! -f "$f" ] || [ ! -r "$f" ]; then
+    echo "FALHA: $rel não pode ser lido"; status=1; continue
+  fi
+
   words=$(wc -w < "$f" | tr -d ' ')
+  case "$words" in
+    ''|*[!0-9]*) echo "FALHA: $rel: contagem de palavras inválida"; status=1; continue ;;
+  esac
   if [ "$words" -gt "$max_words" ]; then
     echo "FALHA: $rel tem $words palavras (máximo $max_words)"; status=1
   fi
@@ -53,8 +67,8 @@ while IFS= read -r f; do
     status=1
   fi
 
-  # Pointers are resolved from the folder of the SKILL.md (a leading ../ is kept)
-  pointers=$(grep -oE '(\.\./)*references/[A-Za-z0-9_-]+\.md' "$f" | LC_ALL=C sort -u)
+  # Pointers keep the folders written before references/ and are resolved from the SKILL.md folder
+  pointers=$(grep -oE '([A-Za-z0-9_.-]+/)*references/[A-Za-z0-9_-]+\.md' "$f" | LC_ALL=C sort -u)
   if [ -n "$pointers" ]; then
     while IFS= read -r p; do
       if [ ! -f "$dir/$p" ]; then
@@ -62,7 +76,7 @@ while IFS= read -r f; do
       fi
     done <<<"$pointers"
   fi
-done < <(find "$skills_dir" -name SKILL.md -not -path '*-workspace/*' | LC_ALL=C sort)
+done < <(cd "$skills_dir" && find . -name SKILL.md -not -path '*-workspace/*' | sed 's|^\./||' | LC_ALL=C sort)
 
 if [ "$total" -eq 0 ]; then
   echo "ERRO: nenhum SKILL.md em $skills_dir"; exit 2

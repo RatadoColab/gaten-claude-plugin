@@ -31,6 +31,12 @@ case_cases() {
   assert "caso pedido roda sozinho" equals "$(run_body 'case_a() { assert "a" true; }; case_b() { assert "b" false; }; run_cases "a b" a')" 0
 }
 
+case_fails_with() {
+  assert "fails_with aceita o código pedido" fails_with 3 bash -c 'exit 3'
+  assert "fails_with recusa outro código" must_fail fails_with 1 bash -c 'exit 2'
+  assert "fails_with recusa sucesso" must_fail fails_with 1 true
+}
+
 case_path_without() {
   local p
   p=$(path_without jq)
@@ -38,4 +44,4 @@ case_path_without() {
   assert "path_without mantém as demais ferramentas" env PATH="$p" bash -c 'command -v sed'
 }
 
-run_cases "must_fail assert cases path_without" "$@"
+run_cases "must_fail assert cases fails_with path_without" "$@"

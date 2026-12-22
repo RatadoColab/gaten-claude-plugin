@@ -14,8 +14,10 @@ router="$skills_dir/video-production-router/SKILL.md"
 [ -f "$router" ] || { echo "ERRO: router não encontrado em $router"; exit 1; }
 
 # Paths listed in the router table (last column of each row)
-listed=$(grep -oE '\| [a-z]+/[a-zA-Z0-9_-]+/SKILL\.md \|?$' "$router" \
-  | grep -oE '[a-z]+/[a-zA-Z0-9_-]+/SKILL\.md' | sort -u)
+# (padding spaces and a CRLF line end are tolerated; nested folders are allowed)
+listed=$(tr -d '\r' < "$router" \
+  | grep -oE '\|[[:space:]]+[a-z]+/[a-zA-Z0-9_/-]+/SKILL\.md[[:space:]]*\|?[[:space:]]*$' \
+  | grep -oE '[a-z]+/[a-zA-Z0-9_/-]+/SKILL\.md' | sort -u)
 
 # SKILL.md files on disk, excluding the router itself and skill-creator workspaces
 actual=$(cd "$skills_dir" && find . -name SKILL.md -not -path './video-production-router/*' -not -path '*-workspace/*' \

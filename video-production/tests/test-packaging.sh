@@ -19,12 +19,15 @@ case_marketplace() {
   while IFS= read -r s; do
     assert "source é diretório: $s" test -d "$REPO_ROOT/$s"
   done < <(jq -r '.plugins[].source' "$market")
-  local before after
-  before=$(git -C "$REPO_ROOT" show origin/develop:.claude-plugin/marketplace.json 2>/dev/null \
+  # Compared with the point where the branch left develop (D15), not with the tip of develop
+  local base before after
+  base=$(git -C "$REPO_ROOT" merge-base origin/develop HEAD 2>/dev/null)
+  assert "origin/develop disponível para comparar (merge-base)" test -n "$base"
+  before=$(git -C "$REPO_ROOT" show "$base:.claude-plugin/marketplace.json" 2>/dev/null \
     | jq -c '.plugins[]|select(.name=="fullstack-development")')
   after=$(jq -c '.plugins[]|select(.name=="fullstack-development")' "$market")
-  assert "origin/develop disponível para comparar" test -n "$before"
-  assert "entrada do fullstack-development igual à da origin/develop" equals "$after" "$before"
+  assert "entrada do fullstack-development lida no ponto de saída da develop" test -n "$before"
+  assert "entrada do fullstack-development igual à do ponto de saída da develop" equals "$after" "$before"
 }
 
 case_manifest() {
@@ -40,31 +43,45 @@ case_gitignore() {
   for line in video-production/evals/results video-production/evals/workspaces video-production/evals/fixtures; do
     assert "linha no .gitignore sem barra final: $line" grep -qx "$line" "$REPO_ROOT/.gitignore"
   done
-  # The workspaces folder is a symlink in the cloud sessions (D12): it must be ignored too
-  local link="$VP_DIR/evals/workspaces" made=0
-  if [ ! -e "$link" ] && [ ! -L "$link" ]; then
-    mkdir -p "$VP_DIR/evals" "$T_TMP/ws"
-    ln -s "$T_TMP/ws" "$link"
-    made=1
-  fi
-  assert "git ignora o link simbólico dos workspaces" git -C "$REPO_ROOT" check-ignore -q video-production/evals/workspaces
-  if [ "$made" -eq 1 ]; then
-    rm -f -- "$link"
-    rmdir "$VP_DIR/evals" 2>/dev/null
+  # The workspaces folder is a symlink in the cloud sessions (D12): checked in a scratch
+  # repository with the same .gitignore, so the real checkout is never touched
+  local r="$T_TMP/ignore-repo"
+  mkdir -p "$r/video-production/evals" "$T_TMP/ws"
+  git -C "$r" init -q
+  cp "$REPO_ROOT/.gitignore" "$r/.gitignore"
+  ln -s "$T_TMP/ws" "$r/video-production/evals/workspaces"
+  assert "git ignora o link simbólico dos workspaces" git -C "$r" check-ignore -q video-production/evals/workspaces
+  assert "git status não lista o link dos workspaces" equals "$(git -C "$r" status --porcelain -- video-production)" ""
+  if [ -L "$VP_DIR/evals/workspaces" ] || [ -d "$VP_DIR/evals/workspaces" ]; then
+    assert "git ignora os workspaces reais do checkout" git -C "$REPO_ROOT" check-ignore -q video-production/evals/workspaces
   fi
   assert "git ignora os fixtures" git -C "$REPO_ROOT" check-ignore -q video-production/evals/fixtures/F1.mp4
   assert "git ignora os resultados de eval" git -C "$REPO_ROOT" check-ignore -q video-production/evals/results/x.json
-  assert "git não ignora a evidência versionada das skills" must_fail git -C "$REPO_ROOT" check-ignore -q video-production/evals/skills/video-base/evals.json
+  assert "git não ignora a evidência versionada das skills" fails_with 1 git -C "$REPO_ROOT" check-ignore -q video-production/evals/skills/video-base/evals.json
+}
+
+case_line_endings() {
+  local f
+  for f in hooks/allow-skill-read.sh scripts/validate-router.sh skills/video-production-router/SKILL.md .claude-plugin/plugin.json; do
+    assert "fim de linha LF fixado pelo .gitattributes: $f" equals "$(git -C "$REPO_ROOT" check-attr eol -- "video-production/$f" | sed 's/.*: //')" lf
+  done
+  assert "scripts do plugin sem CR" must_fail grep -rlI $'\r' "$VP_DIR/hooks" "$VP_DIR/scripts" "$VP_DIR/tests" "$VP_DIR/skills"
+}
+
+# Copies only what the manifest describes (never the ignored eval media) into a new folder
+copy_manifest_parts() {
+  mkdir -p "$1"
+  cp -R "$VP_DIR/.claude-plugin" "$VP_DIR/hooks" "$VP_DIR/skills" "$1/"
 }
 
 case_validate() {
   assert "claude plugin validate aceita o plugin" claude plugin validate "$VP_DIR"
-  cp -R "$VP_DIR" "$T_TMP/no-name"
+  copy_manifest_parts "$T_TMP/no-name"
   jq 'del(.name)' "$manifest" > "$T_TMP/no-name/.claude-plugin/plugin.json"
-  assert "claude plugin validate reprova manifesto sem name" must_fail claude plugin validate "$T_TMP/no-name"
-  cp -R "$VP_DIR" "$T_TMP/bad-json"
+  assert "claude plugin validate reprova manifesto sem name" fails_with 1 claude plugin validate "$T_TMP/no-name"
+  copy_manifest_parts "$T_TMP/bad-json"
   printf '{"name": "video-production",\n' > "$T_TMP/bad-json/.claude-plugin/plugin.json"
-  assert "claude plugin validate reprova JSON inválido" must_fail claude plugin validate "$T_TMP/bad-json"
+  assert "claude plugin validate reprova JSON inválido" fails_with 1 claude plugin validate "$T_TMP/bad-json"
 }
 
-run_cases "marketplace manifest gitignore validate" "$@"
+run_cases "marketplace manifest gitignore line_endings validate" "$@"

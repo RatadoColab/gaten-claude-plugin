@@ -47,6 +47,20 @@ must_fail() {
   return 0
 }
 
+# Succeeds only when the command exits with the given code (a negative check that cannot
+# pass by accident with "command not found" or a usage error)
+fails_with() {
+  local want="$1" rc
+  shift
+  "$@"
+  rc=$?
+  if [ "$rc" -ne "$want" ]; then
+    echo "esperado sair $want, saiu $rc: $*"
+    return 1
+  fi
+  return 0
+}
+
 # Succeeds when two strings are equal; prints both otherwise
 equals() {
   if [ "$1" = "$2" ]; then

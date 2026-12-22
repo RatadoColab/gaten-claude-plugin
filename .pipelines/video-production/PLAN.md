@@ -322,6 +322,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Decisão: decidido pelo André: modo global autônomo; fases 05 (vídeos), 06 (molde, para ele ver as primeiras saídas), 16, 19 e 20 (computador dele) com `Modo: assistido`. Sequências previstas: 01 a 04; parada na 06 (a 05 é adiada se não houver vídeos, D26); 07 a 15; parada na 16; 17 e 18; depois 19 e 20. No autônomo não há push (seção 6.3): os commits ficam locais e o push é pedido ao André em cada parada. Revisão por fase, um nível acima do da spec; sem a revisão humana das saídas do `skill-creator`, exceto na fase 06.
 - Arquivos afetados: `PLAN.md`, `RUNBOOK.md`, fase 06.
 
+## D29 — Achados da revisão da fase 01
+- Data: 2026-12-22
+- Origem: code-review
+- Descrição: a revisão `xhigh` da fase 01 (modo autônomo, `high` + 1) trouxe 15 achados, todos introduzidos pela fase: exclusão `*-workspace` pelo caminho absoluto no `check-skills.sh`; CRLF no Windows; ponteiro para reference de outra skill; raiz Windows no hook; `sed` sem `jq` pegando outro `file_path`; links simbólicos sob `skills/`; SKILL.md ilegível passando; teste da raiz relativa sem efeito; `must_fail` aceitando qualquer código; linha da tabela com espaços extras ou aninhada; cerca de código mais longa; comparação com a ponta da `develop`; link criado no checkout pelo teste; detector de bash 4+ incompleto; cópia inteira do plugin no teste de validação.
+- Opções: A) corrigir todos, com teste que falha sem a correção; B) corrigir só os 4 importantes.
+- Decisão: A (decidido no modo autônomo). Para o Windows, o hook converte `C:\...` e `C:/...` para `/c/...` só quando a raiz ou o caminho têm letra de unidade; a confirmação real fica no CT-32 (fase 19). `video-production/.gitattributes` fixa LF em `*.sh`, `*.md` e `*.json`. O `test-packaging.sh` compara a entrada do `fullstack-development` com o ponto de saída da `develop` (`git merge-base`), como D15, e testa o link dos workspaces num repositório temporário. Novo auxiliar `fails_with <código>` em `tests/lib.sh` para as verificações negativas.
+- Arquivos afetados: `video-production/hooks/allow-skill-read.sh`, `scripts/check-skills.sh`, `scripts/validate-router.sh`, `.gitattributes`, `tests/*.sh`; emenda na fase 01.
+
 ## Riscos e pontos a validar
 
 Riscos:

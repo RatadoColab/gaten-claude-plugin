@@ -8,12 +8,12 @@ hook="$VP_DIR/hooks/allow-skill-read.sh"
 root="$VP_DIR"
 no_jq_path=$(path_without jq)
 
-# Runs the hook with a JSON input; $1 = "jq" or "nojq"
+# Runs the hook with a JSON input; $1 = "jq" or "nojq"; HOOK_ROOT overrides the plugin root
 run_hook() {
   if [ "$1" = nojq ]; then
-    printf '%s' "$2" | env PATH="$no_jq_path" CLAUDE_PLUGIN_ROOT="$root" bash "$hook"
+    printf '%s' "$2" | env PATH="$no_jq_path" CLAUDE_PLUGIN_ROOT="${HOOK_ROOT:-$root}" bash "$hook"
   else
-    printf '%s' "$2" | env CLAUDE_PLUGIN_ROOT="$root" bash "$hook"
+    printf '%s' "$2" | env CLAUDE_PLUGIN_ROOT="${HOOK_ROOT:-$root}" bash "$hook"
   fi
 }
 
@@ -54,15 +54,59 @@ check_mode() {
   assert "[$m] pasta irmã skills-x/ sem decisão" is_silent "$m" "$(read_input "$root/skills-x/a.md")"
   assert "[$m] .md fora de skills/ do plugin sem decisão" is_silent "$m" "$(read_input "$root/README.md")"
   assert "[$m] skills/ de outro plugin sem decisão" is_silent "$m" "$(read_input "$REPO_ROOT/fullstack-development/skills/x/SKILL.md")"
+  assert "[$m] workspace do skill-creator sob skills/ sem decisão" is_silent "$m" "$(read_input "$root/skills/x-workspace/iteration-1/a.md")"
+  assert "[$m] file_path de outro campo não substitui o do tool_input" is_silent "$m" \
+    "{\"tool_input\":{\"file_path\":\"/etc/passwd\"},\"other\":{\"file_path\":\"$root/skills/x/SKILL.md\"}}"
+}
+
+# Fake plugin with a symlinked file and a symlinked folder under skills/, both pointing outside
+make_link_plugin() {
+  local p="$T_TMP/linkplugin"
+  rm -rf -- "${T_TMP:?}/linkplugin"
+  mkdir -p "$p/skills/real" "$T_TMP/outside"
+  printf 'segredo\n' > "$T_TMP/outside/private.md"
+  printf 'ok\n' > "$p/skills/real/SKILL.md"
+  ln -s "$T_TMP/outside/private.md" "$p/skills/real/notes.md"
+  ln -s "$T_TMP/outside" "$p/skills/linked"
+  printf '%s\n' "$p"
 }
 
 case_jq() { check_mode jq; }
 case_nojq() { check_mode nojq; }
 
-case_relative_root() {
-  local out
-  out=$(read_input "skills/x/SKILL.md" | env CLAUDE_PLUGIN_ROOT=. bash "$hook")
-  assert "raiz do plugin relativa não aprova nada" equals "$out" ""
+# Runs a check with another plugin root (dynamic scope reaches run_hook)
+with_root() {
+  local HOOK_ROOT="$1"
+  shift
+  "$@"
 }
 
-run_cases "jq nojq relative_root" "$@"
+case_symlinks() {
+  local p m
+  p=$(make_link_plugin)
+  for m in jq nojq; do
+    assert "[$m] arquivo real sob skills/ recebe allow" with_root "$p" is_allow "$m" "$(read_input "$p/skills/real/SKILL.md")"
+    assert "[$m] link para arquivo fora do plugin sem decisão" with_root "$p" is_silent "$m" "$(read_input "$p/skills/real/notes.md")"
+    assert "[$m] pasta-link para fora do plugin sem decisão" with_root "$p" is_silent "$m" "$(read_input "$p/skills/linked/private.md")"
+  done
+}
+
+case_roots() {
+  local out m
+  local win_json='{"tool_input":{"file_path":"C:\\p\\vp\\skills\\x\\SKILL.md"}}'
+  for m in jq nojq; do
+    assert "[$m] raiz com barra final aprova o mesmo caminho" with_root "$root/" is_allow "$m" "$(read_input "$root/skills/x/SKILL.md")"
+    assert "[$m] raiz Windows C:\\ aprova caminho Windows sob skills" with_root 'C:\p\vp' is_allow "$m" "$win_json"
+    assert "[$m] raiz /c/ do Git Bash aprova caminho C:/ sob skills" with_root '/c/p/vp' is_allow "$m" "$(read_input 'C:/p/vp/skills/x/SKILL.md')"
+    assert "[$m] raiz Windows com .. no caminho sem decisão" with_root 'C:\p\vp' is_silent "$m" "$(read_input 'C:/p/vp/skills/../../x.md')"
+    assert "[$m] raiz Windows: outra pasta irmã sem decisão" with_root 'C:\p\vp' is_silent "$m" "$(read_input 'C:/p/vp-x/skills/x.md')"
+  done
+  assert "raiz POSIX: barra invertida no caminho não vira separador" \
+    is_silent jq "{\"tool_input\":{\"file_path\":\"${root}\\\\skills/x.md\"}}"
+  out=$(read_input "./skills/x/SKILL.md" | env CLAUDE_PLUGIN_ROOT=. bash "$hook")
+  assert "raiz do plugin relativa (.) não aprova ./skills/" equals "$out" ""
+  out=$(read_input "$root/skills/x/SKILL.md" | env -u CLAUDE_PLUGIN_ROOT bash "$hook")
+  assert "sem CLAUDE_PLUGIN_ROOT, a raiz vem da pasta do hook" contains "$out" '"permissionDecision":"allow"'
+}
+
+run_cases "jq nojq symlinks roots" "$@"

@@ -136,4 +136,4 @@ D3, D9, D13, D14 e D15 do `PLAN.md`.
 
 ## Emendas
 
-Nenhuma.
+- 2026-12-22 — origem D29 da fase 01 — *Método*: o `test-packaging.sh` compara a entrada do `fullstack-development` com `git merge-base origin/develop HEAD` (D15), não com a ponta da `develop`, e confere o link dos workspaces num repositório temporário. *Entregáveis*: `video-production/.gitattributes` (LF em `*.sh`, `*.md`, `*.json`); o hook aceita raiz e caminho com letra de unidade do Windows.
