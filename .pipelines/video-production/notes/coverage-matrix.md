@@ -1,0 +1,101 @@
+# Matriz de cobertura A × B — video-production
+
+Ponto A: nenhum arquivo do plugin. Ponto B: a spec `.claude/specs/video-production.md`. A unidade de cobertura é o caso de teste (CT); os cenários de aceite (CA) e as premissas não conferidas (P1–P16, `.claude/specs/video-production.md:111-126`) são mapeados abaixo.
+
+Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; então `provado (fase NN, AAAA-MM-DD)`.
+
+## Casos de teste
+
+| CT | Origem | Fase | Prova | Estado |
+|---|---|---|---|---|
+| CT-1 | RF-29 | 01 | `validate-router.sh` (OK: 1 skills) | pendente |
+| CT-2 | RF-29 | 01 | `tests/test-validate-router.sh` | pendente |
+| CT-3 | RF-5 | 01 | `tests/test-check-skills.sh` | pendente |
+| CT-4 | RF-7 | 06 | `check-e2e.sh cutting ct-04` | pendente |
+| CT-5 | RF-7 | 06 | `check-e2e.sh cutting ct-05` | pendente |
+| CT-6 | RF-7, D-14 | 06 | `check-e2e.sh cutting ct-06` | pendente |
+| CT-7 | RF-10 | 09 | `check-e2e.sh audio ct-07` | pendente |
+| CT-8 | RF-10 | 09 | `check-e2e.sh audio ct-08` | pendente |
+| CT-9 | RF-9 | 08 | `check-e2e.sh captions ct-09-11` (checker em `test-check-evals.sh srt_rules`, fase 02) | pendente |
+| CT-10 | RF-9 | 08 | `check-e2e.sh captions ct-10` | pendente |
+| CT-11 | RF-9 | 08 | `check-e2e.sh captions ct-09-11` | pendente |
+| CT-12 | RF-15 | 11 | `check-e2e.sh export ct-12` | pendente |
+| CT-13 | RF-15 | 11 | `check-e2e.sh export ct-13` | pendente |
+| CT-14 | RF-15 | 11 | `check-e2e.sh export ct-14` | pendente |
+| CT-15 | RF-13 | 13 | `check-e2e.sh effects ct-15` | pendente |
+| CT-16 | RF-11 | 10 | `check-e2e.sh quality ct-16` | pendente |
+| CT-17 | RF-16, RF-17 | 03 | `test-session-start.sh no-ffmpeg` | pendente |
+| CT-18 | RF-18, RF-8 | 04 + 07 | `check-e2e.sh video-base ct-18-version` e `check-e2e.sh transcription ct-18-whisper` (D8) | pendente |
+| CT-19 | RF-16, RNF-2 | 03 | `test-session-start.sh timing` | pendente |
+| CT-20 | RF-19, RF-14 | 14 | `check-e2e.sh motion-graphics ct-20-remotion` e `ct-20-plain` | pendente |
+| CT-21 | RF-20 | 01 (de novo na 18) | `tests/test-allow-skill-read.sh` | pendente |
+| CT-22 | RF-21 | 15 | `check-e2e.sh new-edit ct-22` | pendente |
+| CT-23 | RF-22 | 19 | manual (D7) | pendente |
+| CT-24 | RF-27, RF-28 | 16 | `tools/check-router-eval.sh` (D7) | pendente |
+| CT-25 | Invariantes, D-15 | 11 | `check-e2e.sh export ct-25` | pendente |
+| CT-26 | RF-8, D-15 | 07 | `check-e2e.sh transcription ct-26` | pendente |
+| CT-27 | RF-1, RF-2 | 01 | `tests/test-packaging.sh` | pendente |
+| CT-28 | RF-3, RNF-1 | 16 | `tests/test-router-limits.sh` | pendente |
+| CT-29 | RF-31 | 17 | `tests/test-docs.sh` | pendente |
+| CT-30 | RF-30 | 02 | `tests/test-check-evals.sh` | pendente |
+| CT-31 | RF-6 | 04 | `check-e2e.sh video-base ct-31` | pendente |
+| CT-32 | RNF-2 | 19 | manual | pendente |
+| CT-33 | RF-12 | 12 | `check-e2e.sh color ct-33-lut`, `ct-33-invalid`, `ct-33-missing` | pendente |
+| CT-34 | RF-23 | 15 | `check-e2e.sh new-edit ct-34` | pendente |
+| CT-35 | D-16, CA-14 | 16 | `tools/smoke-coexist.sh` | pendente |
+| CT-36 | RF-11 | 10 | `check-e2e.sh quality ct-36` | pendente |
+| CT-37 | RF-13 | 13 | `check-e2e.sh effects ct-37` | pendente |
+| CT-38 | D-13, CA-15 | 06 | `check-e2e.sh cutting ct-38` | pendente |
+| CT-39 | RF-10, RF-18 (D5, proposto) | 09 | `check-e2e.sh audio ct-39` | pendente |
+| CT-40 | RF-11, RF-18 (D5, proposto) | 10 | `check-e2e.sh quality ct-40` | pendente |
+| CT-41 | RF-9, RF-18 (D5, proposto) | 08 | `check-e2e.sh captions ct-41` | pendente |
+| CT-42 | RF-14, RF-18 (D5, proposto) | 14 | `check-e2e.sh motion-graphics ct-42` | pendente |
+
+Total: 42 (38 da spec + 4 propostos em D5). Provados: 0 / 42.
+
+## Cenários de aceite
+
+| CA | Fase |
+|---|---|
+| CA-1 | 01 |
+| CA-2 | 01, 16 |
+| CA-3 | 01 a 17 |
+| CA-4 | 06 (ct-04) |
+| CA-5 | 09 (ct-07) |
+| CA-6 | 08 (ca-06) |
+| CA-7 | 11 (ct-12) |
+| CA-8 | 13 (ct-15) |
+| CA-9 | 04 (ca-09) |
+| CA-10 | 16 |
+| CA-11 | 15 (ca-11) |
+| CA-12 | 04, 06 a 15 (`check-skill-evidence.sh`) |
+| CA-13 | todas (`git diff --quiet`) |
+| CA-14 | 03 (hook) e 16 (router) |
+| CA-15 | 06 (ct-38) |
+
+## Premissas não conferidas da spec
+
+| Premissa | Fase que confere |
+|---|---|
+| P1 filtro `whisper` 9.0.x | 07 ou 19 |
+| P2 datas do FFmpeg 9.0 | 04 |
+| P3 FFmpeg no apt, brew, winget | 04 |
+| P4 YouTube | 11 |
+| P5 Netflix pt-BR | 08 |
+| P6 Reels, TikTok, Shorts, WhatsApp | 11 |
+| P7 margens 9:16 | 08 |
+| P8 podcast | 09 |
+| P9 legenda por container | 08 |
+| P10 `atempo` e `pixelize` | 13 |
+| P11 licença do Remotion | 14 |
+| P12 público-alvo (D-8) | portão (André) |
+| P13 `claude plugin eval` | 01 e 16 |
+| P14 scripts do `skill-creator` | 06 |
+| P15 `espeak-ng` pt-BR | 02 |
+| P16 `python3` no Git Bash | 03 e 19 |
+
+## Requisitos sem CT próprio
+
+- RF-4 (conteúdo do router), RF-6 a RF-15 (conteúdo das skills): cobertos pelos casos de ponta a ponta das fases e pela revisão do ponto de agrupamento.
+- RNF-3 (linguagem acessível): `expectations` em texto dos `evals.json`, julgadas pelo grader do `skill-creator`; sem prova por script.
+- Invariante 3 (ordem de queima da legenda): `expectations` dos casos de `captions` e revisão R4; sem check por script (lacuna registrada como P-002).
