@@ -25,7 +25,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-15 | RF-13 | 13 | `check-e2e.sh effects ct-15` | pendente |
 | CT-16 | RF-11 | 10 | `check-e2e.sh quality ct-16` | pendente |
 | CT-17 | RF-16, RF-17 | 03 | `test-session-start.sh no-ffmpeg` | provado (fase 03, 2026-12-22) |
-| CT-18 | RF-18, RF-8 | 04 + 07 | `check-e2e.sh video-base ct-18-version` e `check-e2e.sh transcription ct-18-whisper` (D8) | metade 6.0 provada (fase 04, 2026-12-22); metade whisper pendente (fase 07) |
+| CT-18 | RF-18, RF-8 | 04 + 07 | `check-e2e.sh video-base ct-18-version` e `check-e2e.sh transcription ct-18-whisper` (D8) | provado (fase 04, 2026-12-22, metade 6.0; fase 07, 2026-12-23, metade whisper) |
 | CT-19 | RF-16, RNF-2 | 03 | `test-session-start.sh timing` | provado (fase 03, 2026-12-22) |
 | CT-20 | RF-19, RF-14 | 14 | `check-e2e.sh motion-graphics ct-20-remotion` e `ct-20-plain` | pendente |
 | CT-21 | RF-20 | 01 (de novo na 18) | `tests/test-allow-skill-read.sh` | provado (fase 01, 2026-12-22) |
@@ -33,7 +33,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-23 | RF-22 | 19 (computador do André) | manual (D7) | pendente |
 | CT-24 | RF-27, RF-28 | 16 (de novo na 19) | `tools/check-router-eval.sh --read notes/router-eval-16.json` (D7) | pendente |
 | CT-25 | Invariantes, D-15 | 11 + 19 (D22) | `check-e2e.sh export ct-25` (nome especial) e prova manual da fase 19 (pasta somente leitura) | pendente |
-| CT-26 | RF-8, D-15 | 07 + 20 (D23) | `check-e2e.sh transcription ct-26` (cache semeado; com motor na fase 20) | pendente |
+| CT-26 | RF-8, D-15 | 07 + 20 (D23) | `check-e2e.sh transcription ct-26` (cache semeado; com motor na fase 20) | provado sem motor (fase 07, 2026-12-23); com motor pendente (fase 20) |
 | CT-27 | RF-1, RF-2 | 01 | `tests/test-packaging.sh` | provado (fase 01, 2026-12-22) |
 | CT-28 | RF-3, RNF-1 | 16 | `tests/test-router-limits.sh` | pendente |
 | CT-29 | RF-31 | 17 | `tests/test-docs.sh` | pendente |

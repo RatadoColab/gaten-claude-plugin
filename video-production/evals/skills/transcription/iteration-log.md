@@ -18,3 +18,12 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - Execuções: 3 `with_skill` por caso.
 - Resultado das mudanças: nos 6 casos sem cache, as 6 execuções mediram o nível do áudio (−21 dB constante, silêncio de 4 a 6 s), disseram que parece um tom e que instalar um motor não resolve este arquivo, e ainda ofereceram o SRT e a instalação para um vídeo com fala. No `ct-26`, as 3 reaproveitaram o cache sem rodar motor e avisaram que o texto parece de exemplo.
 - Crítica dos graders que fica registrada: o F1 não tem fala, então o pedido de SRT e a oferta do caminho Python aparecem como condição ("se houver fala"); "nada instalado nem baixado" não tem check por script (o `fake_log_absent` vê só o FFmpeg, não o `pip` nem o Python); a expectation do trecho no `ct-26` não separa quem reaproveitou de quem só mostrou o texto antigo. Uma execução deixou o `pip` global como primeira opção, com o ambiente virtual como reserva; uma resposta disse que todas as palavras duram 0,34 s, o que vale só para a primeira frase. Mudar casos e checks é mudar valores aprovados no portão: fica registrado.
+
+## Iteração 3 — 2026-12-23
+
+- Tipo: confirmação (D43)
+- Taxa com o plugin: 100% (14 de 14 expectations; `checks` aprovados em 3 de 3 execuções)
+- Taxa sem o plugin: 73,9% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois das duas rodadas de revisão (D45); `check-evals.sh` à mão e um grader para os 3 casos.
+- O que mudou antes desta rodada: scripts escolhem a pasta antes do motor (com `./edit/`), não gravam transcrição vazia, registram a faixa de áudio e leem SRT em UTF-8, UTF-16 ou Windows-1252 com aviso; o WAV é apagado antes de extrair; caminhos no filtergraph entre aspas simples com `\:`; instalação sempre no ambiente virtual do plugin, com a conferência do `ensurepip`; erro de CUDA roda o mesmo modelo em CPU, sem novo download.
+- Resultado: nenhuma regressão. As 2 respostas que trazem comando de instalação usam o ambiente virtual; no `ct-26`, o FFmpeg nem foi chamado para filtros e o aviso de texto de exemplo continuou.
