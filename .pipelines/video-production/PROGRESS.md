@@ -2,20 +2,21 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 09 enviadas (`origin/feature/video-production` = `17016a4`). Fase 05 adiada (sem vídeos reais, D26).
-- Fase em andamento: nenhuma. A fase 10 não foi iniciada.
-- Próximo passo exato: numa sessão nova, a fase 10 (`phases/10-quality.md`) com a execução enxuta de D43; este commit de progresso vai junto com o envio da fase 10.
+- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 09 enviadas (`origin/feature/video-production` = `17016a4`); fase 10 concluída em commits locais (`46be84a`, `da2f7c0`, `3d96b0d` e o de fechamento), à espera do ok do André para o push. Fase 05 adiada (sem vídeos reais, D26).
+- Fase em andamento: nenhuma. A fase 11 não foi iniciada.
+- Próximo passo exato: push dos commits locais da fase 10 com o ok do André; depois, numa sessão nova, a fase 11 (`phases/11-export.md`) com a execução enxuta de D43.
 - Arquivos não commitados: nenhum.
-- Pendências abertas: P-001, P-002, P-003, P-004 (o caso do hook falhou mais 1 vez na fase 09, numa rodada da suíte com subagentes rodando; passou isolado e na rodada seguinte).
-- Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions` e `audio`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms).
-- Testes de referência: 14 arquivos de teste, suíte verde (`run.sh`: 13 arquivos do plugin) e `check-assertions` OK.
-- Cobertura provada: 21 / 42, mais o CT-26 só sem motor (CT-7, CT-8 e CT-39 na fase 09).
-- Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 20 milhões; fase 07 cerca de 5 milhões; fase 08 cerca de 9 milhões; fase 09 cerca de 5 milhões (30 execuções e 6 graders), mais as revisões.
+- Pendências abertas: P-001, P-002, P-003, P-004 (o caso do hook falhou mais 1 vez na fase 09, numa rodada da suíte com subagentes rodando; passou isolado e na rodada seguinte; na fase 10, a suíte passou nas 2 rodadas).
+- Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions`, `audio` e `quality`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms; nenhum check da `quality` mede quanto o tremido caiu, e o do `ct-40` passa com a palavra "vidstab").
+- Testes de referência: 14 arquivos de teste, suíte verde (`run.sh`: 13 arquivos do plugin) e `check-assertions` OK; `test-skill-content.sh` exige palavra inteira para termo só de letras e números (D51).
+- Cobertura provada: 24 / 42, mais o CT-26 só sem motor (CT-16, CT-36 e CT-40 na fase 10).
+- Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 20 milhões; fase 07 cerca de 5 milhões; fase 08 cerca de 9 milhões; fase 09 cerca de 5 milhões (30 execuções e 6 graders); fase 10 cerca de 5,7 milhões (30 execuções e 7 graders), mais as revisões.
 
 ## Registro
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-23 | 10 | Skill `quality` (SKILL.md com 1.355 palavras e 3 referências com 2 scripts conferidos no F6, F8, F9 e cópias com defeito), `evals.json` com 3 casos, oráculo e termos nos testes, linha no router (D50); iterações 1 e 2 (com o plugin 95,6% e 100%; sem 48,4% na iteração 1, D43); revisão `high` em 1 rodada (10 achados, nenhum alto, D51); confirmação com 1 execução por caso (16/16); matriz com CT-16, CT-36 e CT-40; início de sessão com o commit `46be84a` puxado do bundle 01-09 | suíte verde, `check-assertions` OK, `check-proofs --run` 12/12, `check-e2e` 3/3 nos 3 casos (iteração 2), `check-skill-evidence` OK (3 iterações); não exercitado: `shellcheck` (ausente; `bash -n` no teste alterado e `ast.parse` nos scripts Python), vídeo real tremido, libvidstab com `fileformat` (o 6.1 não tem), upscale por IA, Windows | Push com o ok do André; depois a fase 11 |
 | 2026-12-23 | 09 | Push de `9d5d212`, `8618dc0`, `c3a8f59` e `17016a4` para `origin/feature/video-production` com o ok do André; Retomada atualizada; mídias das execuções apagadas | `origin/feature/video-production` = `17016a4` antes deste commit; `develop` intocada; sem PR | Fase 10, numa sessão nova |
 | 2026-12-23 | 07 | Push de `38a7cf2`, `c7cbbfd`, `2cfada0` e `6f575ec` para `origin/feature/video-production` com o ok do André; mídias do workspace local apagadas; Retomada atualizada | `origin/feature/video-production` = `6f575ec` antes deste commit; `develop` intocada; sem PR | Fase 08, quando o André pedir |
 | 2026-12-23 | 09 | Skill `audio` (SKILL.md com 1.036 palavras e 3 referências, com o script de normalização em duas passadas conferido no F4), `evals.json` com 3 casos, oráculo e termos nos testes, linha no router, uma linha da `video-base` (pasta `edit/` ao lado do vídeo) (D48); iterações 1 e 2 (com o plugin 100% nas duas; sem 40,0% na iteração 1, D43); revisão `high` em 1 rodada (10 achados, nenhum alto, D49); confirmação com 1 execução por caso (15/15); matriz com CT-7, CT-8 e CT-39 | suíte verde, `check-assertions` OK, `check-proofs --run` 12/12, `check-e2e` 3/3 nos 3 casos (iteração 2), `check-skill-evidence` OK (3 iterações); não exercitado: `shellcheck` (ausente), fala real, pico perto do limite depois do AAC (o F4 tem pico folgado), `arnndn` com modelo, Windows | Push com o ok do André; depois a fase 10 |
@@ -109,6 +110,14 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] Provas do *Critério de pronto* (`check-proofs --run`)
 - [x] Revisão `high` (1 rodada, D49), confirmação (D43) e checagem de impacto
 
+### Fase 10
+- [x] Pré-voo (filtros da estação; duas passadas do vidstab e `deshake` no F8; falso 6.1 sem vidstab; diagnóstico calibrado em cópias com defeito)
+- [x] `SKILL.md` e as 3 referências, com os termos obrigatórios
+- [x] `evals.json`, 2 iterações e `iteration-log.md`
+- [x] Oráculo em `test-evals-values.sh`, termos em `test-skill-content.sh`, linha no router
+- [x] Provas do *Critério de pronto* (`check-proofs --run`)
+- [x] Revisão `high` (1 rodada, D51), confirmação (D43) e checagem de impacto
+
 ## Checagem de impacto
 
 - Fase 01 (2026-12-22): D29 afeta fases futuras — ponteiros entre skills na forma `${CLAUDE_PLUGIN_ROOT}/skills/...` (emendas nas fases 04 e 06, só *Método*) e conferência do hook com raiz `C:\...` no Git Bash (emenda na fase 19, só *Método*). Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
@@ -119,3 +128,4 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - Fase 07 (2026-12-23): D44 vale para as fases com FFmpeg falso (o log do falso é criado vazio no preparo, para um caso que não chama o FFmpeg não reprovar por "log ausente"). D45 mudou uma linha da `video-base` (caminho no filtergraph entre aspas simples, com `\:` dentro e `/` no lugar de `\`), sem reabrir a fase 04: os casos da `video-base` não passam caminho por filtergraph; a fase 08 (`subtitles`, `fontsdir`) confere a regra. A `cutting` lê o JSON da `transcription` sem mudança (conferido com o script de palavras no JSON semeado); a frase dela "quando ela estiver na tabela do router" agora é verdadeira e ficou como está. A fase 20 prova o motor real (CT-26 com motor, P1) e o ambiente virtual. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
 - Fase 08 (2026-12-23): D46 e D47 valem para as fases que desenham sobre o vídeo. Fases 11 (exportação), 13 (reenquadramento e efeitos) e 14 (títulos): a legenda queimada é o último filtro, e o ASS é gerado com a largura e a altura do quadro final, então essas skills passam o tamanho da saída para a `captions` e não põem filtro depois dela; a fase 14 pode reaproveitar a regra de escape do `drawtext` de `escaping.md` (dois níveis, ou `textfile` com `expansion=none`). Fase 15: o comando chama a `captions` por último. Fase 20: CA-6 com a fala do F11. Os nomes fixos `<base>.srt/.vtt/.ass` são um desvio de D-15 registrado em D46. P-002 segue aberta (invariante 3 sem check por script). Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
 - Fase 09 (2026-12-23): D48 mudou uma linha da `video-base` (a pasta `edit/` é a do vídeo, não a pasta onde o comando roda), sem reabrir a fase 04: os casos da `video-base` já gravam ao lado do vídeo. A regra de refazer os tempos do áudio com `asetpts` depois do `loudnorm` vale para as fases 11 (exportação, que normaliza para o destino) e 15 (comando que encadeia as skills); a 11 pode reaproveitar o script de `loudness.md`. A mistura com música em PCM antes da única codificação AAC segue D-13. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
+- Fase 10 (2026-12-23): D50 e D51 valem para as fases que recodificam o vídeo inteiro (11 exportação, 12 cor, 13 efeitos, 15 comando): `-fps_mode passthrough` para não mudar o número de quadros de um VFR sem pedido, áudio copiado só quando o contêiner aceita o codec (PCM de câmera vira AAC 48 kHz em MP4) e aviso das faixas de legenda ou dados que ficam de fora. A fase 15 encadeia a `quality` numa codificação só (`--antes` e `--depois` do script de estabilização, nitidez por último). A fase 13 (velocidade, `minterpolate` só para suavizar) e a 12 (cor e brilho ficam fora do diagnóstico da `quality`) têm a fronteira escrita na skill. O teste de termos agora exige palavra inteira para termo só de letras e números; os termos das fases 04 a 09 passaram assim. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.

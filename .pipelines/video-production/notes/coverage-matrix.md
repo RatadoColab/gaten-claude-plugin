@@ -23,7 +23,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-13 | RF-15 | 11 | `check-e2e.sh export ct-13` | pendente |
 | CT-14 | RF-15 | 11 | `check-e2e.sh export ct-14` | pendente |
 | CT-15 | RF-13 | 13 | `check-e2e.sh effects ct-15` | pendente |
-| CT-16 | RF-11 | 10 | `check-e2e.sh quality ct-16` | pendente |
+| CT-16 | RF-11 | 10 | `check-e2e.sh quality ct-16` | provado (fase 10, 2026-12-23) |
 | CT-17 | RF-16, RF-17 | 03 | `test-session-start.sh no-ffmpeg` | provado (fase 03, 2026-12-22) |
 | CT-18 | RF-18, RF-8 | 04 + 07 | `check-e2e.sh video-base ct-18-version` e `check-e2e.sh transcription ct-18-whisper` (D8) | provado (fase 04, 2026-12-22, metade 6.0; fase 07, 2026-12-23, metade whisper) |
 | CT-19 | RF-16, RNF-2 | 03 | `test-session-start.sh timing` | provado (fase 03, 2026-12-22) |
@@ -43,15 +43,15 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-33 | RF-12 | 12 | `check-e2e.sh color ct-33-lut`, `ct-33-invalid`, `ct-33-missing` | pendente |
 | CT-34 | RF-23 | 15 | `check-e2e.sh new-edit ct-34` | pendente |
 | CT-35 | D-16, CA-14 | 16 (de novo na 19) | `tools/smoke-coexist.sh` | pendente |
-| CT-36 | RF-11 | 10 | `check-e2e.sh quality ct-36` | pendente |
+| CT-36 | RF-11 | 10 | `check-e2e.sh quality ct-36` | provado (fase 10, 2026-12-23) |
 | CT-37 | RF-13 | 13 | `check-e2e.sh effects ct-37` | pendente |
 | CT-38 | D-13, CA-15 | 06 | `check-e2e.sh cutting ct-38` | provado (fase 06, 2026-12-22) |
 | CT-39 | RF-10, RF-18 (D5, proposto) | 09 | `check-e2e.sh audio ct-39` | provado (fase 09, 2026-12-23) |
-| CT-40 | RF-11, RF-18 (D5, proposto) | 10 | `check-e2e.sh quality ct-40` | pendente |
+| CT-40 | RF-11, RF-18 (D5, proposto) | 10 | `check-e2e.sh quality ct-40` | provado (fase 10, 2026-12-23) |
 | CT-41 | RF-9, RF-18 (D5, proposto) | 08 | `check-e2e.sh captions ct-41` | provado (fase 08, 2026-12-23) |
 | CT-42 | RF-14, RF-18 (D5, proposto) | 14 | `check-e2e.sh motion-graphics ct-42` | pendente |
 
-Total: 42 (38 da spec + 4 propostos em D5). Provados: 21 / 42, mais o CT-26 só sem motor (2026-12-23).
+Total: 42 (38 da spec + 4 propostos em D5). Provados: 24 / 42, mais o CT-26 só sem motor (2026-12-23).
 
 ## Cenários de aceite
 

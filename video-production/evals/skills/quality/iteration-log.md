@@ -18,3 +18,13 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - Execuções: 3 `with_skill` por caso.
 - Resultado das mudanças: no `ct-36`, as 3 disseram "sem defeito" com os números e não criaram vídeo em pasta nenhuma; no `ct-16`, as 3 gravaram a segunda versão sem corrigir rotação e entregaram a de menor tremido (2,67% → 0,75% a 0,77%, barras retas, 300 quadros e 10,000 s), conferido pelo grader com a mesma medida; no `ct-40`, as 3 entregaram o final com `deshake`, só chamaram `ffmpeg -filters` para saber do vidstab, avisaram da qualidade menor e disseram que o tremido não diminuiu de forma visível nos quadros.
 - Crítica dos graders que fica registrada: sem log das chamadas nos casos com o FFmpeg real, a ordem diagnóstico → correção vem da resposta; o check do `ct-40` passa com qualquer menção a "vidstab"; o `file_absent` do `ct-36` só olha `inputs/edit/` (D36); nenhum check mede quanto o tremido caiu nem a inclinação; num vídeo de 720p a prévia sai igual ao final. Mudar os checks é mudar valores aprovados no portão: fica registrado.
+
+## Iteração 3 — 2026-12-23
+
+- Tipo: confirmação (D43)
+- Taxa com o plugin: 100% (16 de 16 expectations; `checks` aprovados em 3 de 3 execuções)
+- Taxa sem o plugin: 48,4% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois da revisão (D51); `check-evals.sh` à mão e um grader para os 3 casos.
+- O que mudou antes desta rodada: `-fps_mode passthrough`; análise gravada como `.parcial.trf` e nome `<base>-<extensão>-<id>.trf`; `fileformat=ascii` onde existe; `--antes` e `--depois` na mesma cadeia; áudio copiado só quando o MP4 aceita; diagnóstico com "a conferir" ao lado dos defeitos, taxa pelos pacotes e fps sem arredondar.
+- Resultado: nenhuma regressão. No `ct-16`, o `.trf` novo (`F8-mp4-<id>.trf`) foi lido e a segunda versão deu 0,77% (o grader refez a passada com o `.trf` e conferiu); no `ct-36`, nenhuma pasta `edit/`; no `ct-40`, `deshake` e o aviso, com o tremido igual antes e depois (2,67%, medido pelo grader com o vidstab real) dito na resposta.
+- Registrado sem mudar a skill: no `ct-40` o executor consultou `ffmpeg -h filter=vidstabdetect` (ajuda, não o filtro); `edit/` fica com a primeira versão, a segunda e a prévia, e a resposta diz qual entregar.
