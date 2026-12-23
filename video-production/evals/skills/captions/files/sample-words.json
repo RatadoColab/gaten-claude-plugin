@@ -1,0 +1,182 @@
+{
+ "format": "video-production-transcript",
+ "version": 1,
+ "source": "NOME_DO_VIDEO",
+ "source_sha256": "SHA256_DO_VIDEO",
+ "engine": "faster-whisper",
+ "model": "small",
+ "language": "pt",
+ "audio_stream": 0,
+ "vad_filter": true,
+ "word_timestamps": true,
+ "duration_s": 10.0,
+ "segments": [
+  {
+   "start": 0.4,
+   "end": 1.06,
+   "text": "Oi, pessoal!"
+  },
+  {
+   "start": 1.46,
+   "end": 6.5,
+   "text": "Hoje eu vou mostrar como deixar o vídeo pronto para as redes, com legenda grande e fácil de ler."
+  },
+  {
+   "start": 6.9,
+   "end": 8.58,
+   "text": "Primeiro a gente corta as pausas."
+  },
+  {
+   "start": 8.98,
+   "end": 9.46,
+   "text": "Vamos lá?"
+  }
+ ],
+ "words": [
+  {
+   "word": "Oi,",
+   "start": 0.4,
+   "end": 0.58
+  },
+  {
+   "word": "pessoal!",
+   "start": 0.68,
+   "end": 1.06
+  },
+  {
+   "word": "Hoje",
+   "start": 1.46,
+   "end": 1.72
+  },
+  {
+   "word": "eu",
+   "start": 1.72,
+   "end": 1.9
+  },
+  {
+   "word": "vou",
+   "start": 1.9,
+   "end": 2.12
+  },
+  {
+   "word": "mostrar",
+   "start": 2.12,
+   "end": 2.5
+  },
+  {
+   "word": "como",
+   "start": 2.5,
+   "end": 2.76
+  },
+  {
+   "word": "deixar",
+   "start": 2.76,
+   "end": 3.1
+  },
+  {
+   "word": "o",
+   "start": 3.1,
+   "end": 3.24
+  },
+  {
+   "word": "vídeo",
+   "start": 3.24,
+   "end": 3.54
+  },
+  {
+   "word": "pronto",
+   "start": 3.54,
+   "end": 3.88
+  },
+  {
+   "word": "para",
+   "start": 3.88,
+   "end": 4.14
+  },
+  {
+   "word": "as",
+   "start": 4.14,
+   "end": 4.32
+  },
+  {
+   "word": "redes,",
+   "start": 4.32,
+   "end": 4.62
+  },
+  {
+   "word": "com",
+   "start": 4.72,
+   "end": 4.94
+  },
+  {
+   "word": "legenda",
+   "start": 4.94,
+   "end": 5.32
+  },
+  {
+   "word": "grande",
+   "start": 5.32,
+   "end": 5.66
+  },
+  {
+   "word": "e",
+   "start": 5.66,
+   "end": 5.8
+  },
+  {
+   "word": "fácil",
+   "start": 5.8,
+   "end": 6.1
+  },
+  {
+   "word": "de",
+   "start": 6.1,
+   "end": 6.28
+  },
+  {
+   "word": "ler.",
+   "start": 6.28,
+   "end": 6.5
+  },
+  {
+   "word": "Primeiro",
+   "start": 6.9,
+   "end": 7.32
+  },
+  {
+   "word": "a",
+   "start": 7.32,
+   "end": 7.46
+  },
+  {
+   "word": "gente",
+   "start": 7.46,
+   "end": 7.76
+  },
+  {
+   "word": "corta",
+   "start": 7.76,
+   "end": 8.06
+  },
+  {
+   "word": "as",
+   "start": 8.06,
+   "end": 8.24
+  },
+  {
+   "word": "pausas.",
+   "start": 8.24,
+   "end": 8.58
+  },
+  {
+   "word": "Vamos",
+   "start": 8.98,
+   "end": 9.28
+  },
+  {
+   "word": "lá?",
+   "start": 9.28,
+   "end": 9.46
+  }
+ ]
+}

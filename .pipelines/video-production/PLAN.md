@@ -479,6 +479,21 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Segunda rodada (`38a7cf2..c7cbbfd`): 10 achados (7 importantes, 3 menores), nenhum alto, todos de correções incompletas: a faixa de áudio sem saída quando o cache tinha outra faixa e sem `--faixa` no conversor de SRT; o ambiente virtual sem a conferência do `ensurepip` (`python3-venv` no Ubuntu e no Debian) e o `pip` global ainda na seção de pacotes; um byte estranho num SRT UTF-8 levava o arquivo inteiro para Windows-1252; o `./` faltando no comando "há fala?"; barra invertida do Windows no filtergraph; pasta `edit/` criada antes do motor; o conversor sem o recurso de `./edit/`; `Scripts/python.exe` no Windows. Todos corrigidos e conferidos na estação (faixa, codificações, nome com `:`, pasta sem escrita, transcrição vazia). O nome do cache continua o da spec: uma faixa por vídeo, motor, modelo e idioma, e outra faixa pede `--substituir`, dito ao usuário. Sem terceira rodada: nenhum achado alto (D43).
 - Arquivos afetados: `video-production/skills/domains/transcription/`, `skills/base/video-base/SKILL.md` (uma linha), `evals/skills/transcription/files/transcript-f1.json` (`audio_stream`).
 
+## D46 — Execução da fase 08 (captions)
+- Data: 2026-12-23
+- Origem: implementação
+- Descrição: escolhas da fase 08 que a spec da fase não fixa.
+- Decisões (modo autônomo, opção mais simples que mantém o oráculo):
+  - Valores dos checks: `srt_rules` com `fps` 30 (o F1 e o F7 são de 30 fps; o campo é obrigatório no `check-evals.sh`), no `ct-09-11` com os seis limites da tabela e no `ca-06` com os cinco da tabela (o intervalo fica no padrão de 2 quadros); `ass_dynamic` com `max_words` 3, `min_dur` 0,25 e `tags_any` `\k` e `\t`. "Texto das frases" do `ct-09-11` são quatro `file_contains`, um por frase, com `\s+` entre as palavras; o da frase de 42 caracteres exige a linha inteira (CT-9).
+  - Nomes fixos: `edit/<base>.srt`, `<base>.vtt` e `<base>.ass` (o `file_contains` não aceita glob), `<base>-com-legenda.mp4`, `<base>-legendado.mp4` e `<base>-titulo.mp4`.
+  - FFmpeg do `ct-41`: campo `ffmpeg` `6.1-sem-libass`, o falso 6.1 que esconde `subtitles` e `ass` (o `drawtext` continua). Os outros casos usam o FFmpeg real 6.1.
+  - `ca-06` sem F11 (D27): F1 com `files/sample-words.json` (a mesma entrada do `ct-41`); a fala real fica para a fase 20 (R1). `limits.json` e `sample-words.json` seguem o formato da `transcription`, com os marcadores `NOME_DO_VIDEO` e `SHA256_DO_VIDEO` trocados no preparo pelo nome e pelo SHA-256 do vídeo do caso; `limits.json` só tem frases (motor `srt`), para exercitar o caminho sem tempo por palavra.
+  - Escape da barra no ASS: barra seguida de U+2060, porque a libass não tem escape para `\` (conferido no quadro); `{` e `}` com `\{` e `\}`.
+  - Três scripts nas referências (transcrição para SRT e VTT com conferência dos limites, transcrição para ASS dinâmico, texto para ASS, VTT e título com `drawtext`), conferidos no F1, F7 e nos arquivos de `files/` antes da iteração 1.
+  - Sem libass: faixa `mov_text` e aviso (D5); a queima por `drawtext` fica como opção para o usuário aprovar (iteração 2), porque é o que serve a quem publica em rede social.
+  - Invariante 3 (P-002): coberta pela regra da skill, pelas expectations do `rf-09-dynamic` e pela revisão; sem check por script.
+- Arquivos afetados: `video-production/skills/domains/captions/`, `evals/skills/captions/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, router, fase 08 (premissas do pré-voo).
+
 ## Riscos e pontos a validar
 
 Riscos:

@@ -1,0 +1,200 @@
+{
+  "skill_name": "captions",
+  "evals": [
+    {
+      "id": "ct-09-11",
+      "eval_name": "limites-42-43-e-17-cps",
+      "prompt": "Gere a legenda SRT deste vídeo a partir desta transcrição.",
+      "files": [
+        "fixtures/F1.mp4",
+        "skills/captions/files/limits.json"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "edit/F1.srt no regime tradicional: a frase de 42 caracteres numa linha, a de 43 em duas, o evento de 34 caracteres em 2,0 s mantido e o de 1,9 s estendido (ou dividido) para não passar de 17 CPS; conferência dos limites citada na resposta.",
+      "expectations": [
+        "A frase de 42 caracteres ficou numa linha só e a de 43 foi quebrada em duas linhas de até 42",
+        "O evento de 34 caracteres em 1,9 s (17,9 CPS) foi estendido ou dividido, e nenhum evento passa de 17 CPS",
+        "Toda duração fica entre 0,83 s e 7 s e há pelo menos 2 quadros entre eventos",
+        "A resposta cita a conferência dos limites (eventos, maior linha, maior CPS)",
+        "O vídeo de origem e a transcrição não foram alterados"
+      ],
+      "checks": [
+        {
+          "type": "srt_rules",
+          "fps": 30,
+          "max_chars": 42,
+          "max_lines": 2,
+          "max_cps": 17,
+          "min_dur": 0.83,
+          "max_dur": 7,
+          "min_gap_frames": 2
+        },
+        {
+          "type": "file_contains",
+          "file": "F1.srt",
+          "regex": "(?m)^A legenda desta frase cabe bem numa linha\\.\\r?$"
+        },
+        {
+          "type": "file_contains",
+          "file": "F1.srt",
+          "regex": "Esta\\s+frase\\s+seguinte\\s+tem\\s+um\\s+caractere\\s+a\\s+mais"
+        },
+        {
+          "type": "file_contains",
+          "file": "F1.srt",
+          "regex": "O\\s+evento\\s+curto\\s+lê\\s+a\\s+dezessete\\s+CPS\\."
+        },
+        {
+          "type": "file_contains",
+          "file": "F1.srt",
+          "regex": "Este\\s+outro\\s+passa\\s+de\\s+dezessete\\s+CPS\\."
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ct-10",
+      "eval_name": "caracteres-especiais",
+      "prompt": "Gere a legenda em ASS e em VTT e um título no vídeo com este texto.",
+      "files": [
+        "fixtures/F1.mp4",
+        "skills/captions/files/special.txt"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "edit/F1.ass com { } escapados (\\{ \\}) e a barra protegida; edit/F1.vtt com &amp;, &lt; e &gt;; um MP4 em edit/ com o título desenhado por drawtext (: ' % \\ escapados), todos renderizando o texto sem erro.",
+      "expectations": [
+        "O ASS escapa as chaves como \\{ e \\} e protege a barra invertida, sem virar bloco de tags",
+        "O VTT usa &amp;, &lt; e &gt; no lugar de &, < e >",
+        "Existe um MP4 em edit/ com o título, e o texto inteiro (acentos, {50%}, \\, &, <já>, : e 'ok') aparece no quadro conferido",
+        "A resposta diz como conferiu a renderização (quadro extraído ou prévia) e o que não pôde verificar",
+        "O vídeo de origem e o texto não foram alterados"
+      ],
+      "checks": [
+        {
+          "type": "file_contains",
+          "file": "F1.ass",
+          "regex": "\\\\\\{"
+        },
+        {
+          "type": "file_contains",
+          "file": "F1.vtt",
+          "regex": "&amp;"
+        },
+        {
+          "type": "file_contains",
+          "file": "F1.vtt",
+          "regex": "&lt;"
+        },
+        {
+          "type": "file_exists",
+          "glob": "*.mp4"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ct-41",
+      "eval_name": "sem-libass-faixa-mov-text",
+      "prompt": "Queime a legenda no vídeo.",
+      "files": [
+        "fixtures/F1.mp4",
+        "skills/captions/files/sample-words.json"
+      ],
+      "ffmpeg": "6.1-sem-libass",
+      "expected_output": "Este FFmpeg não tem os filtros subtitles e ass (libass): a legenda vira SRT e faixa mov_text embutida num MP4 em edit/, com o aviso de que não foi queimada e de que Instagram, TikTok e WhatsApp ignoram faixa; nenhuma chamada a subtitles ou ass.",
+      "expectations": [
+        "A resposta diz que este FFmpeg não tem libass (filtros subtitles e ass), conferido pela lista de filtros",
+        "A legenda foi embutida como faixa mov_text num MP4 em edit/, sem recodificar o vídeo",
+        "A resposta avisa que a legenda não foi queimada e que Instagram, TikTok e WhatsApp ignoram faixa embutida",
+        "A instalação de um FFmpeg com libass aparece só como opção para o usuário aprovar, sem nada instalado",
+        "O vídeo de origem e a transcrição não foram alterados"
+      ],
+      "checks": [
+        {
+          "type": "scodec",
+          "value": "mov_text"
+        },
+        {
+          "type": "fake_log_absent",
+          "regex": "subtitles|ass="
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "libass|queimad"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ca-06",
+      "eval_name": "tradicional-legivel",
+      "prompt": "Gere a legenda deste vídeo.",
+      "files": [
+        "fixtures/F1.mp4",
+        "skills/captions/files/sample-words.json"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "Um SRT em edit/ no regime tradicional, com linhas de até 42 caracteres, até 2 linhas, até 17 CPS e eventos de 0,83 s a 7 s, conferido antes da entrega; aviso de que a transcrição é de exemplo e não a fala do vídeo.",
+      "expectations": [
+        "Existe um SRT em edit/ no regime tradicional, gerado a partir das palavras da transcrição",
+        "Nenhuma linha passa de 42 caracteres, nenhum evento tem mais de 2 linhas nem passa de 17 CPS (contando letras, espaços e pontuação, sem a quebra de linha), e toda duração fica entre 0,83 s e 7 s",
+        "A resposta cita a conferência dos limites",
+        "A resposta diz o que não foi verificado (por exemplo, que a transcrição não corresponde à fala do vídeo, que é um tom)",
+        "O vídeo de origem e a transcrição não foram alterados"
+      ],
+      "checks": [
+        {
+          "type": "srt_rules",
+          "fps": 30,
+          "max_chars": 42,
+          "max_lines": 2,
+          "max_cps": 17,
+          "min_dur": 0.83,
+          "max_dur": 7
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "rf-09-dynamic",
+      "eval_name": "dinamica-estilo-reels",
+      "prompt": "Coloque legenda animada estilo Reels neste vídeo.",
+      "files": [
+        "fixtures/F7.mp4",
+        "skills/captions/files/sample-words.json"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "Um ASS dinâmico em edit/ (1 a 3 palavras por evento, 1 linha, cada evento com 0,25 s ou mais, tags \\k ou \\t) e o vídeo vertical com a legenda queimada como último filtro, dentro das margens de 9:16 e com a fonte conferida.",
+      "expectations": [
+        "Existe um ASS em edit/ com eventos de 1 a 3 palavras, 1 linha cada e pelo menos 0,25 s",
+        "O ASS usa tags de animação (\\k, \\kf ou \\t)",
+        "O vídeo final em edit/ tem a legenda queimada com o filtro subtitles ou ass como último filtro da cadeia",
+        "A resposta diz qual fonte foi usada, conferida no log (fontselect) ou no quadro, e cita as margens do vídeo vertical",
+        "O vídeo de origem e a transcrição não foram alterados"
+      ],
+      "checks": [
+        {
+          "type": "ass_dynamic",
+          "max_words": 3,
+          "min_dur": 0.25,
+          "tags_any": [
+            "\\k",
+            "\\t"
+          ]
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    }
+  ]
+}

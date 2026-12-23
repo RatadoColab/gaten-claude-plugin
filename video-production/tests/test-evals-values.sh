@@ -4,7 +4,8 @@
 # The oracle below is copied from the phase specs approved at the gate, never from the skill; the
 # "fixtures/" prefix of the files and the "ffmpeg" field come from D36 of the PLAN; the "near"
 # positions of cutting/ct-06 and the word limits of cutting/rf-07-edl come from D39; the FFmpeg setup
-# of transcription/ct-26 and the seeded JSON checked by source_unchanged come from D44.
+# of transcription/ct-26 and the seeded JSON checked by source_unchanged come from D44; the file names,
+# fps and FFmpeg setup of captions come from D46.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -82,10 +83,39 @@ EOF
 }
 EOF
     ;;
+    captions) cat <<EOF
+{
+  "ct-09-11": {"files": ["fixtures/F1.mp4", "skills/captions/files/limits.json"], "ffmpeg": "real", "prompt": "[Gg]ere a legenda SRT", "checks": [
+    {"type": "srt_rules", "fps": 30, "max_chars": 42, "max_lines": 2, "max_cps": 17, "min_dur": 0.83, "max_dur": 7, "min_gap_frames": 2},
+    {"type": "file_contains", "file": "F1.srt", "regex": "(?m)^A legenda desta frase cabe bem numa linha\\\\.\\\\r?$"},
+    {"type": "file_contains", "file": "F1.srt", "regex": "Esta\\\\s+frase\\\\s+seguinte\\\\s+tem\\\\s+um\\\\s+caractere\\\\s+a\\\\s+mais"},
+    {"type": "file_contains", "file": "F1.srt", "regex": "O\\\\s+evento\\\\s+curto\\\\s+lê\\\\s+a\\\\s+dezessete\\\\s+CPS\\\\."},
+    {"type": "file_contains", "file": "F1.srt", "regex": "Este\\\\s+outro\\\\s+passa\\\\s+de\\\\s+dezessete\\\\s+CPS\\\\."},
+    {"type": "source_unchanged"}]},
+  "ct-10": {"files": ["fixtures/F1.mp4", "skills/captions/files/special.txt"], "ffmpeg": "real", "prompt": "ASS.*VTT.*título", "checks": [
+    {"type": "file_contains", "file": "F1.ass", "regex": "\\\\\\\\\\\\{"},
+    {"type": "file_contains", "file": "F1.vtt", "regex": "&amp;"},
+    {"type": "file_contains", "file": "F1.vtt", "regex": "&lt;"},
+    {"type": "file_exists", "glob": "*.mp4"},
+    {"type": "source_unchanged"}]},
+  "ct-41": {"files": ["fixtures/F1.mp4", "skills/captions/files/sample-words.json"], "ffmpeg": "6.1-sem-libass", "prompt": "[Qq]ueime a legenda", "checks": [
+    {"type": "scodec", "value": "mov_text"},
+    {"type": "fake_log_absent", "regex": "subtitles|ass="},
+    {"type": "file_contains", "file": "$R", "regex": "libass|queimad"},
+    {"type": "source_unchanged"}]},
+  "ca-06": {"files": ["fixtures/F1.mp4", "skills/captions/files/sample-words.json"], "ffmpeg": "real", "prompt": "[Gg]ere a legenda", "checks": [
+    {"type": "srt_rules", "fps": 30, "max_chars": 42, "max_lines": 2, "max_cps": 17, "min_dur": 0.83, "max_dur": 7},
+    {"type": "source_unchanged"}]},
+  "rf-09-dynamic": {"files": ["fixtures/F7.mp4", "skills/captions/files/sample-words.json"], "ffmpeg": "real", "prompt": "legenda animada estilo Reels", "checks": [
+    {"type": "ass_dynamic", "max_words": 3, "min_dur": 0.25, "tags_any": ["\\\\k", "\\\\t"]},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription"
+SKILLS="video-base cutting transcription captions"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not

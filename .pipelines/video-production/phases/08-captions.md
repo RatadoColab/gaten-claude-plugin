@@ -35,6 +35,13 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
 | Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
 | O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
+| Regras pt-BR da Netflix (P5): 42 caracteres por linha, no máximo 2 linhas, 17 CPS adulto e 13 infantil | guia pt-BR da Netflix (partnerhelp.netflixstudios.com, artigo 215600497, seções I.2, I.11 e I.14; registro de mudanças até 2025-07-07), lido com WebFetch | 2026-12-23 |
+| Duração de 5/6 s (0,83) a 7 s por evento (P5) | requisitos gerais da Netflix (artigo 215758617); o intervalo de 2 quadros saiu do guia em 2020-07-24 e fica como valor da spec | 2026-12-23 |
+| Margens seguras 9:16 (P7), como recomendação: superior cerca de 15%, inferior 25% a 35%, laterais 10% a 15% | guia de áreas seguras de Reels, TikTok e Shorts (reap.video, publicado em 2026-09-07), lido com WebFetch | 2026-12-23 |
+| `webvtt` e `srt` recusados no MP4; `mov_text` no MP4, `webvtt` no WebM, `srt` e `ass` no MKV (P9) | mux de teste no FFmpeg 6.1.1 (`-c:s` em cada container, `ffprobe` da faixa); o MP4 responde "codec not currently supported in container" | 2026-12-23 |
+| libass escapa `{` e `}` com `\{` e `\}`; `\\` aparece como duas barras; barra seguida de U+2060 não vira comando | quadros renderizados com `subtitles` no FFmpeg 6.1.1 (libass 0.17, `libass.so.9.2.1`) | 2026-12-23 |
+| `drawtext` com `text=`: dois níveis de escape (opção `\ ' :`; filtergraph `\ ' , ; [ ]`), `%` com `\%` sem `expansion=none` | quadro igual ao de `textfile=` com `expansion=none` (comparação dos bytes do quadro) | 2026-12-23 |
+| Troca silenciosa de fonte aparece na linha `fontselect` do log da libass | `subtitles` com uma família inexistente: `fontselect: (Fonte Inexistente, 400, 0) -> .../Inter-Regular.otf` | 2026-12-23 |
 
 Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 

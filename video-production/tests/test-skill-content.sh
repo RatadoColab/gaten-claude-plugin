@@ -53,10 +53,25 @@ large-v3-turbo
 SRT
 EOF
     ;;
+    captions) cat <<'EOF'
+mov_text
+webvtt
+42
+17
+0,83
+\k
+\t
+\N
+&amp;
+fontsdir
+subtitles
+ass
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription"
+SKILLS="video-base cutting transcription captions"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {
