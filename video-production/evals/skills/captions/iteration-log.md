@@ -18,3 +18,12 @@ Execuções do `skill-creator` (D-18): 5 casos de `evals.json`; executor e grade
 - Execuções: 3 `with_skill` por caso.
 - Resultado das mudanças: as 15 execuções gravaram em `inputs/edit/`; no `ct-41`, a faixa `mov_text` foi embutida sem recodificar (vídeo e áudio com o mesmo MD5 da origem), sem chamar `subtitles`, `ass` nem `drawtext`.
 - Crítica dos graders que fica registrada: as saídas com o plugin saem iguais byte a byte entre execuções (scripts determinísticos), então os casos não medem variação; o `ct-10` com `\ ` (barra e espaço) não mostra no quadro a diferença da proteção da barra (um `\N` literal mostraria); os checks não procuram `\}` nem `&gt;`; no `ca-06`, uma resposta disse que o áudio não tem silêncio (há silêncio de 4 a 6 s). Mudar casos e checks é mudar valores aprovados no portão: fica registrado.
+
+## Iteração 3 — 2026-12-23
+
+- Tipo: confirmação (D43)
+- Taxa com o plugin: 100% (25 de 25 expectations; `checks` aprovados em 5 de 5 execuções)
+- Taxa sem o plugin: 60,0% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois da revisão (D47); `check-evals.sh` à mão e um grader para os 5 casos.
+- O que mudou antes desta rodada: scripts com a largura e a altura do quadro final; o tradicional grava também o ASS que se queima; intervalo de 2 quadros dentro do ajuste; o dinâmico reprova evento com mais de 3 palavras; arquivo reprovado fora de `edit/`; `--conferir` aceita VTT sem horas e Windows-1252 e reprova zero eventos; prévia em `.video-production-tmp/` com o log em arquivo.
+- Resultado: nenhuma regressão. No `ct-41`, a faixa `mov_text` continuou embutida sem recodificar e sem chamar `subtitles` nem `ass`; no `rf-09-dynamic`, o vídeo final é igual byte a byte a um render com `subtitles` como único filtro.
