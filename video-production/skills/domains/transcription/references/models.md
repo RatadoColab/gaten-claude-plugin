@@ -23,17 +23,20 @@ Escolha do tamanho:
 
 ## GPU
 
-Detectar sem instalar nada: `command -v nvidia-smi && nvidia-smi -L`. Com o `faster-whisper` já instalado, `python3 -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"` confirma que ele vê a GPU. Sem GPU NVIDIA (inclusive no Mac), CPU com `compute_type="int8"`.
+Detectar sem instalar nada: `command -v nvidia-smi && nvidia-smi -L`. Com o `faster-whisper` já instalado, `<python> -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"` confirma que ele vê a GPU, com `<python>` sendo o do ambiente onde ele está (o do plugin, `~/.cache/video-production/venv/bin/python`, ou o `python3` do sistema). Sem GPU NVIDIA (inclusive no Mac), CPU com `compute_type="int8"`.
 
 ## Pacotes Python
 
-- `faster-whisper`: `python3 -m pip install faster-whisper` (traz `ctranslate2`, `av`, `onnxruntime` e `tokenizers`; algumas centenas de MB, conforme o sistema; o `pip` mostra o tamanho ao baixar).
-- No Ubuntu 24.04 e no Debian 12 ou mais novo, o `pip` do sistema recusa instalar fora de um ambiente virtual ("externally-managed-environment"). Oferecer um ambiente próprio: `python3 -m venv ~/.cache/video-production/venv` e `~/.cache/video-production/venv/bin/python -m pip install faster-whisper`; depois, rodar os scripts com esse `python`. Nunca usar `--break-system-packages`.
-- `whisperx`: `python3 -m pip install whisperx` traz o PyTorch (vários GB). Dizer isso antes.
+Instalar sempre num ambiente virtual só do plugin, `~/.cache/video-production/venv`: funciona em todo sistema, e no Ubuntu 24.04 e no Debian 12 ou mais novo o `pip` do sistema recusa instalar fora de um ("externally-managed-environment"). Nunca usar `--break-system-packages`. O `python` do ambiente fica em `~/.cache/video-production/venv/bin/python` (no Windows, `venv/Scripts/python.exe`); depois de instalar, rodar os scripts com ele.
+
+- Antes, conferir se o `venv` funciona: `python3 -c "import ensurepip"`. No Ubuntu e no Debian ele falha sem o pacote `python3-venv`; aí a instalação tem um passo a mais, `sudo apt install python3-venv`, que entra na mesma pergunta ao usuário.
+- `faster-whisper`: `python3 -m venv ~/.cache/video-production/venv` e `~/.cache/video-production/venv/bin/python -m pip install faster-whisper` (traz `ctranslate2`, `av`, `onnxruntime` e `tokenizers`; algumas centenas de MB, conforme o sistema; o `pip` mostra o tamanho ao baixar).
+- `whisperx`: `~/.cache/video-production/venv/bin/python -m pip install whisperx`, que traz o PyTorch (vários GB). Dizer isso antes.
+- Se a criação do ambiente falhar no meio, a pasta fica sem `pip`: apagar `~/.cache/video-production/venv` antes de tentar de novo (é do plugin; dizer ao usuário).
 
 ## Pergunta ao usuário
 
-Uma pergunta com tudo o que ele precisa para decidir, e nenhum download antes do sim. O comando de instalação é o do ambiente virtual sempre que o sistema recusa o `pip` global (Ubuntu 24.04, Debian 12 ou mais novo; na dúvida, o ambiente virtual funciona em todo sistema). Modelo:
+Uma pergunta com tudo o que ele precisa para decidir, e nenhum download antes do sim. O comando de instalação é sempre o do ambiente virtual (seção anterior), com o `sudo apt install python3-venv` na lista quando o `ensurepip` falhar. Modelo:
 
 > Este computador não tem um motor de transcrição. Para transcrever aqui, eu precisaria:
 > 1. instalar o pacote `faster-whisper` (algumas centenas de MB) num ambiente Python só do plugin: `python3 -m venv ~/.cache/video-production/venv` e `~/.cache/video-production/venv/bin/python -m pip install faster-whisper`;

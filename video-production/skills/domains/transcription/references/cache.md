@@ -17,7 +17,7 @@ Transcrever um vídeo leva minutos e pode exigir download. O cache evita repetir
 | Usuário pediu outro motor ou modelo | procurar só esse nome; se não houver, transcrever (com aprovação de download, se faltar o modelo) |
 | Usuário diz que a transcrição está errada | transcrever de novo, com outro modelo se ele quiser, e dizer qual arquivo foi substituído |
 | JSON não abre, ou falta campo | tratar como ausente: avisar e transcrever de novo |
-| Vídeo com várias faixas de áudio | o JSON registra a faixa em `audio_stream`; procurar com `--faixa N` a faixa que o usuário escolheu |
+| Vídeo com várias faixas de áudio | o JSON registra a faixa em `audio_stream`; procurar com `--faixa N` a faixa que o usuário escolheu. O nome do cache não tem a faixa (formato fixo da spec): guarda uma faixa por vídeo, motor, modelo e idioma. Para outra faixa, o script do motor pede `--substituir`, e a resposta diz que o JSON da faixa anterior foi trocado |
 | Vídeo mudou (hash diferente) | o JSON antigo fica onde está (é de outro arquivo); transcrever o novo |
 
 Reaproveitar significa não rodar motor nenhum: nada de extrair áudio, nada de checar o filtro `whisper`, nada de importar `faster_whisper`. Basta ler o JSON.
@@ -31,7 +31,9 @@ Gravar em `.video-production-tmp/cache_lookup.py` e rodar com `python3 .video-pr
 import glob, hashlib, json, os, sys
 argv, track = sys.argv[1:], 0
 if '--faixa' in argv:
-    i = argv.index('--faixa'); track = int(argv[i + 1]); del argv[i:i + 2]
+    i = argv.index('--faixa')
+    if i + 1 >= len(argv) or not argv[i + 1].isdigit(): sys.exit('ERRO: --faixa pede um número (0, 1, ...)')
+    track = int(argv[i + 1]); del argv[i:i + 2]
 video, lang = argv[0], argv[1]
 want = argv[2:4] if len(argv) >= 4 else None
 h = hashlib.sha256()

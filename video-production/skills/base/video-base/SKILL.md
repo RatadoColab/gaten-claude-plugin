@@ -76,7 +76,7 @@ Pedido só de análise ("analise", "o que tem neste vídeo"): entregar o invent�
 - Pasta do vídeo sem permissão de escrita: usar `./edit/` na pasta do projeto e avisar.
 - Cache de transcrição: `edit/transcripts/<sha256 de 12 caracteres>-<motor>-<modelo>-<idioma>.json`.
 - Ferramenta externa recebe a saída explícita em `edit/` (`auto-editor ... -o edit/...`, `scenedetect -o edit/...`).
-- Caminhos sempre entre aspas no shell. Dentro do filtergraph, pôr o caminho entre aspas simples e, dentro delas, escrever cada `:` como `\:` (no Windows, `'C\:/...'`): a opção passa por dois níveis de leitura, e um `\:` sem as aspas não chega ao filtro. Caminho com apóstrofo: copiar ou ligar o arquivo para um nome simples em `.video-production-tmp/` antes.
+- Caminhos sempre entre aspas no shell. Dentro do filtergraph, trocar `\` por `/` no caminho (Windows), pôr o caminho entre aspas simples e, dentro delas, escrever cada `:` como `\:` (`'C\:/Users/...'`): a opção passa por dois níveis de leitura, e um `\:` sem as aspas não chega ao filtro. Caminho com apóstrofo: copiar ou ligar o arquivo para um nome simples em `.video-production-tmp/` antes.
 
 ## 5. Copiar ou recodificar
 

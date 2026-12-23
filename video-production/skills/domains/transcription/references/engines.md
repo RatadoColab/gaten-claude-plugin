@@ -11,7 +11,7 @@ command -v nvidia-smi && nvidia-smi -L
 ```
 
 - Linha com `whisper` no primeiro comando: o filtro existe (FFmpeg 8.0 ou mais novo, compilado com `--enable-whisper`). Linha vazia: não existe, seja qual for a versão. Não usar `ffmpeg -h filter=whisper` para essa decisão: sem o filtro, ele imprime "Unknown filter" e sai com 0.
-- `find_spec` acha o pacote sem importá-lo. Se existe o ambiente virtual do plugin (`~/.cache/video-production/venv/bin/python`, onde `models.md` manda instalar), rodar o mesmo comando também com esse `python` e, se o pacote estiver lá, rodar os scripts com ele. Se o usuário usa outro ambiente virtual, conferir com o `python` dele.
+- `find_spec` acha o pacote sem importá-lo. Se existe o ambiente virtual do plugin (`~/.cache/video-production/venv/bin/python`; no Windows, `venv/Scripts/python.exe`; é onde `models.md` manda instalar), rodar o mesmo comando também com esse `python` e, se o pacote estiver lá, rodar os scripts com ele. Se o usuário usa outro ambiente virtual, conferir com o `python` dele.
 - `nvidia-smi -L` lista GPUs NVIDIA: sem ele, ou sem GPU, usar CPU (modelos em `models.md`, nesta pasta). No macOS, o `faster-whisper` roda em CPU.
 
 ## Extrair o áudio
@@ -30,11 +30,12 @@ O `rm -f` antes é obrigatório: com `-n`, o FFmpeg não regrava um WAV que sobr
 Sem motor, não dá para saber o que é dito, mas dá para medir se o áudio parece fala antes de pedir um download de centenas de MB. O comando imprime o nível (RMS, em dB) de cada meio segundo da primeira faixa:
 
 ```bash
-ffmpeg -hide_banner -nostdin -v error -i "aula.mp4" -map 0:a:0 -af \
+ffmpeg -hide_banner -nostdin -v error -i "./aula.mp4" -map 0:a:0 -af \
   "aresample=16000,asetnsamples=n=8000,astats=metadata=1:reset=1,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-" \
   -f null - | grep -o 'RMS_level=[-0-9.inf]*'
 ```
 
+- Nenhuma linha impressa: o comando falhou (rodar de novo sem o `grep` para ver o erro). Não é silêncio.
 - Todas as janelas abaixo de cerca de −60 dB (ou `-inf`): só silêncio. Não há fala.
 - Janelas com som que variam menos de 1 dB entre si por vários segundos: sinal constante (tom de teste, zumbido, ruído contínuo). Fala sobe e desce várias vezes por segundo, com pausas curtas.
 - Nível variando: pode ser fala ou música; só o motor dirá.
@@ -48,11 +49,13 @@ Tempo por palavra com `word_timestamps=True`, VAD com `vad_filter=True` (o model
 ```python
 # Uso: python3 transcribe_fw.py <vídeo> <áudio.wav> <idioma> <modelo> <cpu|cuda> [--faixa N] [--substituir]
 import hashlib, json, os, sys, tempfile
-args, replace, track = [], False, 0
-it = iter(sys.argv[1:])
-for a in it:
+args, replace, track, argv = [], False, 0, sys.argv[1:]
+while argv:
+    a = argv.pop(0)
     if a == '--substituir': replace = True
-    elif a == '--faixa': track = int(next(it))
+    elif a == '--faixa':
+        if not argv or not argv[0].isdigit(): sys.exit('ERRO: --faixa pede um número (0, 1, ...)')
+        track = int(argv.pop(0))
     else: args.append(a)
 video, wav, lang, model, device = args[:5]
 h = hashlib.sha256()
@@ -64,18 +67,27 @@ name = '%s-faster-whisper-%s-%s.json' % (full[:12], model, lang)
 dirs = [os.path.join(os.path.dirname(os.path.abspath(video)), 'edit', 'transcripts'),
         os.path.abspath(os.path.join('edit', 'transcripts'))]
 for d in dirs:
-    if os.path.exists(os.path.join(d, name)) and not replace:
-        sys.exit('ERRO: %s já existe; reaproveite o cache (ou --substituir se estiver corrompido)' % os.path.join(d, name))
-out_dir = None
-for d in dirs:  # pasta do vídeo primeiro; sem escrita, ./edit/ do projeto (regra da video-base)
-    try:
-        os.makedirs(d, exist_ok=True)
-        tempfile.TemporaryFile(dir=d).close()
-        out_dir = d; break
-    except OSError:
-        print('AVISO: sem escrita em %s' % d)
+    p = os.path.join(d, name)
+    if os.path.exists(p) and not replace:
+        try:
+            st = json.load(open(p, encoding='utf-8')).get('audio_stream', 0)
+        except Exception:
+            st = '?'
+        if st == track:
+            sys.exit('ERRO: %s já existe; reaproveite o cache (ou --substituir se estiver corrompido)' % p)
+        sys.exit('ERRO: %s é da faixa %s; o cache guarda uma faixa por vídeo, motor, modelo e idioma. '
+                 'Para a faixa %d, rode com --substituir (o JSON da faixa %s será trocado) e diga isso ao usuário'
+                 % (p, st, track, st))
+def writable(d):  # sem criar nada: sobe até a primeira pasta que existe
+    while not os.path.isdir(d):
+        if os.path.exists(d): return False
+        d = os.path.dirname(d)
+    return os.access(d, os.W_OK)
+out_dir = next((d for d in dirs if writable(d)), None)  # pasta do vídeo primeiro; senão ./edit/ (video-base)
 if out_dir is None:
     sys.exit('ERRO: nenhuma pasta edit/transcripts/ aceita escrita')
+if out_dir != dirs[0]:
+    print('AVISO: sem escrita ao lado do vídeo; o JSON vai para %s' % out_dir)
 from faster_whisper import WhisperModel
 m = WhisperModel(model, device=device, compute_type='int8' if device == 'cpu' else 'float16')
 segs_it, info = m.transcribe(wav, language=lang, vad_filter=True, word_timestamps=True)
@@ -91,6 +103,7 @@ data = {'format': 'video-production-transcript', 'version': 1, 'source': os.path
         'source_sha256': full, 'engine': 'faster-whisper', 'model': model, 'language': lang,
         'audio_stream': track, 'vad_filter': True, 'word_timestamps': bool(words),
         'duration_s': round(info.duration, 3), 'segments': segs, 'words': words}
+os.makedirs(out_dir, exist_ok=True)
 out = os.path.join(out_dir, name)
 fd, tmp = tempfile.mkstemp(dir=out_dir, prefix='.tmp-', suffix='.json')
 try:
@@ -120,7 +133,7 @@ ffmpeg -nostdin -v error -i ".video-production-tmp/aula-16k.wav" -af \
   -f null -
 ```
 
-- Caminhos dentro do filtergraph: cada caminho entre aspas simples, como no exemplo, e dentro delas cada `:` vira `\:` (no Windows, `model='C\:/Users/ana/...'`). A opção do filtro passa por dois níveis de leitura, e um `\:` sem as aspas é consumido no primeiro (o FFmpeg 6.1 recusa `file=a\:b.txt` e aceita `file='a\:b.txt'`, conferido em 2026-12-23). Caminho com apóstrofo: copiar ou ligar o arquivo para um nome simples em `.video-production-tmp/` e usar esse nome. Espaço e acento funcionam dentro das aspas.
+- Caminhos dentro do filtergraph: no Windows, trocar `\` por `/` antes; depois, cada caminho entre aspas simples, como no exemplo, e dentro delas cada `:` vira `\:` (`model='C\:/Users/ana/...'`). A opção do filtro passa por dois níveis de leitura, e um `\:` sem as aspas é consumido no primeiro (o FFmpeg 6.1 recusa `file=a\:b.txt` e aceita `file='a\:b.txt'`, conferido em 2026-12-23). Caminho com apóstrofo: copiar ou ligar o arquivo para um nome simples em `.video-production-tmp/` e usar esse nome. Espaço e acento funcionam dentro das aspas.
 - `destination` vai para `.video-production-tmp/` (o filtro sobrescreve sem perguntar); depois converter o SRT com o script de `json-format.md` (motor `ffmpeg-whisper`, modelo `small`, com `--vad` se usou `vad_model`), que grava no cache.
 - Sem `vad_model`, o filtro não tem VAD: avisar que trechos de silêncio podem ganhar texto inventado.
 - `format=json` existe, mas o formato de cada linha não é descrito na documentação: preferir `srt`.

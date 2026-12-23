@@ -39,34 +39,57 @@ Com `word_timestamps: false`, dizer ao usuário: "esta transcrição tem o tempo
 
 ## Script: SRT ou VTT → JSON
 
-Serve para a legenda que o usuário mandou (motor `srt`, modelo `usuario`) e para a saída `format=srt` do filtro `whisper` (motor `ffmpeg-whisper`, modelo do arquivo ggml). Gravar em `.video-production-tmp/srt_to_json.py` e rodar com `python3 .video-production-tmp/srt_to_json.py "aula.mp4" "legenda.srt" pt srt usuario`. Grava em `<pasta do vídeo>/edit/transcripts/<sha12>-<motor>-<modelo>-<idioma>.json` (ou no caminho dado como 6º argumento) e recusa sobrescrever um JSON que já existe; com `--substituir` no fim, troca (caso do cache corrompido). Se a pasta do vídeo não aceita escrita, passar como 6º argumento o mesmo nome em `edit/transcripts/` da pasta do projeto. A legenda é lida como UTF-8; sem isso, como UTF-16 (com marca no começo do arquivo) ou como Windows-1252, com aviso para conferir os acentos, e um texto com caracteres ilegíveis não é gravado.
+Serve para a legenda que o usuário mandou (motor `srt`, modelo `usuario`) e para a saída `format=srt` do filtro `whisper` (motor `ffmpeg-whisper`, modelo do arquivo ggml). Gravar em `.video-production-tmp/srt_to_json.py` e rodar com `python3 .video-production-tmp/srt_to_json.py "aula.mp4" "legenda.srt" pt srt usuario`. Grava em `<pasta do vídeo>/edit/transcripts/<sha12>-<motor>-<modelo>-<idioma>.json` (ou no caminho dado como 6º argumento) e recusa sobrescrever um JSON que já existe; com `--substituir`, troca (caso do cache corrompido). Se a pasta do vídeo não aceita escrita, grava em `./edit/transcripts/` da pasta do projeto e avisa. Na saída do filtro `whisper`, passar `--faixa N` com a faixa transcrita; o SRT do usuário fica sem faixa (`null`). A legenda é lida como UTF-8, como UTF-16 (com marca no começo do arquivo) ou como Windows-1252, sempre com aviso quando não é UTF-8; um arquivo UTF-8 com até 3 bytes estranhos fica com esses caracteres trocados (aviso com a contagem), e com mais que isso não é gravado.
 
 ```python
-# Uso: python3 srt_to_json.py <vídeo> <legenda.srt|.vtt> <idioma> <motor> <modelo> [<saída.json>] [--vad] [--substituir]
+# Uso: python3 srt_to_json.py <vídeo> <legenda.srt|.vtt> <idioma> <motor> <modelo> [<saída.json>] [--vad] [--faixa N] [--substituir]
 import hashlib, html, json, os, re, subprocess, sys, tempfile
-flags = {'--vad', '--substituir'}
-args = [a for a in sys.argv[1:] if a not in flags]
-vad, replace = '--vad' in sys.argv[1:], '--substituir' in sys.argv[1:]
+args, vad, replace, track, argv = [], False, False, None, sys.argv[1:]
+while argv:
+    a = argv.pop(0)
+    if a == '--vad': vad = True
+    elif a == '--substituir': replace = True
+    elif a == '--faixa':
+        if not argv or not argv[0].isdigit(): sys.exit('ERRO: --faixa pede um número (0, 1, ...)')
+        track = int(argv.pop(0))
+    else: args.append(a)
 video, sub, lang, engine, model = args[:5]
 h = hashlib.sha256()
 with open(video, 'rb') as fh:
     for block in iter(lambda: fh.read(1 << 20), b''):
         h.update(block)
 full = h.hexdigest()
-out = os.path.abspath(args[5]) if len(args) > 5 else os.path.join(
-    os.path.dirname(os.path.abspath(video)), 'edit', 'transcripts', '%s-%s-%s-%s.json' % (full[:12], engine, model, lang))
-if os.path.exists(out) and not replace:
-    sys.exit('ERRO: %s já existe (use --substituir só se ele estiver corrompido)' % out)
-raw, text = open(sub, 'rb').read(), None
-for enc in ('utf-16',) if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else ('utf-8-sig', 'cp1252'):
+name = '%s-%s-%s-%s.json' % (full[:12], engine, model, lang)
+dirs = [os.path.join(os.path.dirname(os.path.abspath(video)), 'edit', 'transcripts'),
+        os.path.abspath(os.path.join('edit', 'transcripts'))]
+def writable(d):
+    while not os.path.isdir(d):
+        if os.path.exists(d): return False
+        d = os.path.dirname(d)
+    return os.access(d, os.W_OK)
+if len(args) > 5:
+    out = os.path.abspath(args[5])
+else:
+    od = next((d for d in dirs if writable(d)), None)
+    if od is None: sys.exit('ERRO: nenhuma pasta edit/transcripts/ aceita escrita')
+    if od != dirs[0]: print('AVISO: sem escrita ao lado do vídeo; o JSON vai para %s' % od)
+    out = os.path.join(od, name)
+for p in [out] + [os.path.join(d, name) for d in dirs]:
+    if os.path.exists(p) and not replace:
+        sys.exit('ERRO: %s já existe (use --substituir só se ele estiver corrompido)' % p)
+raw = open(sub, 'rb').read()
+if raw[:2] in (b'\xff\xfe', b'\xfe\xff'):
+    text = raw.decode('utf-16', errors='replace')
+else:
     try:
-        text = raw.decode(enc); break
+        text = raw.decode('utf-8-sig')
     except UnicodeDecodeError:
-        continue
-if text is None:
-    sys.exit('ERRO: não consegui ler a legenda; peça o arquivo em UTF-8')
-if enc == 'cp1252':
-    print('AVISO: a legenda não é UTF-8; lida como %s (Windows). Confira os acentos no texto.' % enc)
+        text = raw.decode('cp1252', errors='replace')
+        if not re.search('Ã[\x80-\xbf¡-¿]', text):  # nada de UTF-8 lido como Windows-1252
+            print('AVISO: a legenda não é UTF-8; lida como Windows-1252. Confira os acentos no texto.')
+        else:  # UTF-8 com um ou outro byte estranho
+            text = raw.decode('utf-8-sig', errors='replace')
+            print('AVISO: %d caractere(s) ilegível(is) na legenda; aparecem como "\ufffd"' % text.count('\ufffd'))
 text = text.replace('\r\n', '\n').replace('\r', '\n')
 TS = r'(?:(\d+):)?(\d{1,2}):(\d{2})[,.](\d{1,3})'
 def sec(m, i):
@@ -86,7 +109,7 @@ for block in re.split(r'\n\s*\n', text):
             break
 if not segs:
     sys.exit('ERRO: nenhum evento com tempo em %s' % sub)
-if any('\ufffd' in s['text'] for s in segs):
+if sum(s['text'].count('\ufffd') for s in segs) > 3:
     sys.exit('ERRO: a legenda tem caracteres ilegíveis; peça o arquivo em UTF-8')
 segs.sort(key=lambda s: s['start'])
 p = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0',
@@ -94,7 +117,7 @@ p = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration'
 dur = round(float(p.stdout.strip()), 3) if p.returncode == 0 and p.stdout.strip() else None
 data = {'format': 'video-production-transcript', 'version': 1, 'source': os.path.basename(video),
         'source_sha256': full, 'engine': engine, 'model': model, 'language': lang,
-        'audio_stream': None, 'vad_filter': vad, 'word_timestamps': False,
+        'audio_stream': track, 'vad_filter': vad, 'word_timestamps': False,
         'duration_s': dur, 'segments': segs, 'words': []}
 os.makedirs(os.path.dirname(out), exist_ok=True)
 fd, tmp = tempfile.mkstemp(dir=os.path.dirname(out), prefix='.tmp-', suffix='.json')
