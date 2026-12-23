@@ -2,9 +2,9 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 enviadas; plano D43 enviado (`84aa4c1`). Fase 07 concluída em commits locais (`38a7cf2`, `c7cbbfd`, `2cfada0` e o do fechamento), à espera do ok do André para o push. Fase 05 adiada (sem vídeos reais, D26).
+- Etapa: 2 — Execução. Fases 01 a 04, 06 e 07 enviadas (fase 07 em `6f575ec`, enviada em 2026-12-23 com o ok do André); plano D43 em `84aa4c1`. Fase 05 adiada (sem vídeos reais, D26).
 - Fase em andamento: nenhuma. A fase 08 não foi iniciada.
-- Próximo passo exato: push de `feature/video-production` com o ok do André (nunca `develop`, sem PR, sem `--force`); depois, quando ele pedir, a fase 08 (`phases/08-captions.md`) numa sessão nova, com a execução enxuta de D43. Na fase 08, conferir a regra de caminho no filtergraph da `video-base` (D45: aspas simples, `\:` dentro, `/` no lugar de `\`) com o filtro `subtitles`, e ler o JSON da `transcription` (`segments` e `words`).
+- Próximo passo exato: quando o André pedir, a fase 08 (`phases/08-captions.md`) numa sessão nova, com a execução enxuta de D43. Na fase 08, conferir a regra de caminho no filtergraph da `video-base` (D45: aspas simples, `\:` dentro, `/` no lugar de `\`) com o filtro `subtitles`, e ler o JSON da `transcription` (`segments` e `words`).
 - Arquivos não commitados: nenhum.
 - Pendências abertas: P-001, P-002, P-003, P-004.
 - Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos da `cutting` que medem pouco (F14 com silêncio digital, regex do `ct-05`); casos da `transcription` que medem pouco (F1 sem fala, "nada instalado" sem check por script), registrados no `iteration-log.md`.
@@ -16,6 +16,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-23 | 07 | Push de `38a7cf2`, `c7cbbfd`, `2cfada0` e `6f575ec` para `origin/feature/video-production` com o ok do André; mídias do workspace local apagadas; Retomada atualizada | `origin/feature/video-production` = `6f575ec` antes deste commit; `develop` intocada; sem PR | Fase 08, quando o André pedir |
 | 2026-12-23 | 07 | Skill `transcription` (SKILL.md com 1.403 palavras e 4 referências com 3 scripts conferidos na estação), `evals.json` com 3 casos, cache semeado `files/transcript-f1.json`, oráculo e termos nos testes, linha no router (D44); iterações 1 e 2 (com o plugin 100% nas duas; sem 73,9% na iteração 1, D43); revisão `high` em 2 rodadas (10 e 10 achados, D45), com uma linha da `video-base` (caminho no filtergraph); confirmação com 1 execução por caso (14/14); matriz com CT-18 e CT-26 (sem motor) | suíte verde, `check-assertions` OK, `check-proofs --run` 12/12, `check-e2e` 3/3 nos 3 casos (iteração 2), `check-skill-evidence` OK (3 iterações); não exercitado: `shellcheck` (ausente; `bash -n`), motor real (`faster-whisper`, `whisperx`, filtro `whisper`, fase 20), Windows | Push com o ok do André; depois a fase 08 |
 | 2026-12-23 | 07–15 | Plano ajustado a pedido do André para gastar menos (D43): `without_skill` só na iteração 1; revisão em uma rodada `high`, com a segunda só para achado crítico ou alto; uma ou duas fases por sessão; confirmação com 1 execução por caso depois das correções. Emendas no `RUNBOOK.md` e nas specs das fases 07 a 15 (só *Método* e *Revisão*) | `check-proofs` e `check-premises` sem falha nas fases 07 a 15; *Escopo* e *Pronto quando* sem mudança | Push com o ok do André; depois a fase 07, quando ele pedir |
 | 2026-12-22 | 06 | Push de `946db47`, `d1951c3` e `81d01b6` para `origin/feature/video-production` com o ok do André; Retomada atualizada; sessão encerrada a pedido dele | `origin/feature/video-production` = `81d01b6` antes deste commit; `develop` intocada; sem PR | Fase 07, quando o André pedir |
