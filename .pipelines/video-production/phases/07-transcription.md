@@ -36,6 +36,9 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
 | Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
 | O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
+| Pré-voo: estação sem filtro `whisper` (FFmpeg 6.1.1), sem `faster_whisper`, `whisperx`, `torch` e `ctranslate2`; `ffmpeg -h filter=whisper` sem o filtro imprime "Unknown filter" e sai com 0 | `ffmpeg -hide_banner -filters \| awk '$2=="whisper"'`; `importlib.util.find_spec`; `ffmpeg -h filter=whisper; echo $?` (estação) | 2026-12-23 |
+| Pré-voo (P1): opções do filtro `whisper` (`model`, `language` padrão `auto`, `queue` padrão 3, `use_gpu`, `gpu_device`, `destination` que sobrescreve, `format` `text`/`srt`/`json`, `max_len`, `vad_model`, `vad_threshold`, `vad_min_speech_duration`, `vad_min_silence_duration`); nenhuma opção de tempo por palavra documentada. Comportamento real a conferir na fase 20 | documentação do FFmpeg 8.1 (`ayosec.github.io/ffmpeg-filters-docs/8.1/Filters/Audio/whisper.html`) | 2026-12-23 |
+| Pré-voo: modelo `Systran/faster-whisper-small` com 486 MB | página do modelo no Hugging Face (`huggingface.co/Systran/faster-whisper-small/tree/main`) | 2026-12-23 |
 
 Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 

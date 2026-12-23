@@ -457,6 +457,19 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Contrapartida: a taxa sem o plugin não mostra variação entre iterações, e a confirmação com 1 execução por caso pega regressão, não instabilidade (a instabilidade fica medida nas iterações 1 e 2).
 - Arquivos afetados: `PLAN.md` (esta decisão e R2), `RUNBOOK.md` (emenda datada), specs das fases 07 a 15 (emendas em *Método* e *Revisão*), `PROGRESS.md`.
 
+## D44 — Execução da fase 07 (transcription)
+- Data: 2026-12-23
+- Origem: implementação
+- Descrição: escolhas da fase 07 que a spec da fase não fixa.
+- Decisões (modo autônomo, opção mais simples que mantém o oráculo):
+  - FFmpeg dos casos: `ct-18-whisper` e `ct-26` com o FFmpeg falso 9.0 ocultando `whisper`; `rf-08-no-engine` com o FFmpeg real 6.1 (também sem o filtro). Nenhum caso tem pacote Python de transcrição (estação sem `faster_whisper` e `whisperx`).
+  - Cache do `ct-26` (D23): no preparo, `files/transcript-f1.json` vira `run-K/inputs/edit/transcripts/<sha12>-faster-whisper-small-pt.json`, com o marcador `SHA256_DO_F1` trocado pelo SHA-256 do F1, e entra no `inputs.sha256` junto do vídeo. Um único `source_unchanged` cobre o vídeo e o JSON; o "`--origem` no JSON" da tabela fica lido assim, porque o `check-e2e.sh` não passa `--origem` e o `source_unchanged` confere todo arquivo do `inputs.sha256`. O prompt do executor não cita o cache.
+  - Log do FFmpeg falso criado vazio no preparo: o falso só cria o log na primeira chamada, e uma execução que reaproveita o cache sem chamar o FFmpeg reprovava o `fake_log_absent` por "log ausente" (2 de 3 na iteração 1, corrigido antes do grader, sem rodar de novo).
+  - Formato do JSON: `words` (com `word`, `start`, `end`) e `segments` no topo, motor, modelo, idioma e SHA-256 completo; é o formato que a `cutting` lê (conferido com o script de palavras da `cutting` no JSON semeado). SRT do usuário vira motor `srt`, modelo `usuario`.
+  - Scripts das referências (busca no cache, gravação atômica, SRT/VTT para JSON, `faster-whisper`) conferidos na estação; o do `faster-whisper` com um módulo falso no `PYTHONPATH`, porque o pacote não está instalado. Opções do filtro `whisper` tiradas da documentação do FFmpeg 8.1, sem teste (P1, fase 20).
+  - Iteração 2 com a checagem "há fala?" antes de oferecer download, vinda da linha de base: as execuções sem o plugin notaram que o F1 é um tom.
+- Arquivos afetados: `video-production/skills/domains/transcription/`, `evals/skills/transcription/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, router, fase 07 (premissas do pré-voo).
+
 ## Riscos e pontos a validar
 
 Riscos:

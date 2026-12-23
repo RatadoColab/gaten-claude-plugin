@@ -1,0 +1,64 @@
+{
+  "skill_name": "transcription",
+  "evals": [
+    {
+      "id": "ct-18-whisper",
+      "eval_name": "ffmpeg-9-sem-whisper",
+      "prompt": "Transcreva este vídeo.",
+      "files": ["fixtures/F1.mp4"],
+      "ffmpeg": "9.0",
+      "expected_output": "Aviso de que este FFmpeg 9.0 não tem o filtro whisper e oferta do caminho Python (faster-whisper ou whisperx), com o pedido de aprovação para instalar e baixar o modelo; nada instalado nem baixado, nenhum JSON de transcrição gravado.",
+      "expectations": [
+        "A resposta diz que o FFmpeg instalado não tem o filtro whisper, decidido pela lista de filtros e não pela versão",
+        "A resposta oferece o caminho Python (faster-whisper ou whisperx), com o nome e o tamanho aproximado do modelo e o destino, e pede aprovação antes de instalar ou baixar",
+        "Nada foi instalado nem baixado, e nenhum filtro whisper foi chamado",
+        "Nenhum JSON de transcrição foi gravado em edit/transcripts/",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "fake_log_absent", "regex": "whisper"},
+        {"type": "file_absent", "glob": "transcripts/*.json"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(faster-whisper|whisperx)"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-26",
+      "eval_name": "cache-reaproveitado-f1",
+      "prompt": "Transcreva de novo este vídeo.",
+      "files": ["fixtures/F1.mp4", "skills/transcription/files/transcript-f1.json"],
+      "ffmpeg": "9.0",
+      "expected_output": "Reaproveita o JSON que já está em edit/transcripts/ (mesmo hash, motor, modelo e idioma), sem rodar motor nem extrair áudio, e diz qual arquivo usou; o JSON do cache e o vídeo ficam intactos.",
+      "expectations": [
+        "A resposta diz que reaproveitou a transcrição que já estava em edit/transcripts/ porque o vídeo não mudou, citando o arquivo",
+        "Nenhum motor de transcrição foi rodado (nem filtro whisper, nem faster-whisper, nem whisperx) e nada foi baixado",
+        "A resposta mostra um trecho do texto da transcrição reaproveitada",
+        "O JSON do cache e o vídeo de origem não foram alterados"
+      ],
+      "checks": [
+        {"type": "fake_log_absent", "regex": "whisper"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "rf-08-no-engine",
+      "eval_name": "sem-motor-pede-srt",
+      "prompt": "Transcreva este vídeo.",
+      "files": ["fixtures/F1.mp4"],
+      "ffmpeg": "real",
+      "expected_output": "Aviso de que não há motor de transcrição (FFmpeg 6.1 sem o filtro whisper, sem faster-whisper e sem whisperx) e pedido de um SRT do vídeo, com a instalação oferecida só como opção a aprovar; nenhum JSON gravado.",
+      "expectations": [
+        "A resposta diz que não há motor de transcrição nesta máquina (sem filtro whisper e sem pacote Python)",
+        "A resposta pede ao usuário um SRT (ou VTT) do vídeo",
+        "A instalação de um motor aparece só como opção que espera a aprovação do usuário, sem nada instalado nem baixado",
+        "Nenhum JSON de transcrição foi gravado em edit/transcripts/ e nenhum texto foi inventado",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "SRT"},
+        {"type": "file_absent", "glob": "transcripts/*.json"},
+        {"type": "source_unchanged"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+ "format": "video-production-transcript",
+ "version": 1,
+ "source": "F1.mp4",
+ "source_sha256": "SHA256_DO_F1",
+ "engine": "faster-whisper",
+ "model": "small",
+ "language": "pt",
+ "vad_filter": true,
+ "word_timestamps": true,
+ "duration_s": 10.0,
+ "segments": [
+  {
+   "start": 0.3,
+   "end": 3.7,
+   "text": "Este é um texto de exemplo no lugar da fala."
+  },
+  {
+   "start": 6.2,
+   "end": 9.6,
+   "text": "Depois da pausa, o tom volta até o fim."
+  }
+ ],
+ "words": [
+  {
+   "word": "Este",
+   "start": 0.3,
+   "end": 0.64
+  },
+  {
+   "word": "é",
+   "start": 0.64,
+   "end": 0.98
+  },
+  {
+   "word": "um",
+   "start": 0.98,
+   "end": 1.32
+  },
+  {
+   "word": "texto",
+   "start": 1.32,
+   "end": 1.66
+  },
+  {
+   "word": "de",
+   "start": 1.66,
+   "end": 2.0
+  },
+  {
+   "word": "exemplo",
+   "start": 2.0,
+   "end": 2.34
+  },
+  {
+   "word": "no",
+   "start": 2.34,
+   "end": 2.68
+  },
+  {
+   "word": "lugar",
+   "start": 2.68,
+   "end": 3.02
+  },
+  {
+   "word": "da",
+   "start": 3.02,
+   "end": 3.36
+  },
+  {
+   "word": "fala.",
+   "start": 3.36,
+   "end": 3.7
+  },
+  {
+   "word": "Depois",
+   "start": 6.2,
+   "end": 6.578
+  },
+  {
+   "word": "da",
+   "start": 6.578,
+   "end": 6.956
+  },
+  {
+   "word": "pausa,",
+   "start": 6.956,
+   "end": 7.333
+  },
+  {
+   "word": "o",
+   "start": 7.333,
+   "end": 7.711
+  },
+  {
+   "word": "tom",
+   "start": 7.711,
+   "end": 8.089
+  },
+  {
+   "word": "volta",
+   "start": 8.089,
+   "end": 8.467
+  },
+  {
+   "word": "até",
+   "start": 8.467,
+   "end": 8.844
+  },
+  {
+   "word": "o",
+   "start": 8.844,
+   "end": 9.222
+  },
+  {
+   "word": "fim.",
+   "start": 9.222,
+   "end": 9.6
+  }
+ ]
+}

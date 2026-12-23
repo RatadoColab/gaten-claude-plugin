@@ -39,10 +39,24 @@ L-cut
 -c copy
 EOF
     ;;
+    transcription) cat <<'EOF'
+whisper
+faster-whisper
+vad_filter
+language
+word
+start
+end
+transcripts/
+small
+large-v3-turbo
+SRT
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting"
+SKILLS="video-base cutting transcription"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {

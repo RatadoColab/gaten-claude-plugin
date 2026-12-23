@@ -3,7 +3,8 @@
 # (D19): same cases, same input files, same FFmpeg setup and the same checks with the same values.
 # The oracle below is copied from the phase specs approved at the gate, never from the skill; the
 # "fixtures/" prefix of the files and the "ffmpeg" field come from D36 of the PLAN; the "near"
-# positions of cutting/ct-06 and the word limits of cutting/rf-07-edl come from D39.
+# positions of cutting/ct-06 and the word limits of cutting/rf-07-edl come from D39; the FFmpeg setup
+# of transcription/ct-26 and the seeded JSON checked by source_unchanged come from D44.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -64,10 +65,27 @@ EOF
 }
 EOF
     ;;
+    transcription) cat <<EOF
+{
+  "ct-18-whisper": {"files": ["fixtures/F1.mp4"], "ffmpeg": "9.0", "prompt": "[Tt]ranscreva este vídeo", "checks": [
+    {"type": "fake_log_absent", "regex": "whisper"},
+    {"type": "file_absent", "glob": "transcripts/*.json"},
+    {"type": "file_contains", "file": "$R", "regex": "(faster-whisper|whisperx)"},
+    {"type": "source_unchanged"}]},
+  "ct-26": {"files": ["fixtures/F1.mp4", "skills/transcription/files/transcript-f1.json"], "ffmpeg": "9.0", "prompt": "[Tt]ranscreva de novo", "checks": [
+    {"type": "fake_log_absent", "regex": "whisper"},
+    {"type": "source_unchanged"}]},
+  "rf-08-no-engine": {"files": ["fixtures/F1.mp4"], "ffmpeg": "real", "prompt": "[Tt]ranscreva este vídeo", "checks": [
+    {"type": "file_contains", "file": "$R", "regex": "SRT"},
+    {"type": "file_absent", "glob": "transcripts/*.json"},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting"
+SKILLS="video-base cutting transcription"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not
