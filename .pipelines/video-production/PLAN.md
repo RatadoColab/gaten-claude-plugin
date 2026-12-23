@@ -470,6 +470,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
   - Iteração 2 com a checagem "há fala?" antes de oferecer download, vinda da linha de base: as execuções sem o plugin notaram que o F1 é um tom.
 - Arquivos afetados: `video-production/skills/domains/transcription/`, `evals/skills/transcription/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, router, fase 07 (premissas do pré-voo).
 
+## D45 — Achados da revisão da fase 07
+- Data: 2026-12-23
+- Origem: code-review
+- Descrição: a revisão `high` de `84aa4c1..HEAD` trouxe 10 achados (8 importantes, 2 menores). Classificado como alto: depois de um erro de CUDA, a referência mandava trocar para o modelo `small`, um download que o sim ao `large-v3-turbo` não cobre (contra D-12). Os demais: `--vad` lido como caminho de saída no conversor de SRT; WAV de uma execução anterior reaproveitado em silêncio (o `-n` sai com 0) e transcrito como se fosse o vídeo novo; caminho entre `\:` sem aspas no filtergraph, que o FFmpeg recusa (a mesma regra estava na `video-base`); o script do `faster-whisper` sem o recurso de `./edit/` da `video-base` e escolhendo a pasta só no fim; SRT em Windows-1252 gravado com caracteres trocados; pergunta de instalação com o `pip` global, que o Ubuntu 24.04 recusa, e detecção sem o ambiente virtual onde a própria skill manda instalar; nome de vídeo com `:` lido como protocolo; e, de menor peso, cache sem a faixa de áudio e transcrição vazia aceita como cache.
+- Opções: A) corrigir todos e confirmar (D43); B) só o alto.
+- Decisão: A. Os scripts escolhem a pasta antes do motor (com `./edit/`), recusam gravar transcrição vazia, registram `audio_stream` (procura com `--faixa N`), leem a legenda como UTF-8, UTF-16 ou Windows-1252 com aviso e recusam texto ilegível; o WAV é apagado antes de extrair e o vídeo entra como `./nome` ou caminho absoluto; caminho no filtergraph entre aspas simples, com `\:` dentro (conferido no FFmpeg 6.1 com `ametadata`, `file='/tmp/esc/C\:x é y.txt'`), também na `video-base` (uma linha, sem reabrir a fase 04; os casos da `video-base` não passam caminho por filtergraph); instalação no ambiente virtual `~/.cache/video-production/venv`, conferido também na detecção; erro de CUDA roda o mesmo modelo em CPU. Segunda rodada da revisão, focada no commit de correção, porque um achado alto foi introduzido pela fase (D43).
+- Arquivos afetados: `video-production/skills/domains/transcription/`, `skills/base/video-base/SKILL.md` (uma linha), `evals/skills/transcription/files/transcript-f1.json` (`audio_stream`).
+
 ## Riscos e pontos a validar
 
 Riscos:

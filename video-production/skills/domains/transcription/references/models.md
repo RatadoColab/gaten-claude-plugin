@@ -33,10 +33,10 @@ Detectar sem instalar nada: `command -v nvidia-smi && nvidia-smi -L`. Com o `fas
 
 ## Pergunta ao usuário
 
-Uma pergunta com tudo o que ele precisa para decidir, e nenhum download antes do sim. Modelo:
+Uma pergunta com tudo o que ele precisa para decidir, e nenhum download antes do sim. O comando de instalação é o do ambiente virtual sempre que o sistema recusa o `pip` global (Ubuntu 24.04, Debian 12 ou mais novo; na dúvida, o ambiente virtual funciona em todo sistema). Modelo:
 
 > Este computador não tem um motor de transcrição. Para transcrever aqui, eu precisaria:
-> 1. instalar o pacote `faster-whisper` (algumas centenas de MB) com `python3 -m pip install faster-whisper`;
+> 1. instalar o pacote `faster-whisper` (algumas centenas de MB) num ambiente Python só do plugin: `python3 -m venv ~/.cache/video-production/venv` e `~/.cache/video-production/venv/bin/python -m pip install faster-whisper`;
 > 2. baixar o modelo `small` (cerca de 490 MB) para `~/.cache/huggingface/hub/`.
 > Posso fazer isso? Se você já tem uma legenda deste vídeo (SRT ou VTT), pode me mandar e eu uso o tempo das frases dela, sem instalar nada.
 

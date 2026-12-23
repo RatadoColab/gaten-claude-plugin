@@ -43,7 +43,7 @@ ffmpeg -hide_banner -filters | awk '$2=="whisper"'
 python3 -c "import importlib.util as u; print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
 ```
 
-Para saber se o filtro existe, usar só o `-filters` com `awk`. Não usar `ffmpeg -h filter=whisper`: num FFmpeg sem o filtro ele imprime a mensagem e sai com 0, e não prova nada. O `find_spec` procura o pacote sem importar (rápido, sem efeito colateral).
+Se existe `~/.cache/video-production/venv/bin/python` (o ambiente onde o plugin manda instalar), conferir o `find_spec` também com ele. Para saber se o filtro existe, usar só o `-filters` com `awk`. Não usar `ffmpeg -h filter=whisper`: num FFmpeg sem o filtro ele imprime a mensagem e sai com 0, e não prova nada. O `find_spec` procura o pacote sem importar (rápido, sem efeito colateral).
 
 Ordem de preferência:
 
@@ -75,7 +75,7 @@ Padrões (D-12 da spec):
 | `faster-whisper` | `small` | `large-v3-turbo` | cache padrão do Hugging Face (`~/.cache/huggingface/hub/`) |
 | filtro `whisper` | ggml `small` | ggml `large-v3-turbo` | `~/.cache/video-production/models/` |
 
-Antes de baixar, mostrar ao usuário o nome do modelo, o tamanho aproximado (o `small` tem cerca de 490 MB; o `large-v3-turbo`, cerca de 1,6 GB) e o destino, e esperar o sim. Instalação de pacote (`python3 -m pip install faster-whisper`) também espera o sim e mostra o tamanho aproximado. Detectar GPU sem instalar nada, tamanhos e o texto da pergunta: `references/models.md`.
+Antes de baixar, mostrar ao usuário o nome do modelo, o tamanho aproximado (o `small` tem cerca de 490 MB; o `large-v3-turbo`, cerca de 1,6 GB) e o destino, e esperar o sim. Instalação de pacote também espera o sim e mostra o tamanho aproximado; no Ubuntu 24.04 e no Debian 12 ou mais novo, o `pip` global é recusado, então o comando oferecido é o do ambiente virtual `~/.cache/video-production/venv`. Um sim a um modelo não cobre outro (trocar de `large-v3-turbo` para `small` pede um novo sim). Detectar GPU sem instalar nada, tamanhos e o texto da pergunta: `references/models.md`.
 
 ## 5. Idioma, VAD e saída
 

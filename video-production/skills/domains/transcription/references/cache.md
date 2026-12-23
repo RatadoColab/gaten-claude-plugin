@@ -17,19 +17,23 @@ Transcrever um vídeo leva minutos e pode exigir download. O cache evita repetir
 | Usuário pediu outro motor ou modelo | procurar só esse nome; se não houver, transcrever (com aprovação de download, se faltar o modelo) |
 | Usuário diz que a transcrição está errada | transcrever de novo, com outro modelo se ele quiser, e dizer qual arquivo foi substituído |
 | JSON não abre, ou falta campo | tratar como ausente: avisar e transcrever de novo |
+| Vídeo com várias faixas de áudio | o JSON registra a faixa em `audio_stream`; procurar com `--faixa N` a faixa que o usuário escolheu |
 | Vídeo mudou (hash diferente) | o JSON antigo fica onde está (é de outro arquivo); transcrever o novo |
 
 Reaproveitar significa não rodar motor nenhum: nada de extrair áudio, nada de checar o filtro `whisper`, nada de importar `faster_whisper`. Basta ler o JSON.
 
 ## Script: procurar no cache
 
-Gravar em `.video-production-tmp/cache_lookup.py` e rodar com `python3 .video-production-tmp/cache_lookup.py "aula.mp4" pt` (ou com motor e modelo: `... pt faster-whisper small`). Procura em `<pasta do vídeo>/edit/transcripts/` e em `./edit/transcripts/`. Imprime `ACHADO <caminho>` e sai com 0, ou `AUSENTE <sha12>` e sai com 1; JSON que não serve aparece como `IGNORADO <caminho>: <motivo>`.
+Gravar em `.video-production-tmp/cache_lookup.py` e rodar com `python3 .video-production-tmp/cache_lookup.py "aula.mp4" pt` (ou com motor e modelo: `... pt faster-whisper small`; para outra faixa de áudio que não a primeira, `--faixa 1`). Procura em `<pasta do vídeo>/edit/transcripts/` e em `./edit/transcripts/`. Imprime `ACHADO <caminho>` e sai com 0, ou `AUSENTE <sha12>` e sai com 1; JSON que não serve aparece como `IGNORADO <caminho>: <motivo>`.
 
 ```python
-# Uso: python3 cache_lookup.py <vídeo> <idioma> [<motor> <modelo>]
+# Uso: python3 cache_lookup.py <vídeo> <idioma> [<motor> <modelo>] [--faixa N]
 import glob, hashlib, json, os, sys
-video, lang = sys.argv[1], sys.argv[2]
-want = sys.argv[3:5] if len(sys.argv) >= 5 else None
+argv, track = sys.argv[1:], 0
+if '--faixa' in argv:
+    i = argv.index('--faixa'); track = int(argv[i + 1]); del argv[i:i + 2]
+video, lang = argv[0], argv[1]
+want = argv[2:4] if len(argv) >= 4 else None
 h = hashlib.sha256()
 with open(video, 'rb') as fh:
     for block in iter(lambda: fh.read(1 << 20), b''):
@@ -46,11 +50,13 @@ for d in dirs:
         try:
             with open(p, encoding='utf-8') as fh:
                 j = json.load(fh)
-            eng, mod = j['engine'], j['model']
+            eng, mod, st = j['engine'], j['model'], j.get('audio_stream', 0)
             for ok, why in ((j['language'] == lang, 'idioma diferente'),
                             (isinstance(j['segments'], list) and isinstance(j['words'], list), 'sem segments/words'),
+                            (len(j['segments']) > 0, 'transcrição vazia'),
                             (os.path.basename(p) == '%s-%s-%s-%s.json' % (sha12, eng, mod, lang), 'nome não confere'),
                             (j.get('source_sha256', full) == full, 'hash completo diferente'),
+                            (st is None or st == track, 'outra faixa de áudio (%s)' % st),
                             (not want or [eng, mod] == want, 'outro motor ou modelo')):
                 if not ok:
                     raise ValueError(why)
@@ -64,11 +70,11 @@ _, p, eng, mod, n = found[0]
 print('ACHADO %s (motor %s, modelo %s, %d palavras com tempo)' % (p, eng, mod, n))
 ```
 
-Um `IGNORADO` por "outro motor ou modelo" é normal quando o usuário pediu um específico. Por "JSON" ou campo ausente, é arquivo corrompido: avisar o usuário.
+Um `IGNORADO` por "outro motor ou modelo" ou "outra faixa de áudio" é normal quando o usuário pediu algo específico. Por "transcrição vazia", o JSON não serve (uma transcrição sem nenhum segmento não é cache). Por erro de JSON ou campo ausente, é arquivo corrompido: avisar o usuário.
 
 ## Gravar sem deixar JSON pela metade
 
-Todo script que grava o cache (os de `engines.md` e `json-format.md`, nesta pasta) usa a mesma função: grava num arquivo temporário na mesma pasta e troca o nome no fim com `os.replace`, que é atômico no mesmo disco. Se o motor falhar no meio, o temporário é apagado e o cache antigo (se houver) continua inteiro.
+Todo script que grava o cache (os de `engines.md` e `json-format.md`, nesta pasta) faz o mesmo que a função abaixo: grava num arquivo temporário na mesma pasta e troca o nome no fim com `os.replace`, que é atômico no mesmo disco. Se o motor falhar no meio, o temporário é apagado e o cache antigo (se houver) continua inteiro.
 
 ```python
 import json, os, tempfile

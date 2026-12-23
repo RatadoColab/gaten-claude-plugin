@@ -11,7 +11,7 @@ command -v nvidia-smi && nvidia-smi -L
 ```
 
 - Linha com `whisper` no primeiro comando: o filtro existe (FFmpeg 8.0 ou mais novo, compilado com `--enable-whisper`). Linha vazia: não existe, seja qual for a versão. Não usar `ffmpeg -h filter=whisper` para essa decisão: sem o filtro, ele imprime "Unknown filter" e sai com 0.
-- `find_spec` acha o pacote sem importá-lo. Se o usuário usa um ambiente virtual (por exemplo `~/.cache/video-production/venv`), rodar o mesmo comando com o `python3` dele.
+- `find_spec` acha o pacote sem importá-lo. Se existe o ambiente virtual do plugin (`~/.cache/video-production/venv/bin/python`, onde `models.md` manda instalar), rodar o mesmo comando também com esse `python` e, se o pacote estiver lá, rodar os scripts com ele. Se o usuário usa outro ambiente virtual, conferir com o `python` dele.
 - `nvidia-smi -L` lista GPUs NVIDIA: sem ele, ou sem GPU, usar CPU (modelos em `models.md`, nesta pasta). No macOS, o `faster-whisper` roda em CPU.
 
 ## Extrair o áudio
@@ -19,11 +19,11 @@ command -v nvidia-smi && nvidia-smi -L
 Todo motor recebe um WAV mono de 16 kHz, a taxa que o Whisper usa, extraído para a pasta temporária (nunca para `edit/`):
 
 ```bash
-mkdir -p .video-production-tmp && ffmpeg -n -nostdin -v error -i "aula.mp4" -map 0:a:0 \
-  -ac 1 -ar 16000 -c:a pcm_s16le ".video-production-tmp/aula-16k.wav" && echo ok
+mkdir -p .video-production-tmp && rm -f ".video-production-tmp/aula-16k.wav" && ffmpeg -n -nostdin -v error \
+  -i "./aula.mp4" -map 0:a:0 -ac 1 -ar 16000 -c:a pcm_s16le ".video-production-tmp/aula-16k.wav" && echo ok
 ```
 
-Sem faixa de áudio (`-map 0:a:0` falha com "matches no streams"): não há fala para transcrever. Vídeo com várias faixas de áudio: perguntar qual tem a fala (ou usar a primeira e dizer isso). Apagar o WAV depois de gravar o JSON.
+O `rm -f` antes é obrigatório: com `-n`, o FFmpeg não regrava um WAV que sobrou de outra execução e mesmo assim sai com 0, e o texto de um áudio antigo iria para o cache do vídeo novo. O `./` antes do nome evita que um nome com `:` (`aula: parte 1.mp4`) seja lido como protocolo; com caminho absoluto, não precisa. Sem faixa de áudio (`-map 0:a:0` falha com "matches no streams"): não há fala para transcrever. Vídeo com várias faixas de áudio: perguntar qual tem a fala (ou usar a primeira e dizer isso), usar `-map 0:a:N` e passar `--faixa N` ao script. Apagar o WAV depois de gravar o JSON.
 
 ## Há fala?
 
@@ -43,46 +43,67 @@ ffmpeg -hide_banner -nostdin -v error -i "aula.mp4" -map 0:a:0 -af \
 
 ## faster-whisper
 
-Tempo por palavra com `word_timestamps=True`, VAD com `vad_filter=True` (o modelo de VAD Silero vem dentro do pacote; não é download à parte). Gravar em `.video-production-tmp/transcribe_fw.py` e rodar com `python3 .video-production-tmp/transcribe_fw.py "aula.mp4" ".video-production-tmp/aula-16k.wav" pt small cpu`. O script grava no nome do cache (`cache.md`, nesta pasta), recusa sobrescrever um JSON que já existe (`--substituir` no fim para trocar um corrompido) e só grava ao terminar sem erro.
+Tempo por palavra com `word_timestamps=True`, VAD com `vad_filter=True` (o modelo de VAD Silero vem dentro do pacote; não é download à parte). Gravar em `.video-production-tmp/transcribe_fw.py` e rodar com `python3 .video-production-tmp/transcribe_fw.py "aula.mp4" ".video-production-tmp/aula-16k.wav" pt small cpu`. O script grava no nome do cache (`cache.md`, nesta pasta), recusa sobrescrever um JSON que já existe (`--substituir` para trocar um corrompido) e só grava ao terminar sem erro. Ele escolhe a pasta antes de carregar o modelo: `edit/transcripts/` ao lado do vídeo ou, se ali não dá para escrever, `./edit/transcripts/` da pasta do projeto (avisar o usuário). Sem nenhuma fala achada, não grava nada e diz `SEM FALA`.
 
 ```python
-# Uso: python3 transcribe_fw.py <vídeo> <áudio.wav> <idioma> <modelo> <cpu|cuda> [--substituir]
+# Uso: python3 transcribe_fw.py <vídeo> <áudio.wav> <idioma> <modelo> <cpu|cuda> [--faixa N] [--substituir]
 import hashlib, json, os, sys, tempfile
-replace = '--substituir' in sys.argv
-video, wav, lang, model, device = [a for a in sys.argv[1:] if a != '--substituir'][:5]
+args, replace, track = [], False, 0
+it = iter(sys.argv[1:])
+for a in it:
+    if a == '--substituir': replace = True
+    elif a == '--faixa': track = int(next(it))
+    else: args.append(a)
+video, wav, lang, model, device = args[:5]
 h = hashlib.sha256()
 with open(video, 'rb') as fh:
     for block in iter(lambda: fh.read(1 << 20), b''):
         h.update(block)
 full = h.hexdigest()
-out = os.path.join(os.path.dirname(os.path.abspath(video)), 'edit', 'transcripts',
-                   '%s-faster-whisper-%s-%s.json' % (full[:12], model, lang))
-if os.path.exists(out) and not replace:
-    sys.exit('ERRO: %s já existe; reaproveite o cache (ou --substituir se estiver corrompido)' % out)
+name = '%s-faster-whisper-%s-%s.json' % (full[:12], model, lang)
+dirs = [os.path.join(os.path.dirname(os.path.abspath(video)), 'edit', 'transcripts'),
+        os.path.abspath(os.path.join('edit', 'transcripts'))]
+for d in dirs:
+    if os.path.exists(os.path.join(d, name)) and not replace:
+        sys.exit('ERRO: %s já existe; reaproveite o cache (ou --substituir se estiver corrompido)' % os.path.join(d, name))
+out_dir = None
+for d in dirs:  # pasta do vídeo primeiro; sem escrita, ./edit/ do projeto (regra da video-base)
+    try:
+        os.makedirs(d, exist_ok=True)
+        tempfile.TemporaryFile(dir=d).close()
+        out_dir = d; break
+    except OSError:
+        print('AVISO: sem escrita em %s' % d)
+if out_dir is None:
+    sys.exit('ERRO: nenhuma pasta edit/transcripts/ aceita escrita')
 from faster_whisper import WhisperModel
 m = WhisperModel(model, device=device, compute_type='int8' if device == 'cpu' else 'float16')
-it, info = m.transcribe(wav, language=lang, vad_filter=True, word_timestamps=True)
+segs_it, info = m.transcribe(wav, language=lang, vad_filter=True, word_timestamps=True)
 segs, words = [], []
-for s in it:
+for s in segs_it:
     segs.append({'start': round(s.start, 3), 'end': round(s.end, 3), 'text': s.text.strip()})
     for w in (s.words or []):
         words.append({'word': w.word.strip(), 'start': round(w.start, 3), 'end': round(w.end, 3),
                       'probability': round(w.probability, 3)})
+if not segs:
+    sys.exit('SEM FALA: o motor não achou fala (VAD ligado); nada foi gravado no cache')
 data = {'format': 'video-production-transcript', 'version': 1, 'source': os.path.basename(video),
         'source_sha256': full, 'engine': 'faster-whisper', 'model': model, 'language': lang,
-        'vad_filter': True, 'word_timestamps': bool(words), 'duration_s': round(info.duration, 3),
-        'segments': segs, 'words': words}
-os.makedirs(os.path.dirname(out), exist_ok=True)
-fd, tmp = tempfile.mkstemp(dir=os.path.dirname(out), prefix='.tmp-', suffix='.json')
-with os.fdopen(fd, 'w', encoding='utf-8') as fh:
-    json.dump(data, fh, ensure_ascii=False, indent=1)
-os.chmod(tmp, 0o644)
-os.replace(tmp, out)
-print('gravado %s: %d segmentos, %d palavras' % (out, len(segs), len(words)))
+        'audio_stream': track, 'vad_filter': True, 'word_timestamps': bool(words),
+        'duration_s': round(info.duration, 3), 'segments': segs, 'words': words}
+out = os.path.join(out_dir, name)
+fd, tmp = tempfile.mkstemp(dir=out_dir, prefix='.tmp-', suffix='.json')
+try:
+    with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=1)
+    os.chmod(tmp, 0o644); os.replace(tmp, out)
+except BaseException:
+    os.unlink(tmp); raise
+print('gravado %s: %d segmentos, %d palavras (idioma ouvido: %s)' % (out, len(segs), len(words), info.language))
 ```
 
 - Se o modelo não está no cache do Hugging Face, o `WhisperModel(...)` **baixa** o modelo. Só rodar o script depois do sim do usuário ao download (`models.md`). Para conferir antes, sem baixar: `WhisperModel(model, local_files_only=True)` falha se o modelo não está no disco.
-- Com `cuda`, se der erro de biblioteca CUDA (cuBLAS, cuDNN), voltar para `cpu` com `small` e avisar que fica mais lento.
+- Com `cuda`, se der erro de biblioteca CUDA (cuBLAS, cuDNN), rodar o mesmo modelo em `cpu` e avisar que fica bem mais lento. Trocar para o `small` só se ele já estiver no disco (conferir com `local_files_only=True`) ou depois de um novo sim do usuário ao download dele, com tamanho e destino: o sim ao `large-v3-turbo` não cobre o `small`.
 - `info.language` e `info.language_probability` dizem o idioma que o modelo ouviu: se for outro, avisar o usuário (o idioma pedido pode estar errado).
 
 ## whisperx
@@ -95,11 +116,11 @@ Existe a partir do FFmpeg 8.0, só em compilações com whisper.cpp. Precisa de 
 
 ```bash
 ffmpeg -nostdin -v error -i ".video-production-tmp/aula-16k.wav" -af \
-  "whisper=model=/home/ana/.cache/video-production/models/ggml-small.bin:language=pt:queue=15:vad_model=/home/ana/.cache/video-production/models/ggml-silero-v5.1.2.bin:destination=.video-production-tmp/aula.srt:format=srt" \
+  "whisper=model='/home/ana/.cache/video-production/models/ggml-small.bin':language=pt:queue=15:vad_model='/home/ana/.cache/video-production/models/ggml-silero-v5.1.2.bin':destination='.video-production-tmp/aula.srt':format=srt" \
   -f null -
 ```
 
-- Caminhos dentro do filtergraph: escapar `:` `'` `\` `,` `[` `]` (regra da `video-base`; no Windows, `C\:/...`). Um caminho com espaço ou acento funciona sem escape, mas o comando inteiro fica entre aspas.
+- Caminhos dentro do filtergraph: cada caminho entre aspas simples, como no exemplo, e dentro delas cada `:` vira `\:` (no Windows, `model='C\:/Users/ana/...'`). A opção do filtro passa por dois níveis de leitura, e um `\:` sem as aspas é consumido no primeiro (o FFmpeg 6.1 recusa `file=a\:b.txt` e aceita `file='a\:b.txt'`, conferido em 2026-12-23). Caminho com apóstrofo: copiar ou ligar o arquivo para um nome simples em `.video-production-tmp/` e usar esse nome. Espaço e acento funcionam dentro das aspas.
 - `destination` vai para `.video-production-tmp/` (o filtro sobrescreve sem perguntar); depois converter o SRT com o script de `json-format.md` (motor `ffmpeg-whisper`, modelo `small`, com `--vad` se usou `vad_model`), que grava no cache.
 - Sem `vad_model`, o filtro não tem VAD: avisar que trechos de silêncio podem ganhar texto inventado.
 - `format=json` existe, mas o formato de cada linha não é descrito na documentação: preferir `srt`.
