@@ -14,7 +14,7 @@ Ordem: primeiro a barra, depois as chaves. Comandos de propósito: `\N` quebra a
 
 ## VTT
 
-`&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;` (nessa ordem, o `&` primeiro). Sem isso, `<já>` vira uma tag e some. O SRT não tem escape padrão: o texto vai como está.
+`&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;` (nessa ordem, o `&` primeiro). Sem isso, `<já>` vira uma tag e some. O SRT não tem escape padrão: o texto vai como está no arquivo, mas não se queima um SRT direto (o FFmpeg o converte para ASS com estilo padrão de 384×288, e `{...}` vira tag): queimar sempre o ASS gerado pelos scripts, com o texto escapado.
 
 ## drawtext (título com texto do usuário)
 
@@ -31,7 +31,7 @@ Sem o filtro `drawtext` (sem libfreetype): gerar um PNG do título com Pillow e 
 
 ## Script: texto do usuário → ASS, VTT e título
 
-Gravar em `.video-production-tmp/text_tools.py`. Um evento com o texto inteiro, de `--inicio` a `--fim`. O título usa `drawtext` com `text=` escapado, no alto do quadro, e copia o áudio.
+Gravar em `.video-production-tmp/text_tools.py`. Um evento com o texto inteiro, de `--inicio` a `--fim`; `--largura` e `--altura` do quadro onde o ASS é desenhado (depois de `scale`, `crop` e `pad`). O título usa `drawtext` com `text=` escapado, no alto do quadro, e copia o áudio.
 
 ```bash
 python3 .video-production-tmp/text_tools.py "texto.txt" --ass "edit/aula.ass" --vtt "edit/aula.vtt" \
@@ -56,8 +56,11 @@ def drawtext_value(t):  # expansion=none: nível da opção (\ ' :) e depois o d
     return level(level(t, "\\':"), "\\',;[]")
 def save(path, text):
     if os.path.exists(path): sys.exit('ERRO: %s já existe; escolher outro nome (-2, -3...)' % path)
-    d = os.path.dirname(os.path.abspath(path)); os.makedirs(d, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=d, suffix='.tmp')
+    d = os.path.dirname(os.path.abspath(path))
+    try:
+        os.makedirs(d, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=d, suffix='.tmp')
+    except OSError as exc:
+        sys.exit('ERRO: sem escrita em %s (%s); usar ./edit/ na pasta do projeto e avisar o usuário' % (d, exc))
     with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as fh: fh.write(text)
     os.replace(tmp, path)
 def t_ass(x): c = int(round(x * 100)); return '%d:%02d:%02d.%02d' % (c // 360000, c // 6000 % 60, c // 100 % 60, c % 100)
@@ -68,7 +71,7 @@ W, H, font = int(opt('--largura') or 0), int(opt('--altura') or 0), opt('--fonte
 text = open(sys.argv[1], encoding='utf-8-sig').read().strip().replace('\r', '')
 if en <= st: sys.exit('ERRO: --fim deve ser maior que --inicio')
 if ass_out:
-    if not (W and H): sys.exit('ERRO: --largura e --altura do vídeo (ffprobe)')
+    if not (W and H): sys.exit('ERRO: --largura e --altura do quadro onde o ASS é desenhado (depois de scale/crop/pad)')
     size = round(H * 0.055)
     save(ass_out, ('[Script Info]\nScriptType: v4.00+\nPlayResX: %d\nPlayResY: %d\nScaledBorderAndShadow: yes\n\n'
         '[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, '

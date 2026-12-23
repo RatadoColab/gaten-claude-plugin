@@ -19,7 +19,7 @@ Três regras que nunca mudam:
 - **SRT ou VTT do usuário**: conferir com `--conferir` (seção 3) e só então converter ou queimar.
 - **Nada disso**: transcrever primeiro, pela `transcription`. Nunca inventar texto.
 
-A pasta `edit/` fica **ao lado do vídeo** (`<pasta do vídeo>/edit/`), não na pasta onde o comando roda: com o vídeo em `inputs/aula.mp4`, as saídas vão para `inputs/edit/`. Nos comandos, escrever o caminho do vídeo e o de `edit/` a partir da mesma pasta. Nomes fixos em `edit/` (D-15): `<base>.srt`, `<base>.vtt`, `<base>.ass`; vídeo com faixa `<base>-com-legenda.mp4`; queimado `<base>-legendado.mp4`; título `<base>-titulo.mp4`. Se o nome já existe, `-2`, `-3`… (os scripts recusam sobrescrever).
+A pasta `edit/` fica **ao lado do vídeo** (`<pasta do vídeo>/edit/`), não na pasta onde o comando roda: com o vídeo em `inputs/aula.mp4`, as saídas vão para `inputs/edit/`. Nos comandos, escrever o caminho do vídeo e o de `edit/` a partir da mesma pasta. Se a pasta do vídeo não aceita escrita, usar `./edit/` na pasta do projeto e avisar (D-15; os scripts dizem isso quando não conseguem gravar). Nomes fixos em `edit/` (D46, no lugar do `<base>-<operação>` de D-15, porque a legenda acompanha o vídeo pelo nome): `<base>.srt`, `<base>.vtt`, `<base>.ass`; vídeo com faixa `<base>-com-legenda.mp4`; queimado `<base>-legendado.mp4`; título `<base>-titulo.mp4`. Se o nome já existe, `-2`, `-3`… (os scripts recusam sobrescrever).
 
 ## 2. Formato e destino
 
@@ -56,10 +56,10 @@ Gerar com o script de `references/traditional.md` (gravar em `.video-production-
 
 ```bash
 python3 .video-production-tmp/srt_from_json.py "transcricao.json" "edit/aula.srt" \
-  --fps 30 --duracao 62.4 --vtt "edit/aula.vtt"
+  --fps 30 --duracao 62.4 --vtt "edit/aula.vtt" --ass "edit/aula.ass" --largura 1920 --altura 1080
 ```
 
-O script quebra a linha só acima de 42 caracteres, estende o tempo (ou junta eventos) quando a velocidade passa do limite e confere tudo no fim. Saída 1 com `PROBLEMA:` quer dizer que algum evento não coube: condensar o texto ou dividir de outro jeito, mostrando a troca ao usuário. Nunca entregar sem dizer qual evento falhou.
+O script quebra a linha só acima de 42 caracteres, estende o tempo (ou junta eventos) quando a velocidade passa do limite e confere tudo no fim. O `--ass` grava o ASS que se queima. Saída 1 com `PROBLEMA:` quer dizer que algum evento não coube, e o arquivo vai para `.video-production-tmp/<nome>.rejeitado`, nunca para `edit/`: condensar o texto ou dividir de outro jeito, mostrando a troca ao usuário. Nunca entregar sem dizer qual evento falhou.
 
 ## 4. Regime dinâmico (redes)
 
@@ -70,6 +70,8 @@ Para Reels, TikTok e Shorts:
 - estilos com tags ASS: **pop** (entra crescendo, `\t` com `\fscx`/`\fscy`), **destaque** (palavra dita em outra cor, `\k`) e **karaokê** (a cor enche a palavra, `\kf`).
 
 Exige tempo por palavra. Só com frases, dizer isso e oferecer o regime tradicional ou uma transcrição com palavras. Script, tags e agrupamento: `references/dynamic-ass.md`.
+
+**Largura e altura do quadro final.** Nos scripts que gravam ASS, `--largura` e `--altura` são as do quadro onde a legenda é desenhada, depois de todo `scale`, `crop` e `pad` (num 1920×1080 reenquadrado para o Reels, 1080×1920), nunca as da origem. Delas saem o `PlayResX`/`PlayResY`, o tamanho da letra e as margens.
 
 ```bash
 python3 .video-production-tmp/ass_dynamic.py "transcricao.json" "edit/aula.ass" \
@@ -90,13 +92,14 @@ Vídeo vertical 9:16: margens recomendadas (com data) em `references/safe-margin
 ## 6. Queimar
 
 1. Ordem: a cadeia de filtros termina na legenda. `scale`, `crop`, `pad`, cor, efeitos e `overlay` vêm antes; depois da legenda, só o encoder. Se outra skill pede um filtro depois da legenda, mudar a ordem, não a regra.
-2. Copiar o `.ass` (ou `.srt`) para um nome simples em `.video-production-tmp/` e, se a fonte não for do sistema, pôr o arquivo da fonte numa pasta e passá-la em `fontsdir`.
-3. Prévia de alguns segundos, lendo a linha `fontselect` do log. O `-ss` vai depois do `-i`: antes dele, o tempo do vídeo recomeça em 0 e a legenda sai fora de sincronia.
+2. Queimar **sempre um ASS** gerado pelos scripts (SRT queimado direto sai com o estilo padrão de 384×288, Arial e margem de 10 px, e `{...}` do texto vira tag). Um SRT do usuário passa antes pelo conversor da `transcription` (SRT para JSON) e pelo script do regime tradicional com `--ass`. Copiar o `.ass` para um nome simples em `.video-production-tmp/` e, se a fonte não for do sistema, pôr o arquivo da fonte numa pasta e passá-la em `fontsdir`.
+3. Prévia de alguns segundos em `.video-production-tmp/` (pode ser refeita), com o log num arquivo. O `-ss` vai depois do `-i`: antes dele, o tempo do vídeo recomeça em 0 e a legenda sai fora de sincronia.
 
 ```bash
 cp "edit/aula.ass" .video-production-tmp/legenda.ass
-ffmpeg -nostdin -n -i "aula.mp4" -ss 10 -t 5 -vf "scale=1080:1920,subtitles=filename='.video-production-tmp/legenda.ass':fontsdir='.video-production-tmp/fontes'" \
-  -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac "edit/aula-legendado-previa.mp4" 2>&1 | grep -E "fontselect|rror"
+ffmpeg -nostdin -y -i "aula.mp4" -ss 10 -t 5 -vf "scale=1080:1920,subtitles=filename='.video-production-tmp/legenda.ass':fontsdir='.video-production-tmp/fontes'" \
+  -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac .video-production-tmp/previa.mp4 2> .video-production-tmp/previa.log
+echo "saída do ffmpeg: $?"; grep -E "fontselect|rror" .video-production-tmp/previa.log
 ```
 
 4. **Conferir a fonte**: a linha `fontselect: (Família, ...) -> arquivo` tem de apontar para a família pedida. Outra família no arquivo (por exemplo, pediu "Montserrat" e veio `Inter-Regular.otf`) é troca silenciosa: parar, dizer qual fonte faltou e pedir o arquivo ou trocar a família, nunca entregar assim.

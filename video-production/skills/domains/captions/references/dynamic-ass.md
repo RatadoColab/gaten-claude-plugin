@@ -20,11 +20,11 @@ Como funcionam as tags: `{\k34}palavra` dura 34 centésimos; antes desse tempo a
 
 ## Agrupamento
 
-Novo evento quando: já há 3 palavras, o texto passaria de 16 caracteres (vertical) ou 28 (horizontal), há pausa de 0,3 s ou mais, ou a palavra anterior termina em pontuação. Evento curto demais é estendido até 0,25 s; se o próximo começaria antes, ele começa depois (sem sobreposição); no fim do vídeo, o evento curto se junta ao anterior.
+Novo evento quando: já há 3 palavras, o texto passaria de 16 caracteres (vertical) ou 28 (horizontal), há pausa de 0,3 s ou mais, ou a palavra anterior termina em pontuação. Evento curto demais é estendido até 0,25 s; se o próximo começaria antes, ele começa depois (sem sobreposição); no fim do vídeo, o evento curto toma o tempo do anterior (que continua com 0,25 s ou mais) ou se junta a ele, se o resultado ainda tiver até 3 palavras.
 
 ## Script: transcrição → ASS dinâmico
 
-Gravar em `.video-production-tmp/ass_dynamic.py`. Largura, altura e duração vêm do `ffprobe` (largura e altura já com a rotação aplicada, `video-base`). Recusa sobrescrever e sai com 1 se algum evento ficar abaixo de 0,25 s.
+Gravar em `.video-production-tmp/ass_dynamic.py`. `--largura` e `--altura` são as do **quadro onde a legenda é desenhada**: as da saída depois de `scale`, `crop` e `pad` (num 1920×1080 reenquadrado para o Reels, 1080×1920), nunca as da origem; sem reenquadrar, as do `ffprobe` com a rotação aplicada (`video-base`). Daí saem `PlayResX`/`PlayResY`, o tamanho da letra e as margens de 9:16. Recusa sobrescrever e sai com 1 se algum evento ficar abaixo de 0,25 s ou passar de 3 palavras (ou de 16/28 caracteres); reprovado, grava em `.video-production-tmp/<nome>.rejeitado`, nunca no nome final de `edit/`.
 
 ```bash
 python3 .video-production-tmp/ass_dynamic.py "edit/transcripts/abc123-faster-whisper-small-pt.json" \
@@ -43,7 +43,7 @@ def opt(name, default=None):
     return default
 W, H = int(opt('--largura', 0)), int(opt('--altura', 0))
 dur = float(opt('--duracao', 0))
-if not (W and H and dur): sys.exit('ERRO: --largura, --altura e --duracao são obrigatórios (ffprobe)')
+if not (W and H and dur): sys.exit('ERRO: --largura e --altura do quadro onde a legenda é desenhada (depois de scale/crop/pad) e --duracao')
 style, maxw, font = opt('--estilo', 'pop'), int(opt('--palavras', '3')), opt('--fonte', 'DejaVu Sans')
 replace = '--substituir' in sys.argv and not sys.argv.remove('--substituir')
 if style not in ('pop', 'destaque', 'karaoke') or not 1 <= maxw <= 3: sys.exit('ERRO: estilo pop|destaque|karaoke e de 1 a 3 palavras')
@@ -70,8 +70,12 @@ ev = []
 for g in groups:
     st = max(g[0][1], ev[-1][1] if ev else 0.0)
     en = min(max(g[-1][2], st + MIN), dur)
-    if en - st < MIN and ev:  # sem espaço no fim do vídeo: juntar ao anterior se couber
-        ev[-1][2].extend(g); ev[-1][1] = en; continue
+    if en - st < MIN and ev:  # sem espaço no fim do vídeo: encurtar o anterior ou juntar, se couber
+        falta = MIN - (en - st)
+        if ev[-1][1] - ev[-1][0] - falta >= MIN:
+            ev[-1][1] -= falta; st -= falta
+        elif len(ev[-1][2]) + len(g) <= maxw and len(' '.join(x[0] for x in ev[-1][2] + g)) <= maxc:
+            ev[-1][2].extend(g); ev[-1][1] = en; continue
     ev.append([st, en, list(g)])
 def cs(x): return max(1, int(round(x * 100)))
 def t(x):
@@ -94,16 +98,23 @@ head = ('[Script Info]\nScriptType: v4.00+\nPlayResX: %d\nPlayResY: %d\nWrapStyl
         'Style: Din,%s,%d,%s,%s,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,%d,0,2,%d,%d,%d,1\n\n'
         '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n') % (
         W, H, font, size, prim, sec, max(2, size // 14), ml, ml, mv)
-d = os.path.dirname(os.path.abspath(out)); os.makedirs(d, exist_ok=True)
-fd, tmp = tempfile.mkstemp(dir=d, suffix='.tmp')
+short = [k for k, (s, e, _) in enumerate(ev, 1) if e - s < MIN - 1e-6]
+many = [k for k, (_, _, g) in enumerate(ev, 1) if len(g) > maxw or (len(g) > 1 and len(' '.join(x[0] for x in g)) > maxc)]
+print('%d eventos de 1 a %d palavras; menor duração %.2f s; estilo %s; fonte %s %d px; margem inferior %d px; quadro %dx%d' % (
+    len(ev), max(len(g) for _, _, g in ev), min(e - s for s, e, _ in ev), style, font, size, mv, W, H))
+if short: print('PROBLEMA: eventos com menos de %.2f s: %s' % (MIN, short))
+if many: print('PROBLEMA: eventos com mais de %d palavras ou %d caracteres: %s' % (maxw, maxc, many))
+ok = not short and not many
+if not ok: out = os.path.join('.video-production-tmp', os.path.basename(out) + '.rejeitado')  # nunca no nome final de edit/
+d = os.path.dirname(os.path.abspath(out))
+try:
+    os.makedirs(d, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=d, suffix='.tmp')
+except OSError as exc:
+    sys.exit('ERRO: sem escrita em %s (%s); usar ./edit/ na pasta do projeto e avisar o usuário' % (d, exc))
 with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as fh: fh.write(head + '\n'.join(lines) + '\n')
 os.replace(tmp, out)
-short = [k for k, (s, e, _) in enumerate(ev, 1) if e - s < MIN - 1e-6]
-print('%d eventos de 1 a %d palavras; menor duração %.2f s; estilo %s; fonte %s %d px; margem inferior %d px' % (
-    len(ev), max(len(g) for _, _, g in ev), min(e - s for s, e, _ in ev), style, font, size, mv))
-if short: print('PROBLEMA: eventos com menos de %.2f s: %s' % (MIN, short))
-print('gravado: ' + out)
-sys.exit(1 if short else 0)
+print(('gravado: ' if ok else 'REPROVADO, gravado fora de edit/: ') + out)
+sys.exit(0 if ok else 1)
 ```
 
 Fonte: o script escreve o nome da família (`--fonte`, padrão `DejaVu Sans`). A família tem de existir na máquina ou em `fontsdir`; conferir na queima (`SKILL.md`, seção 6).

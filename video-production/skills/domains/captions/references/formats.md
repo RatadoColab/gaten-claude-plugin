@@ -31,7 +31,7 @@ ffmpeg -nostdin -n -i "aula.mp4" -i "edit/aula.srt" -map 0:v -map "0:a?" -map 1:
   -c copy -c:s mov_text -metadata:s:s:0 language=por "edit/aula-com-legenda.mp4"
 ```
 
-**Legenda queimada** (desenhada nos quadros): aparece em qualquer lugar, mas recodifica o vídeo e não pode ser desligada. Usa o filtro `subtitles` (SRT, VTT ou ASS) ou o filtro `ass` (só ASS), os dois da biblioteca libass. Comando e ordem: `SKILL.md`, seção 6.
+**Legenda queimada** (desenhada nos quadros): aparece em qualquer lugar, mas recodifica o vídeo e não pode ser desligada. Usa o filtro `subtitles` ou o filtro `ass`, os dois da biblioteca libass, sempre com um ASS gerado pelos scripts (um SRT queimado direto sai com o estilo padrão de 384×288, Arial e margem de 10 px). Comando e ordem: `SKILL.md`, seção 6.
 
 ## Redes sociais
 

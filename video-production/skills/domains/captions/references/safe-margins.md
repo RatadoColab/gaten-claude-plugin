@@ -12,7 +12,7 @@ Onde pôr a legenda: na parte de baixo do meio da tela, acima da margem inferior
 
 ## No ASS
 
-- `PlayResX` e `PlayResY` iguais à largura e à altura do vídeo, para as margens valerem em pixels do vídeo.
+- `PlayResX` e `PlayResY` iguais à largura e à altura do **quadro onde a legenda é desenhada** (a saída, depois de `scale`, `crop` e `pad`), para as margens valerem em pixels desse quadro. Com as medidas da origem, um vídeo reenquadrado para 9:16 recebe a legenda espremida e na margem errada.
 - `Alignment: 2` (embaixo, no centro); `MarginV` é a distância da borda inferior.
 - `WrapStyle: 2` no dinâmico (nunca quebrar a linha); no tradicional, a quebra vem pronta no texto (`\N`).
 

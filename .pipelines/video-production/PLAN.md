@@ -494,6 +494,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
   - Invariante 3 (P-002): coberta pela regra da skill, pelas expectations do `rf-09-dynamic` e pela revisão; sem check por script.
 - Arquivos afetados: `video-production/skills/domains/captions/`, `evals/skills/captions/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, router, fase 08 (premissas do pré-voo).
 
+## D47 — Achados da revisão da fase 08
+- Data: 2026-12-23
+- Origem: code-review
+- Descrição: a revisão `high` de `e796cea..HEAD` trouxe 10 achados (6 importantes, 4 menores), nenhum crítico ou alto: o script dinâmico juntava no fim do vídeo um grupo curto ao anterior e gravava evento de 4 palavras com saída 0; no tradicional, o intervalo de 2 quadros era aplicado depois do ajuste e podia deixar um evento acima de 17 CPS; `PlayResX`/`PlayResY`, o tamanho e as margens vinham da origem, e não do quadro depois de `scale`/`crop` (onde a invariante 3 põe a legenda); `--conferir` aprovava um arquivo sem nenhum evento lido (VTT sem as horas) e quebrava num SRT em Windows-1252; queimar um SRT direto usava o estilo padrão do FFmpeg (384×288, Arial, margem de 10 px) e lia `{...}` como tag; e, de menor peso, a prévia com `-n` e nome fixo sumia em silêncio na segunda vez, arquivo reprovado ficava com o nome final em `edit/`, a regra de nomes citava D-15 sem o recurso de `./edit/`, e o resto de uma frase dividida na vírgula podia passar de 7 s.
+- Opções: A) corrigir todos e confirmar (D43); B) só os importantes.
+- Decisão: A. Os scripts recebem a largura e a altura do quadro final; o tradicional grava também o ASS que se queima (`--ass`) e a skill queima sempre um ASS (o SRT do usuário passa pelo conversor da `transcription`); o intervalo entra no ajuste, que também atrasa o próximo evento em até 0,5 s quando ele continua cabendo; o dinâmico só junta no fim se o resultado tiver até 3 palavras e reprova evento com mais; arquivo reprovado vai para `.video-production-tmp/<nome>.rejeitado`; `--conferir` aceita VTT sem horas, lê Windows-1252 com aviso e reprova zero eventos; a prévia vai para `.video-production-tmp/` com o log em arquivo e a saída do FFmpeg à vista; os nomes fixos ficam como desvio de D-15 registrado em D46, com o recurso de `./edit/`. Conferido na estação com os cenários dos achados (palavras contíguas, VTT sem horas, SRT em Windows-1252, grupo de 4 palavras no fim, frase lenta com vírgula) e com a prévia em 1080×1920. Sem segunda rodada: nenhum achado crítico ou alto (D43).
+- Arquivos afetados: `video-production/skills/domains/captions/SKILL.md` e `references/`.
+
 ## Riscos e pontos a validar
 
 Riscos:
