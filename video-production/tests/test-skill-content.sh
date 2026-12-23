@@ -68,10 +68,24 @@ subtitles
 ass
 EOF
     ;;
+    audio) cat <<'EOF'
+loudnorm
+-ar 48000
+-14 LUFS
+-16 LUFS
+-19 LUFS
+-23 LUFS
+-1,5 dBTP
+afftdn
+arnndn
+sidechaincompress
+ebur128=peak=true
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions"
+SKILLS="video-base cutting transcription captions audio"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {

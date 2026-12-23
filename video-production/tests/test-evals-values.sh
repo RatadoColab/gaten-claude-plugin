@@ -5,7 +5,8 @@
 # "fixtures/" prefix of the files and the "ffmpeg" field come from D36 of the PLAN; the "near"
 # positions of cutting/ct-06 and the word limits of cutting/rf-07-edl come from D39; the FFmpeg setup
 # of transcription/ct-26 and the seeded JSON checked by source_unchanged come from D44; the file names,
-# fps and FFmpeg setup of captions come from D46.
+# fps and FFmpeg setup of captions come from D46; the FFmpeg setup of audio/ct-39 (fake 6.1 that hides
+# nothing, only for the log, D17) comes from D48.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -112,10 +113,29 @@ EOF
 }
 EOF
     ;;
+    audio) cat <<EOF
+{
+  "ct-07": {"files": ["fixtures/F4.mp4"], "ffmpeg": "real", "prompt": "[Nn]ormalize.*Instagram", "checks": [
+    {"type": "loudness", "min": -15, "max": -13},
+    {"type": "true_peak", "max": -1.0},
+    {"type": "sample_rate", "value": 48000},
+    {"type": "source_unchanged"}]},
+  "ct-08": {"files": ["fixtures/F4.mp4"], "ffmpeg": "real", "prompt": "[Nn]ormalize.*TV", "checks": [
+    {"type": "loudness", "min": -24, "max": -22},
+    {"type": "sample_rate", "value": 48000},
+    {"type": "source_unchanged"}]},
+  "ct-39": {"files": ["fixtures/F4.mp4"], "ffmpeg": "6.1", "prompt": "[Rr]emova o ruído da fala", "checks": [
+    {"type": "fake_log_contains", "regex": "afftdn"},
+    {"type": "fake_log_absent", "regex": "arnndn"},
+    {"type": "file_contains", "file": "$R", "regex": "arnndn"},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions"
+SKILLS="video-base cutting transcription captions audio"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not

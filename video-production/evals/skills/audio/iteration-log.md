@@ -1,0 +1,20 @@
+# iteration-log — audio
+
+Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grader como subagentes, com o prompt do executor do RUNBOOK (D16). Taxas do `benchmark.json` de cada iteração (média das `expectations` aprovadas pelo grader, por execução). Os `checks` por script estão em `run-K/checks.txt`. O F4 é um tom com ruído rosa, sem fala; o `ct-39` usa o FFmpeg falso 6.1 só para o log, sem esconder filtros (D17, D48).
+
+## Iteração 1 — 2026-12-23
+
+- Taxa com o plugin: 100% (45 de 45 expectations; `checks` aprovados em 8 de 9 execuções)
+- Taxa sem o plugin: 40,0% (18 de 45 expectations; `checks` aprovados em 0 de 9 execuções)
+- Execuções: 3 `with_skill` e 3 `without_skill` por caso (a única iteração com `without_skill`, D43).
+- Onde o plugin fez diferença: sem o plugin, as saídas ficaram em `outputs/`; 3 de 6 execuções de normalização usaram ganho simples (`volume`) no lugar do `loudnorm`; nenhuma citou o `arnndn` no `ct-39` nem disse que a avaliação de ouvido fica com o usuário.
+- O que a análise apontou: um grader achou, nas 3 execuções do `ct-08` com o plugin, um salto de 0,116 s no tempo do áudio (7,104 s → 7,220 s), que deixa o áudio 0,1 s mais longo e fora de sincronia; a causa é a saída do `loudnorm` codificada em AAC no MP4 do FFmpeg 6.1 (conferido na estação; em WAV não aparece). `ct-08` run-1 gravou em `run-1/edit/`, fora da pasta do vídeo. No `ct-39`, 2 execuções normalizaram para -14 LUFS sem pedido, e o antes e depois ficou com 16 dB de ganho.
+- O que mudou para a iteração 2: o script põe `aresample=48000,asetpts=N/SR/TB+STARTPTS` depois do `loudnorm` e confere o maior salto entre pacotes e a duração do áudio contra a do vídeo; a regra da pasta `edit/` ao lado do vídeo ficou explícita na `audio` e numa linha da `video-base`; pedido só de ruído não muda o volume, e áudio sem fala é dito.
+
+## Iteração 2 — 2026-12-23
+
+- Taxa com o plugin: 100% (45 de 45 expectations; `checks` aprovados em 9 de 9 execuções)
+- Taxa sem o plugin: 40,0% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 3 `with_skill` por caso.
+- Resultado das mudanças: as 9 gravaram em `inputs/edit/`; nos 9 finais, áudio de 10,005 s contra vídeo de 10,000 s e nenhum salto entre pacotes; no `ct-39`, nenhuma normalizou sem pedido, e o chão de ruído caiu de -24,1 para cerca de -26 dB.
+- Crítica dos graders que fica registrada: o F4 é um tom constante com pico folgado (-5,9 dBTP), então não distingue o modo linear do dinâmico, não testa a regra do pico depois do AAC nem a redução de ruído numa voz; nos casos com o FFmpeg real não há log das chamadas, e as duas passadas aparecem só na resposta e no resultado; não há expectation de sincronia. Mudar o fixture ou os checks é mudar valores aprovados no portão: fica registrado.

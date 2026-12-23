@@ -72,7 +72,7 @@ Pedido só de análise ("analise", "o que tem neste vídeo"): entregar o invent�
 
 ## 4. Arquivos de trabalho
 
-- Saídas em `<pasta-do-vídeo>/edit/`, com nome `<base>-<operação>.<ext>` (`aula-corte.mp4`). Nome já existe: `-2`, `-3`… Nunca sobrescrever execução anterior sem pedido; usar `-n` no `ffmpeg`.
+- Saídas em `<pasta-do-vídeo>/edit/` (a pasta do vídeo, não a pasta onde o comando roda: com o vídeo em `inputs/aula.mp4`, `inputs/edit/`), com nome `<base>-<operação>.<ext>` (`aula-corte.mp4`). Nome já existe: `-2`, `-3`… Nunca sobrescrever execução anterior sem pedido; usar `-n` no `ffmpeg`.
 - Pasta do vídeo sem permissão de escrita: usar `./edit/` na pasta do projeto e avisar.
 - Cache de transcrição: `edit/transcripts/<sha256 de 12 caracteres>-<motor>-<modelo>-<idioma>.json`.
 - Ferramenta externa recebe a saída explícita em `edit/` (`auto-editor ... -o edit/...`, `scenedetect -o edit/...`).

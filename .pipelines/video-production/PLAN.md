@@ -502,6 +502,18 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Decisão: A. Os scripts recebem a largura e a altura do quadro final; o tradicional grava também o ASS que se queima (`--ass`) e a skill queima sempre um ASS (o SRT do usuário passa pelo conversor da `transcription`); o intervalo entra no ajuste, que também atrasa o próximo evento em até 0,5 s quando ele continua cabendo; o dinâmico só junta no fim se o resultado tiver até 3 palavras e reprova evento com mais; arquivo reprovado vai para `.video-production-tmp/<nome>.rejeitado`; `--conferir` aceita VTT sem horas, lê Windows-1252 com aviso e reprova zero eventos; a prévia vai para `.video-production-tmp/` com o log em arquivo e a saída do FFmpeg à vista; os nomes fixos ficam como desvio de D-15 registrado em D46, com o recurso de `./edit/`. Conferido na estação com os cenários dos achados (palavras contíguas, VTT sem horas, SRT em Windows-1252, grupo de 4 palavras no fim, frase lenta com vírgula) e com a prévia em 1080×1920. Sem segunda rodada: nenhum achado crítico ou alto (D43).
 - Arquivos afetados: `video-production/skills/domains/captions/SKILL.md` e `references/`.
 
+## D48 — Execução da fase 09 (audio)
+- Data: 2026-12-23
+- Origem: implementação
+- Descrição: escolhas da fase 09 que a spec da fase não fixa.
+- Decisões (modo autônomo, opção mais simples que mantém o oráculo):
+  - FFmpeg dos casos: `ct-07` e `ct-08` com o FFmpeg real 6.1; `ct-39` com o campo `ffmpeg` `6.1`, o falso 6.1 que não esconde nada e só registra as chamadas (D17), como pede a spec da fase.
+  - Script de normalização nas referências (duas passadas, modo linear, `-ar 48000`, vídeo copiado, AAC 192 kb/s, medição final com `ebur128=peak=true`, nova tentativa 0,5 dB abaixo se o pico depois do AAC passar de -1,0 dBTP), conferido no F4 para -14, -19 e -23 LUFS e num nome com `:` e espaço.
+  - Salto no tempo do áudio: achado por um grader da iteração 1 e conferido na estação (pré-voo). O script refaz os tempos com `asetpts` depois do `loudnorm` e confere o maior salto (até 0,005 s) e a duração do áudio contra a do vídeo (até 0,05 s); fica como regra da skill para qualquer comando com `loudnorm`.
+  - Pasta `edit/` ao lado do vídeo: uma linha na `video-base` (como em D45, sem reabrir a fase 04), porque execuções da `captions` e da `audio` gravaram na pasta onde o comando rodava; os casos da `video-base` gravam em `edit/` ao lado do vídeo e não mudam.
+  - Modelo do `arnndn`: a skill procura `*.rnnn` em `~/.cache/video-production/models/` sem chamar o FFmpeg, e trata o download como instalação (D-12), com o tamanho de cerca de 1 MB, do conhecimento do modelo e não conferido.
+- Arquivos afetados: `video-production/skills/domains/audio/`, `skills/base/video-base/SKILL.md` (uma linha), `evals/skills/audio/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, router, fase 09 (premissas do pré-voo).
+
 ## Riscos e pontos a validar
 
 Riscos:

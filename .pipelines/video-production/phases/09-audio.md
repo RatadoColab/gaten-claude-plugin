@@ -34,6 +34,10 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
 | Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
 | O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
+| Podcast -16 LUFS estéreo e -19 mono (P8) | guia da Auphonic de 2020-06-09 (recomendações do Google Assistant; -3 LU do EBU Tech 3344 para mono duplicado), lido com WebFetch | 2026-12-23 |
+| `loudnorm` reamostra para 192 kHz | `ffmpeg -i F4.mp4 -af loudnorm=I=-14:TP=-1.5:LRA=11 -vn x.wav`: 192000 Hz; com `-ar 48000`: 48000 Hz (FFmpeg 6.1.1) | 2026-12-23 |
+| Saída do `loudnorm` em AAC no MP4 ganha um salto de 0,116 s no tempo do áudio (7,104 → 7,220 s no F4); `aresample=48000,asetpts=N/SR/TB+STARTPTS` depois do filtro tira o salto | `ffprobe -select_streams a:0 -show_entries packet=pts_time` nos dois arquivos (FFmpeg 6.1.1); em WAV e em PCM no MOV o salto não aparece | 2026-12-23 |
+| Estação: `loudnorm`, `ebur128`, `afftdn`, `arnndn`, `sidechaincompress`, `highpass`, `acompressor` presentes; nenhum `.rnnn` | `ffmpeg -hide_banner -filters` com `awk '$2==...'`; `find / -name '*.rnnn'` | 2026-12-23 |
 
 Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 
