@@ -1,6 +1,6 @@
 ---
 name: devops-base
-description: This skill should be used when planning or implementing DevOps and CI/CD work. Covers DevOps culture, automation principles, shift-left and DevSecOps, immutability, idempotency, the four DORA metrics, and how to navigate the CI/CD, containers, Podman, Kubernetes, OpenShift, Azure DevOps, IaC, observability, and DevSecOps domains.
+description: This skill should be used when planning or implementing DevOps and CI/CD work. Covers DevOps culture, automation principles, shift-left and DevSecOps, immutability, idempotency, the five DORA metrics, and how to navigate the CI/CD, containers, Podman, Kubernetes, OpenShift, Azure DevOps, IaC, observability, and DevSecOps domains.
 ---
 
 # DevOps Base — Fundamentos de DevOps e CI/CD
@@ -47,21 +47,32 @@ Segurança é responsabilidade de todos e deve estar embutida no pipeline, não 
 
 ## Métricas DORA
 
-As quatro métricas DORA (DevOps Research and Assessment) medem a performance de entrega de software
-e devem guiar a melhoria contínua:
+As cinco métricas DORA (DevOps Research and Assessment) medem a performance de entrega de software
+e devem guiar a melhoria contínua. Desde o relatório de 2024 elas se agrupam em dois fatores:
+**throughput** (vazão) e **instabilidade**:
 
-| Métrica                    | O que mede                                              | Direção desejada |
-|----------------------------|--------------------------------------------------------|------------------|
-| **Deployment Frequency**   | Com que frequência se faz deploy em produção           | Maior            |
-| **Lead Time for Changes**  | Tempo do commit até o código em produção               | Menor            |
-| **Mean Time to Restore**   | Tempo para restaurar serviço após uma falha (MTTR)     | Menor            |
-| **Change Failure Rate**    | % de deploys que causam falha exigindo correção        | Menor            |
+| Fator         | Métrica                             | O que mede                                                         | Direção desejada |
+|---------------|-------------------------------------|--------------------------------------------------------------------|------------------|
+| Throughput    | **Change lead time**                | Tempo do commit em controle de versão até o deploy em produção     | Menor            |
+| Throughput    | **Deployment frequency**            | Quantos deploys em produção por período (ou o intervalo entre eles) | Maior            |
+| Throughput    | **Failed deployment recovery time** | Tempo para recuperar de um deploy que falhou e exigiu intervenção  | Menor            |
+| Instabilidade | **Change fail rate**                | % de deploys que exigem intervenção imediata (rollback, hotfix)    | Menor            |
+| Instabilidade | **Deployment rework rate**          | % de deploys não planejados, feitos por causa de incidente em produção | Menor        |
 
-- Times de elite fazem deploy múltiplas vezes ao dia, com lead time de minutos, usando canary
-  releases e feature flags para reduzir risco
-- Combine métricas DORA com sinais de produtividade de engenharia — não otimize um número isolado
-- As plataformas (GitHub Actions, GitLab, Jenkins) fornecem os dados de deploy/build necessários,
-  mas calcular DORA exige instrumentação ou integração — não há cálculo nativo pronto
+- **Failed deployment recovery time** substituiu o antigo MTTR (2023): conta só a recuperação de
+  falhas causadas por mudança em produção, não de quedas externas (ex.: datacenter)
+- Velocidade e estabilidade não são trade-off: os melhores times vão bem nas cinco métricas ao mesmo
+  tempo, usando canary releases e feature flags para reduzir risco
+- Aplicar no nível da aplicação ou serviço e comparar o time com ele mesmo ao longo do tempo — não
+  comparar aplicações muito diferentes nem fazer ranking entre times
+- Não transformar as métricas em meta: metas impostas levam o time a "jogar" com os números
+- Métricas de entrega dizem *o que* acontece, não *por quê*: combinar com sinais de capacidades,
+  plataforma e bem-estar do time — não otimize um número isolado
+- Adoção de IA no desenvolvimento aumenta o volume de mudanças: sem testes automatizados fortes,
+  controle de versão maduro e feedback rápido, a estabilidade da entrega cai (relatório DORA 2025)
+- Coleta: o GitLab (tier Ultimate) calcula nativamente as quatro métricas originais (sem rework
+  rate) a partir de deploys, merge requests e incidentes; em GitHub Actions e Jenkins os dados de
+  deploy/build existem, mas calcular DORA exige instrumentação ou integração
 
 ## Fluxo de Trabalho Recomendado
 
@@ -95,5 +106,6 @@ Ao trabalhar uma tarefa de DevOps, carregar o domínio pertinente sobre esta bas
 
 - [`references/shell-pitfalls.md`](references/shell-pitfalls.md) — armadilhas de scripts bash de teste e automação (`set -e` com verificação negativa e `pipefail`, `kill 0`, `pkill -f`, `git stash`, sandbox)
 - [DORA — DevOps Research and Assessment](https://dora.dev/)
+- [DORA — Software delivery performance metrics](https://dora.dev/guides/dora-metrics/)
 - [Google SRE Book](https://sre.google/books/)
 - [OWASP CI/CD Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html)
