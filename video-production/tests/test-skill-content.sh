@@ -82,10 +82,24 @@ sidechaincompress
 ebur128=peak=true
 EOF
     ;;
+    quality) cat <<'EOF'
+hqdn3d
+nlmeans
+unsharp
+cas
+bwdif
+idet
+vidstabdetect
+vidstabtransform
+deshake
+lanczos
+minterpolate
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio"
+SKILLS="video-base cutting transcription captions audio quality"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {

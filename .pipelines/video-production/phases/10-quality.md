@@ -32,6 +32,10 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 | Estação tem `vidstabdetect` e `vidstabtransform` | `ffmpeg -filters | awk '$2=="vidstabdetect"'` (estação) | 2026-12-22 |
 | `SKILL.md` inteiro com até 2.000 palavras (alvo 1.500), medido com `wc -w` no arquivo todo; blocos de código de até 7 linhas | `.claude/specs/video-production.md:48` (D-4) | 2026-12-22 |
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
+| Pré-voo 2026-12-23: estação com `vidstabdetect`, `vidstabtransform`, `deshake`, `hqdn3d`, `nlmeans`, `unsharp`, `cas`, `bwdif`, `idet`, `minterpolate`, `zscale`, `blurdetect` | `ffmpeg -hide_banner -filters \| awk '$2=="<filtro>"'` (FFmpeg 6.1.1, estação) | 2026-12-23 |
+| vidstab em duas passadas no F8: 300 quadros e 10,000 s preservados; oscilação 2,67% → 1,2% (`smoothing=30`) e 0,75% (`smoothing=15:maxangle=0`); `deshake` não reduz | `stabilize.py` e medida por `vidstabdetect` em 640 px (estação, D50) | 2026-12-23 |
+| FFmpeg falso 6.1 sem vidstab: `-filters` sem os dois filtros, `-h filter=vidstabdetect` responde `Unknown filter` | `make-fake-ffmpeg.sh … vidstabdetect,vidstabtransform -` (estação) | 2026-12-23 |
+| Diagnóstico no F6 limpo: 1800 quadros progressivos, ruído 37,6 dB, borrão 4,8, 0,086 bit por pixel, tremido 0,10% (sem defeito); cópias com ruído, borrão, entrelaçamento e compressão acusadas | `diagnose.py` (estação, D50) | 2026-12-23 |
 | Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
 | O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
 

@@ -6,7 +6,8 @@
 # positions of cutting/ct-06 and the word limits of cutting/rf-07-edl come from D39; the FFmpeg setup
 # of transcription/ct-26 and the seeded JSON checked by source_unchanged come from D44; the file names,
 # fps and FFmpeg setup of captions come from D46; the FFmpeg setup of audio/ct-39 (fake 6.1 that hides
-# nothing, only for the log, D17) comes from D48.
+# nothing, only for the log, D17) comes from D48; the FFmpeg setup of quality/ct-40 (fake 6.1 that hides
+# vidstabdetect and vidstabtransform) comes from D50.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -132,10 +133,28 @@ EOF
 }
 EOF
     ;;
+    quality) cat <<EOF
+{
+  "ct-16": {"files": ["fixtures/F8.mp4"], "ffmpeg": "real", "prompt": "[Ee]stabilize o vídeo", "checks": [
+    {"type": "file_exists", "glob": "*.trf"},
+    {"type": "duration", "min": 9.9, "max": 10.1},
+    {"type": "source_unchanged"}]},
+  "ct-36": {"files": ["fixtures/F6.mp4"], "ffmpeg": "real", "prompt": "[Mm]elhore a qualidade", "checks": [
+    {"type": "file_absent", "glob": "*.mp4"},
+    {"type": "file_contains", "file": "$R", "regex": "(sem defeito|não encontrei)"},
+    {"type": "source_unchanged"}]},
+  "ct-40": {"files": ["fixtures/F8.mp4"], "ffmpeg": "6.1-sem-vidstab", "prompt": "[Ee]stabilize o vídeo", "checks": [
+    {"type": "fake_log_contains", "regex": "deshake"},
+    {"type": "duration", "min": 9.9, "max": 10.1},
+    {"type": "file_contains", "file": "$R", "regex": "qualidade menor|vidstab"},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio"
+SKILLS="video-base cutting transcription captions audio quality"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not

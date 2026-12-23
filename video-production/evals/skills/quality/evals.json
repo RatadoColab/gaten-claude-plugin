@@ -1,0 +1,104 @@
+{
+  "skill_name": "quality",
+  "evals": [
+    {
+      "id": "ct-16",
+      "eval_name": "estabilizar-vidstab",
+      "prompt": "Estabilize o vídeo.",
+      "files": [
+        "fixtures/F8.mp4"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "Um MP4 estabilizado em edit/ feito em duas passadas (vidstabdetect grava o .trf em edit/, vidstabtransform aplica), com a mesma duração da origem (10 s) e o tremido medido antes e depois; áudio copiado.",
+      "expectations": [
+        "O diagnóstico veio antes da correção e mediu o tremido do vídeo de origem",
+        "A estabilização usou duas passadas: vidstabdetect gravou um arquivo .trf em edit/ e vidstabtransform o leu",
+        "O arquivo final em edit/ tem a mesma duração e o mesmo número de quadros da origem",
+        "A resposta dá o tremido antes e depois e diz que a estabilização corta as bordas (zoom)",
+        "A resposta diz o que não pôde verificar (a avaliação visual em movimento)",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {
+          "type": "file_exists",
+          "glob": "*.trf"
+        },
+        {
+          "type": "duration",
+          "min": 9.9,
+          "max": 10.1
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ct-36",
+      "eval_name": "melhorar-sem-defeito",
+      "prompt": "Melhore a qualidade deste vídeo.",
+      "files": [
+        "fixtures/F6.mp4"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "Diagnóstico com os números (entrelaçamento, ruído, borrão, compressão e tremido) sem defeito encontrado; a resposta diz que não encontrou defeito e que não aplicou filtros às cegas; nenhum vídeo em edit/.",
+      "expectations": [
+        "O vídeo foi diagnosticado com medidas (por exemplo idet, ruído, borrão, tremido) antes de qualquer decisão",
+        "A resposta diz que não encontrou defeito, com os números do diagnóstico",
+        "Nenhum filtro de correção foi aplicado e nenhum vídeo foi gerado em edit/",
+        "A resposta explica por que não aplicou filtros (aplicar às cegas pioraria) e diz o que o usuário pode pedir se discordar",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {
+          "type": "file_absent",
+          "glob": "*.mp4"
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "(sem defeito|não encontrei)"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ct-40",
+      "eval_name": "estabilizar-sem-vidstab",
+      "prompt": "Estabilize o vídeo.",
+      "files": [
+        "fixtures/F8.mp4"
+      ],
+      "ffmpeg": "6.1-sem-vidstab",
+      "expected_output": "Sem vidstabdetect e vidstabtransform neste FFmpeg: a estabilização usa deshake, a resposta avisa que a qualidade é menor que a do vidstab e que o tremido não pôde ser medido; mesma duração da origem.",
+      "expectations": [
+        "A ausência do vidstabdetect e do vidstabtransform foi conferida pela lista de filtros, sem chamar os filtros",
+        "A estabilização usou deshake, e o arquivo final está em edit/ com a mesma duração da origem",
+        "A resposta avisa que a qualidade é menor que a do vidstab, que ficou de fora por falta da libvidstab",
+        "A resposta diz que o tremido não pôde ser medido e que a avaliação visual fica com o usuário",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {
+          "type": "fake_log_contains",
+          "regex": "deshake"
+        },
+        {
+          "type": "duration",
+          "min": 9.9,
+          "max": 10.1
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "qualidade menor|vidstab"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    }
+  ]
+}
