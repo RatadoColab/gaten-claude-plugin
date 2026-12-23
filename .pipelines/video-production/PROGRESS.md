@@ -2,9 +2,9 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 08 enviadas (`origin/feature/video-production` = `46ea33d`). Fase 09 concluída em commits locais (`9d5d212`, o progresso após o envio da fase 08; `8618dc0`, `c3a8f59` e o do fechamento), à espera do ok do André para o push. Fase 05 adiada (sem vídeos reais, D26).
+- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 09 enviadas (`origin/feature/video-production` = `17016a4`). Fase 05 adiada (sem vídeos reais, D26).
 - Fase em andamento: nenhuma. A fase 10 não foi iniciada.
-- Próximo passo exato: push de `feature/video-production` com o ok do André (nunca `develop`, sem PR, sem `--force`); depois, numa sessão nova, a fase 10 (`phases/10-quality.md`) com a execução enxuta de D43.
+- Próximo passo exato: numa sessão nova, a fase 10 (`phases/10-quality.md`) com a execução enxuta de D43; este commit de progresso vai junto com o envio da fase 10.
 - Arquivos não commitados: nenhum.
 - Pendências abertas: P-001, P-002, P-003, P-004 (o caso do hook falhou mais 1 vez na fase 09, numa rodada da suíte com subagentes rodando; passou isolado e na rodada seguinte).
 - Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions` e `audio`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms).
@@ -16,6 +16,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-23 | 09 | Push de `9d5d212`, `8618dc0`, `c3a8f59` e `17016a4` para `origin/feature/video-production` com o ok do André; Retomada atualizada; mídias das execuções apagadas | `origin/feature/video-production` = `17016a4` antes deste commit; `develop` intocada; sem PR | Fase 10, numa sessão nova |
 | 2026-12-23 | 07 | Push de `38a7cf2`, `c7cbbfd`, `2cfada0` e `6f575ec` para `origin/feature/video-production` com o ok do André; mídias do workspace local apagadas; Retomada atualizada | `origin/feature/video-production` = `6f575ec` antes deste commit; `develop` intocada; sem PR | Fase 08, quando o André pedir |
 | 2026-12-23 | 09 | Skill `audio` (SKILL.md com 1.036 palavras e 3 referências, com o script de normalização em duas passadas conferido no F4), `evals.json` com 3 casos, oráculo e termos nos testes, linha no router, uma linha da `video-base` (pasta `edit/` ao lado do vídeo) (D48); iterações 1 e 2 (com o plugin 100% nas duas; sem 40,0% na iteração 1, D43); revisão `high` em 1 rodada (10 achados, nenhum alto, D49); confirmação com 1 execução por caso (15/15); matriz com CT-7, CT-8 e CT-39 | suíte verde, `check-assertions` OK, `check-proofs --run` 12/12, `check-e2e` 3/3 nos 3 casos (iteração 2), `check-skill-evidence` OK (3 iterações); não exercitado: `shellcheck` (ausente), fala real, pico perto do limite depois do AAC (o F4 tem pico folgado), `arnndn` com modelo, Windows | Push com o ok do André; depois a fase 10 |
 | 2026-12-23 | 08 | Push de `e796cea`, `80c3899`, `3afa64d` e `46ea33d` para `origin/feature/video-production` com o ok do André; Retomada atualizada; mídias das execuções apagadas | `origin/feature/video-production` = `46ea33d` antes deste commit; `develop` intocada; sem PR | Fase 09 |
