@@ -111,13 +111,24 @@ skill_dir() {
 }
 
 # Succeeds when every term of skill $1 is in the SKILL.md or references/*.md under plugin root $2
+# Succeeds when term $1 is in the files given after it. A term made only of letters, digits and _
+# (a filter name such as cas) must stand as a whole word, so "casos" does not count as "cas";
+# any other term (-ar 48000, \k, ebur128=peak=true) is matched as a literal substring.
+term_found() {
+  local t="$1"; shift
+  case "$t" in
+    *[!A-Za-z0-9_]*) cat "$@" 2>/dev/null | grep -qF -- "$t" ;;
+    *) cat "$@" 2>/dev/null | grep -qE -- "(^|[^[:alnum:]_])$t([^[:alnum:]_]|\$)" ;;
+  esac
+}
+
 terms_ok() {
   local d t missing=0 list
   d=$(skill_dir "$1" "$2") || { echo "skill não encontrada: $1"; return 1; }
   list=$(terms "$1") || { echo "skill sem lista de termos: $1"; return 1; }
   while IFS= read -r t; do
     [ -n "$t" ] || continue
-    if ! cat "$d/SKILL.md" "$d"/references/*.md 2>/dev/null | grep -qF -- "$t"; then
+    if ! term_found "$t" "$d/SKILL.md" "$d"/references/*.md; then
       echo "termo ausente: $t"
       missing=1
     fi
@@ -167,4 +178,12 @@ for s in $list; do
   echo "# $s"
   check_skill "$s"
 done
+
+echo "# termo de palavra inteira"
+w=$(mktemp -d "$T_TMP/word.XXXXXX")
+printf 'Dois casos de teste.\n' > "$w/inside.md"
+printf 'Nitidez com `cas=strength=0.4`.\n' > "$w/whole.md"
+assert "termo só dentro de outra palavra (cas em casos) é reprovado" must_fail term_found cas "$w/inside.md"
+assert "termo como palavra inteira (cas=) passa" term_found cas "$w/whole.md"
+assert "termo com espaço ou símbolo é procurado como texto literal" term_found "casos de" "$w/inside.md"
 finish

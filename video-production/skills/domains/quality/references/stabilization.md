@@ -16,7 +16,7 @@ ffmpeg -hide_banner -filters | awk '$2=="vidstabdetect" || $2=="vidstabtransform
 1. **Análise:** `vidstabdetect=shakiness=5:accuracy=15:result=<base>.trf` mede o movimento entre quadros e grava o arquivo de transformações. `shakiness` vai de 1 (pouco tremido) a 10 (muito); `accuracy` 15 é o máximo. A saída da passada é `-f null -`: só o `.trf` importa.
 2. **Correção:** `vidstabtransform=input=<base>.trf:smoothing=30:optzoom=1:interpol=bicubic` suaviza o caminho da câmera numa janela de `smoothing` quadros para cada lado (30 = cerca de 1 s a 30 fps; mais alto, mais "câmera no tripé" e mais corte de borda) e aplica o zoom mínimo que esconde as bordas pretas (`optzoom=1`). Depois, `unsharp=5:5:0.8:3:3:0.0` leve, porque a interpolação amacia a imagem.
 
-O `.trf` fica em `edit/<base>.trf`, ao lado da saída, para a prévia e o final usarem a mesma análise. O script roda o FFmpeg com a pasta `edit/` como pasta de trabalho e passa só o nome simples do `.trf` (letras, números, `-` e `_`), assim nada precisa ser escapado no filtergraph, nem com `:` ou apóstrofo no nome do vídeo.
+O `.trf` fica em `edit/<base>-<extensão>-<id>.trf`, ao lado da saída, para a prévia e o final usarem a mesma análise; o `<id>` vem do caminho, do tamanho e da data do arquivo de origem, então `aula.mp4` e `aula.mov` (ou uma origem regravada) não dividem a análise. A análise é gravada como `.parcial.trf` e só ganha o nome final quando termina sem erro: uma análise interrompida não é reaproveitada. O script roda o FFmpeg com a pasta `edit/` como pasta de trabalho e passa só o nome simples do `.trf` (letras, números, `-` e `_`), assim nada precisa ser escapado no filtergraph, nem com `:` ou apóstrofo no nome do vídeo. Onde o `vidstabdetect` tem a opção `fileformat` (libvidstab mais nova, que pode gravar binário), o script pede `fileformat=ascii`, porque a medida do tremido lê o texto.
 
 Opções úteis:
 
@@ -53,7 +53,7 @@ Com `vidstabdetect` disponível, o script mede a oscilação do movimento global
 
 ## Script: estabilização
 
-Gravar em `.video-production-tmp/stabilize.py`. Prévia (menor lado em 720 px) com `--previa`; final sem. O vídeo sai em H.264 CRF 18 `yuv420p`, o áudio é copiado e as marcas de cor seguem as da origem. A saída é escrita em `.video-production-tmp/` e só vai para o nome final quando os quadros e a duração conferem (até 0,05 s) e, com vidstab, quando o tremido diminuiu; reprovado, fica como `.rejeitado`. Recusa sobrescrever e recusa a saída igual à origem.
+Gravar em `.video-production-tmp/stabilize.py`. Prévia (menor lado em 720 px) com `--previa`; final sem (numa origem com 720 px ou menos no lado menor, a prévia sai igual ao final: dizer isso). Outros passos do mesmo pedido entram na mesma cadeia, para uma codificação só: `--antes` vai antes da análise e da correção (só `bwdif=mode=send_frame`, que mantém os quadros) e `--depois` vai depois da correção e antes da nitidez final (redução de ruído, escala). O vídeo sai em H.264 CRF 18 `yuv420p` com `-fps_mode passthrough` (um VFR continua VFR, com o mesmo número de quadros), e as marcas de cor seguem as da origem. O áudio é copiado quando o MP4 aceita o codec (AAC, MP3, AC-3, E-AC-3, Opus, ALAC); senão vira AAC 48 kHz (PCM de câmera em MOV, por exemplo). Legenda e dados não entram no MP4: o script avisa quantas faixas ficaram de fora. Origem com pouco tremido (até 0,5%) não reprova: o script diz que a estabilização muda pouco. A saída é escrita em `.video-production-tmp/` e só vai para o nome final quando os quadros e a duração conferem (até 0,05 s) e, com vidstab, quando o tremido diminuiu; reprovado, fica como `.rejeitado`. Recusa sobrescrever e recusa a saída igual à origem.
 
 ```bash
 python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado.mp4"
@@ -61,10 +61,11 @@ python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-e
 
 ```python
 # Uso: python3 stabilize.py <vídeo> <saída.mp4> [--previa] [--suavizar 30] [--zoom 0] [--sem-rotacao]
-# Estabilização em duas passadas: vidstabdetect grava <base>.trf na pasta da saída (edit/) e vidstabtransform
+#        [--antes "bwdif=mode=send_frame"] [--depois "hqdn3d=4:3:6:4.5"]
+# Estabilização em duas passadas: vidstabdetect grava <base>-<ext>-<id>.trf na pasta da saída (edit/) e vidstabtransform
 # aplica; sem esses filtros, deshake (qualidade menor) e o aviso. Vídeo em H.264 CRF 18, áudio copiado.
 # Confere quadros e duração contra a origem; com vidstab, mede o tremido antes e depois. Reprovado: .rejeitado.
-import json, os, re, shutil, statistics, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, statistics, subprocess, sys, tempfile
 def opt(name, default=None):
     if name in sys.argv:
         i = sys.argv.index(name)
@@ -72,11 +73,12 @@ def opt(name, default=None):
         v = sys.argv[i + 1]; del sys.argv[i:i + 2]; return v
     return default
 smooth, zoom = int(opt('--suavizar', '30')), float(opt('--zoom', '0'))
+before, after = opt('--antes', ''), opt('--depois', '')  # mesma cadeia: desentrelaçar antes; ruído e escala depois
 flags = {f: f in sys.argv for f in ('--previa', '--sem-rotacao')}
 for f in flags:
     if flags[f]: sys.argv.remove(f)
 preview, norot = flags['--previa'], flags['--sem-rotacao']
-if len(sys.argv) != 3: sys.exit('uso: stabilize.py <vídeo> <saída.mp4> [--previa] [--suavizar 30] [--zoom 0] [--sem-rotacao]')
+if len(sys.argv) != 3: sys.exit('uso: stabilize.py <vídeo> <saída.mp4> [--previa] [--suavizar 30] [--zoom 0] [--sem-rotacao] [--antes F] [--depois F]')
 src, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])  # absolutos: ":" no nome não vira protocolo
 if not os.path.isfile(src): sys.exit('ERRO: arquivo não encontrado: %s' % sys.argv[1])
 if os.path.exists(out): sys.exit('ERRO: %s já existe; escolher outro nome (-2, -3...)' % sys.argv[2])
@@ -88,7 +90,7 @@ def run(cmd, cwd=None):
     return p.returncode, p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
 def probe(f):
     rc, o, e = run(['ffprobe', '-v', 'error', '-count_packets', '-select_streams', 'v:0', '-show_entries',
-                    'stream=nb_read_packets,duration:format=duration', '-of', 'json', f])
+                    'stream=nb_read_packets,duration:format=duration', '-of', 'json', f])  # quadros = pacotes de vídeo
     if rc != 0: sys.exit('ERRO: ffprobe falhou em %s: %s' % (os.path.basename(f), e.strip()[:200]))
     d = json.loads(o); st = (d.get('streams') or [{}])[0]
     return int(st.get('nb_read_packets') or 0), float(st.get('duration') or d.get('format', {}).get('duration') or 0)
@@ -97,13 +99,22 @@ has = lambda f: re.search(r'^\s*\S+\s+%s\s' % re.escape(f), filters, re.M) is no
 vidstab = has('vidstabdetect') and has('vidstabtransform')
 n_src, d_src = probe(src)
 if not n_src: sys.exit('ERRO: o arquivo não tem faixa de vídeo')
-base = re.sub(r'[^A-Za-z0-9_-]+', '_', os.path.splitext(os.path.basename(src))[0]) or 'video'
-trf = base + '.trf'  # nome simples, lido com cwd = pasta da saída: nada a escapar no filtergraph
+stem, ext = os.path.splitext(os.path.basename(src))
+st = os.stat(src)
+key = hashlib.sha256(('%s|%d|%d' % (src, st.st_size, st.st_mtime_ns)).encode('utf-8')).hexdigest()[:8]
+base = re.sub(r'[^A-Za-z0-9_-]+', '_', stem) or 'video'
+# Nome simples (lido com cwd = pasta da saída: nada a escapar no filtergraph) e próprio deste arquivo de origem
+trf = '%s-%s-%s.trf' % (base, re.sub(r'[^A-Za-z0-9]+', '', ext) or 'video', key)
+ascii = ':fileformat=ascii' if 'fileformat' in run(['ffmpeg', '-hide_banner', '-h', 'filter=vidstabdetect'])[1] else ''
+streams = json.loads(run(['ffprobe', '-v', 'error', '-show_entries', 'stream=index,codec_type,codec_name', '-of', 'json', src])[1] or '{}').get('streams', [])
+audio = [x for x in streams if x.get('codec_type') == 'audio']
+dropped = [x for x in streams if x.get('codec_type') in ('subtitle', 'data', 'attachment')]
+copy_audio = all(x.get('codec_name') in ('aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac') for x in audio)  # o MP4 aceita
 scale = ",scale='if(gt(iw,ih),-2,720)':'if(gt(iw,ih),720,-2)'" if preview else ''
 def jitter(video):
     t = tempfile.mkdtemp()
     run(['ffmpeg', '-nostdin', '-v', 'error', '-i', video, '-map', '0:v:0', '-vf',
-         'scale=640:-2,vidstabdetect=shakiness=5:result=j.trf', '-f', 'null', '-'], t)
+         'scale=640:-2,vidstabdetect=shakiness=5:result=j.trf' + ascii, '-f', 'null', '-'], t)
     mx, my = [], []
     for line in open(os.path.join(t, 'j.trf'), encoding='utf-8', errors='replace') if os.path.isfile(os.path.join(t, 'j.trf')) else []:
         if line.startswith('Frame'):
@@ -113,36 +124,46 @@ def jitter(video):
     shutil.rmtree(t, ignore_errors=True)
     dev = lambda v: statistics.mean(abs(v[i] - statistics.median(v[max(0, i - 7):i + 8])) for i in range(len(v))) if v else 0
     return 100 * (dev(mx) + dev(my)) / 640 if mx else None
+pre = before + ',' if before else ''
+post = ',' + after if after else ''
 if vidstab:
     t = os.path.join(outdir, trf)  # análise da origem: a prévia grava, o final reaproveita se for mais nova que a origem
     if not (os.path.isfile(t) and os.path.getmtime(t) >= os.path.getmtime(src)):
+        part_trf = trf[:-4] + '.parcial.trf'  # só vira o nome final se a análise terminar
         rc, o, e = run(['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-y', '-i', src, '-map', '0:v:0', '-vf',
-                        'vidstabdetect=shakiness=5:accuracy=15:result=%s' % trf, '-f', 'null', '-'], outdir)
-        if rc != 0 or not os.path.isfile(t): sys.exit('ERRO: vidstabdetect falhou: %s' % e.strip()[-300:])
-    vf = ('vidstabtransform=input=%s:smoothing=%d:optzoom=%d:zoom=%g:interpol=bicubic%s,unsharp=5:5:0.8:3:3:0.0'
-          % (trf, smooth, 0 if zoom else 1, zoom, ':maxangle=0' if norot else ''))
+                        pre + 'vidstabdetect=shakiness=5:accuracy=15:result=%s%s' % (part_trf, ascii), '-f', 'null', '-'], outdir)
+        if rc != 0 or not os.path.isfile(os.path.join(outdir, part_trf)):
+            if os.path.exists(os.path.join(outdir, part_trf)): os.remove(os.path.join(outdir, part_trf))
+            sys.exit('ERRO: vidstabdetect falhou: %s' % e.strip()[-300:])
+        os.replace(os.path.join(outdir, part_trf), t)
+    vf = (pre + 'vidstabtransform=input=%s:smoothing=%d:optzoom=%d:zoom=%g:interpol=bicubic%s%s,unsharp=5:5:0.8:3:3:0.0'
+          % (trf, smooth, 0 if zoom else 1, zoom, ':maxangle=0' if norot else '', post))
     method = 'vidstab em duas passadas (%s em %s; suavização %d%s)' % (
         trf, os.path.basename(outdir) + '/', smooth, ', sem corrigir rotação' if norot else '')
 else:
-    vf = 'deshake=rx=64:ry=64:edge=mirror'
+    vf = pre + 'deshake=rx=64:ry=64:edge=mirror' + post
     method = 'deshake (sem vidstabdetect e vidstabtransform neste FFmpeg: qualidade menor que a do vidstab)'
 part = os.path.join(tmpdir, os.path.basename(out))
 if os.path.exists(part): os.remove(part)
 rc, o, e = run(['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-i', src, '-map', '0:v:0', '-map', '0:a?',
-                '-vf', vf + scale + ',format=yuv420p', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium',
-                '-c:a', 'copy', '-movflags', '+faststart', part], outdir)
+                '-vf', vf + scale + ',format=yuv420p', '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '18',
+                '-preset', 'medium', *(['-c:a', 'copy'] if copy_audio else ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']),
+                '-movflags', '+faststart', part], outdir)  # passthrough: VFR continua VFR, com os mesmos quadros
 if rc != 0:
     if os.path.exists(part): os.remove(part)
     sys.exit('ERRO: o FFmpeg falhou: %s' % e.strip()[-300:])
 n_out, d_out = probe(part)
 ok = n_out == n_src and abs(d_out - d_src) <= 0.05
 print('Método: ' + method)
+if not copy_audio: print('Áudio recodificado em AAC 48 kHz (o codec da origem não entra em MP4).')
+if dropped: print('Aviso: %d faixa(s) de legenda ou de dados ficaram de fora da saída; dizer ao usuário.' % len(dropped))
 print('Quadros: %d na origem, %d na saída; duração do vídeo %.3f s e %.3f s' % (n_src, n_out, d_src, d_out))
 if vidstab and not preview:
     b, a = jitter(src), jitter(part)
     if b is not None and a is not None:
         print('Tremido (oscilação por quadro, %% da largura): %.2f antes, %.2f depois' % (b, a))
-        if a >= b: ok = False; print('O tremido não diminuiu.')
+        if b <= 0.5: print('A origem já tinha pouco tremido (até 0,5%): a estabilização muda pouco; dizer isso.')
+        elif a >= b: ok = False; print('O tremido não diminuiu.')
         elif a > 0.5:
             print('Ainda sobra tremido acima de 0,5%%%s.' % ('' if norot and smooth <= 15 else
                   ': gravar outra versão com --suavizar 15 --sem-rotacao (nome -2) e entregar a de menor tremido'))

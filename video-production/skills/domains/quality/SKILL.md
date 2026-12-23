@@ -46,7 +46,7 @@ Uma cadeia só, nesta ordem, e só com os passos que o diagnóstico pediu:
 
 Vídeo entrelaçado: desentrelaçar e diagnosticar de novo o resultado, porque o pente engana a medida de ruído.
 
-Codificação: `libx264 -crf 18 -preset medium -pix_fmt yuv420p`, áudio copiado (`-c:a copy`). Marcas de cor conforme a `video-base` (seção 6): manter as da origem. Nome: `edit/<base>-<operação>.mp4` (`aula-estabilizado.mp4`, `aula-sem-ruido.mp4`, `aula-qualidade.mp4`).
+Uma codificação só: com estabilização, os outros passos entram no script dela (`--antes` para o `bwdif`, `--depois` para ruído e escala; a nitidez dele fica por último). Codificação: `libx264 -crf 18 -preset medium -pix_fmt yuv420p` com `-fps_mode passthrough` (VFR continua VFR, com os mesmos quadros); áudio copiado quando o MP4 aceita o codec (AAC, MP3, AC-3, Opus), senão AAC 48 kHz; faixa de legenda ou de dados que fica de fora é dita ao usuário. Marcas de cor conforme a `video-base` (seção 6): manter as da origem. Nome: `edit/<base>-<operação>.mp4` (`aula-estabilizado.mp4`, `aula-sem-ruido.mp4`, `aula-qualidade.mp4`).
 
 ## 3. Ruído
 
@@ -76,7 +76,7 @@ Nitidez não desfaz desfoque de lente nem de movimento: deixa as bordas mais mar
 
 Duas passadas com **`vidstabdetect`** e **`vidstabtransform`** (libvidstab), quando os dois filtros existem (`ffmpeg -hide_banner -filters | awk '$2=="vidstabdetect"'`):
 
-1. `vidstabdetect` analisa o movimento e grava o arquivo de transformações `edit/<base>.trf`;
+1. `vidstabdetect` analisa o movimento e grava o arquivo de transformações em `edit/` (`<base>-<extensão>-<id>.trf`, próprio daquele arquivo de origem);
 2. `vidstabtransform` lê o `.trf`, suaviza o caminho da câmera e corrige, com zoom automático para esconder as bordas e um `unsharp` leve depois.
 
 Sem esses filtros, **`deshake`** numa passada, e avisar ao usuário que **a qualidade é menor** que a do vidstab (que ficou de fora por falta da libvidstab neste FFmpeg) e que o tremido não pôde ser medido. Usar o script de `references/stabilization.md` (gravar em `.video-production-tmp/stabilize.py`), que escolhe o método pelos filtros, grava o `.trf` em `edit/`, confere os quadros e a duração contra a origem e mede o tremido antes e depois:
@@ -84,6 +84,7 @@ Sem esses filtros, **`deshake`** numa passada, e avisar ao usuário que **a qual
 ```bash
 python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado-previa.mp4" --previa
 python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado.mp4"
+python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-qualidade.mp4" --depois "hqdn3d=4:3:6:4.5"
 ```
 
 A estabilização corta as bordas (zoom): dizer quanto da imagem pode sair. Duração e número de quadros iguais aos da origem. Movimento de propósito (panorâmica) fica; só a oscilação sai.
