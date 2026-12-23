@@ -14,8 +14,8 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-4 | RF-7 | 06 | `check-e2e.sh cutting ct-04` | provado (fase 06, 2026-12-22) |
 | CT-5 | RF-7 | 06 | `check-e2e.sh cutting ct-05` | provado (fase 06, 2026-12-22) |
 | CT-6 | RF-7, D-14 | 06 | `check-e2e.sh cutting ct-06` | provado (fase 06, 2026-12-22) |
-| CT-7 | RF-10 | 09 | `check-e2e.sh audio ct-07` | pendente |
-| CT-8 | RF-10 | 09 | `check-e2e.sh audio ct-08` | pendente |
+| CT-7 | RF-10 | 09 | `check-e2e.sh audio ct-07` | provado (fase 09, 2026-12-23) |
+| CT-8 | RF-10 | 09 | `check-e2e.sh audio ct-08` | provado (fase 09, 2026-12-23) |
 | CT-9 | RF-9 | 08 | `check-e2e.sh captions ct-09-11` (checker em `test-check-evals.sh srt_rules`, fase 02) | provado (fase 08, 2026-12-23) |
 | CT-10 | RF-9 | 08 | `check-e2e.sh captions ct-10` | provado (fase 08, 2026-12-23) |
 | CT-11 | RF-9 | 08 | `check-e2e.sh captions ct-09-11` | provado (fase 08, 2026-12-23) |
@@ -46,12 +46,12 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-36 | RF-11 | 10 | `check-e2e.sh quality ct-36` | pendente |
 | CT-37 | RF-13 | 13 | `check-e2e.sh effects ct-37` | pendente |
 | CT-38 | D-13, CA-15 | 06 | `check-e2e.sh cutting ct-38` | provado (fase 06, 2026-12-22) |
-| CT-39 | RF-10, RF-18 (D5, proposto) | 09 | `check-e2e.sh audio ct-39` | pendente |
+| CT-39 | RF-10, RF-18 (D5, proposto) | 09 | `check-e2e.sh audio ct-39` | provado (fase 09, 2026-12-23) |
 | CT-40 | RF-11, RF-18 (D5, proposto) | 10 | `check-e2e.sh quality ct-40` | pendente |
 | CT-41 | RF-9, RF-18 (D5, proposto) | 08 | `check-e2e.sh captions ct-41` | provado (fase 08, 2026-12-23) |
 | CT-42 | RF-14, RF-18 (D5, proposto) | 14 | `check-e2e.sh motion-graphics ct-42` | pendente |
 
-Total: 42 (38 da spec + 4 propostos em D5). Provados: 18 / 42, mais o CT-26 só sem motor (2026-12-23).
+Total: 42 (38 da spec + 4 propostos em D5). Provados: 21 / 42, mais o CT-26 só sem motor (2026-12-23).
 
 ## Cenários de aceite
 
@@ -61,7 +61,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 18 / 42, mais o CT-26 só 
 | CA-2 | 01, 16 |
 | CA-3 | 01 a 17 |
 | CA-4 | 06 (ct-04) |
-| CA-5 | 09 (ct-07) |
+| CA-5 | 09 (ct-07, provado em 2026-12-23) |
 | CA-6 | 08 (ca-06, provado com o JSON de exemplo em 2026-12-23) e 20 (fala do F11) |
 | CA-7 | 11 (ct-12) |
 | CA-8 | 13 (ct-15) |
@@ -84,7 +84,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 18 / 42, mais o CT-26 só 
 | P5 Netflix pt-BR | 08 (conferido em 2026-12-23, fase 08) |
 | P6 Reels, TikTok, Shorts, WhatsApp | 11 |
 | P7 margens 9:16 | 08 (conferido em 2026-12-23, como recomendação) |
-| P8 podcast | 09 |
+| P8 podcast | 09 (conferido em 2026-12-23, fase 09) |
 | P9 legenda por container | 08 (conferido em 2026-12-23, mux de teste no 6.1) |
 | P10 `atempo` e `pixelize` | 13 |
 | P11 licença do Remotion | 14 |

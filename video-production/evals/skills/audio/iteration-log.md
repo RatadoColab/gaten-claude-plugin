@@ -18,3 +18,13 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - Execuções: 3 `with_skill` por caso.
 - Resultado das mudanças: as 9 gravaram em `inputs/edit/`; nos 9 finais, áudio de 10,005 s contra vídeo de 10,000 s e nenhum salto entre pacotes; no `ct-39`, nenhuma normalizou sem pedido, e o chão de ruído caiu de -24,1 para cerca de -26 dB.
 - Crítica dos graders que fica registrada: o F4 é um tom constante com pico folgado (-5,9 dBTP), então não distingue o modo linear do dinâmico, não testa a regra do pico depois do AAC nem a redução de ruído numa voz; nos casos com o FFmpeg real não há log das chamadas, e as duas passadas aparecem só na resposta e no resultado; não há expectation de sincronia. Mudar o fixture ou os checks é mudar valores aprovados no portão: fica registrado.
+
+## Iteração 3 — 2026-12-23
+
+- Tipo: confirmação (D43)
+- Taxa com o plugin: 100% (15 de 15 expectations; `checks` aprovados em 3 de 3 execuções)
+- Taxa sem o plugin: 40,0% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois da revisão (D49); `check-evals.sh` à mão e um grader para os 3 casos.
+- O que mudou antes desta rodada: segunda passada no modo linear de verdade (`measured_LRA` de pelo menos 0,1) e conferida pelo `Normalization Type`; nova tentativa baixando o alvo; taxa e legendas conferidas; arquivo reprovado fora de `edit/`; ducking com mistura em PCM; `./` antes dos nomes; comando de ruído sem normalização.
+- Resultado: nenhuma regressão. No `ct-07` e no `ct-08`, o áudio final é igual byte a byte ao do script, no modo linear, sem salto e com 10,005 s de áudio contra 10,000 s de vídeo.
+- Registrado sem mudar a skill: o `afftdn` do FFmpeg 6.1.1 atrasa o som em cerca de 25 ms (1.200 amostras), abaixo do que se percebe e fora do que a conferência de duração e de saltos pega; no `ct-39`, os quadros PNG da resposta vieram da origem (o `-n` não regravou) e a execução não usou `tn=1`.
