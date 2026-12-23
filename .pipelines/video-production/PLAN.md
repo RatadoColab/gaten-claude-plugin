@@ -73,7 +73,7 @@ As três entregas da spec (D-10) viram pontos de revisão do pipeline, na mesma 
 | 19 | Homologação no computador do André | README seguido na ordem, disparo final, CT-23, CT-32, CT-25 somente leitura | provas locais e manuais | none | `phases/19-homologation-local.md` |
 | 20 | Homologação com FFmpeg novo e revisão final (computador do André) | FFmpeg ≥ 8 com `whisper`, `espeak-ng`, `faster-whisper`, F11, iteração `homolog`, dados adversariais, revisão `xhigh` | matriz sem pendente; revisão final triada | xhigh | `phases/20-homologation-ffmpeg.md` |
 
-Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento de revisões". As fases 07 a 14 são revisadas nos pontos R4 a R6; a 19 entra na revisão final (R10).
+Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento de revisões". As fases 07 a 14 são revisadas nos pontos R4 a R6; a 19 entra na revisão final (R10). No modo autônomo, as fases 07 a 15 têm uma rodada de revisão `high` cada, e a segunda só com achado grave (D43).
 
 ## Tabela de status
 
@@ -319,7 +319,7 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Data: 2026-12-22
 - Origem: emenda
 - Descrição: o André pediu o modo autônomo.
-- Decisão: decidido pelo André: modo global autônomo; fases 05 (vídeos), 06 (molde, para ele ver as primeiras saídas), 16, 19 e 20 (computador dele) com `Modo: assistido`. Sequências previstas: 01 a 04; parada na 06 (a 05 é adiada se não houver vídeos, D26); 07 a 15; parada na 16; 17 e 18; depois 19 e 20. No autônomo não há push (seção 6.3): os commits ficam locais e o push é pedido ao André em cada parada. Revisão por fase, um nível acima do da spec; sem a revisão humana das saídas do `skill-creator`, exceto na fase 06.
+- Decisão: decidido pelo André: modo global autônomo; fases 05 (vídeos), 06 (molde, para ele ver as primeiras saídas), 16, 19 e 20 (computador dele) com `Modo: assistido`. Sequências previstas: 01 a 04; parada na 06 (a 05 é adiada se não houver vídeos, D26); 07 a 15; parada na 16; 17 e 18; depois 19 e 20. No autônomo não há push (seção 6.3): os commits ficam locais e o push é pedido ao André em cada parada. Revisão por fase, um nível acima do da spec; sem a revisão humana das saídas do `skill-creator`, exceto na fase 06. Emenda de 2026-12-23 (D43, pedido do André): a sequência 07 a 15 roda em sessões de uma ou duas fases, cada uma terminando numa parada com pedido de push, e a fase 15 tem revisão `high`, sem o degrau a mais.
 - Arquivos afetados: `PLAN.md`, `RUNBOOK.md`, fase 06.
 
 ## D29 — Achados da revisão da fase 01
@@ -443,11 +443,25 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Decisão: A. A regra de cor fica na `video-base` (origem sem marca não ganha marca em corte, junção e remoção de silêncio), como leitura provisória até as skills `export` e `color` (D36). A EDL espera em `.video-production-tmp/` e vai para `edit/` com a aprovação. Entre referências, o ponteiro é o nome do arquivo na mesma pasta. Não exercitados: o `silence_gaps` com notação científica (o regex foi trocado sem um teste novo, porque nenhum fixture faz o FFmpeg imprimir esse formato) e uma nova iteração da `video-base` depois da linha de cor (a remoção de silêncio do F1, que passa pela `video-base`, foi conferida na iteração 5 da `cutting`). `check-skills.sh` continua olhando só os ponteiros do `SKILL.md`.
 - Arquivos afetados: `video-production/skills/base/video-base/SKILL.md`, `skills/domains/cutting/`, `scripts/check-evals.sh`, `evals/skills/cutting/iteration-log.md`, `RUNBOOK.md`.
 
+## D43 — Execução mais enxuta nas fases 07 a 15
+- Data: 2026-12-23
+- Origem: emenda
+- Descrição: as fases 04 e 06 gastaram cerca de 12,5 e 20 milhões de tokens em subagentes (tabela de status). Boa parte veio de execuções sem o plugin repetidas em toda iteração, de duas rodadas de revisão por fase, de iterações completas depois de cada correção e de sessões com várias fases, em que o contexto cresce. Em 2026-12-23 o André respondeu "Ajustar o plano assim" a quatro mudanças para as fases 07 a 15 (resposta dada no chat principal).
+- Opções: A) manter o procedimento das fases 04 e 06; B) as quatro mudanças abaixo.
+- Decisão: B (decisão do André). Vale para as fases 07 a 15. As fases 04 e 06 ficam como foram feitas, e as fases 16 a 20 seguem as próprias specs.
+  1. Linha de base sem o plugin uma vez por skill: as execuções `without_skill` (D16) rodam só na iteração 1, com 3 por caso. Nas iterações seguintes e nas rodadas de confirmação não há `without_skill`. O `iteration-log.md` repete nessas seções a taxa da iteração 1, com a nota "linha de base da iteração 1, não repetida (D43)", e o `benchmark.json` delas fica sem delta (o `aggregate_benchmark` aceita uma configuração só). Na fase 15 vale o mesmo para a linha de base sem o plugin.
+  2. Revisão em uma rodada `high`: uma rodada no nível `high` sobre `<hash anterior>..HEAD`. A segunda rodada (focada no commit de correção, seção 7 do `ptp.md`) só roda se a primeira trouxer achado crítico ou alto introduzido pela fase. Nas fases 07 a 14 o nível já é `high` (`medium` da spec mais um degrau, seção 6.3). Na fase 15 é uma exceção pedida pelo André à regra do degrau, que daria `xhigh`. O bloqueio continua o da seção 7: achado crítico ou alto introduzido pela fase ainda presente na segunda rodada.
+  3. Uma ou duas fases por sessão: cada sessão da sequência 07 a 15 de D28 faz uma fase, ou duas quando a primeira fecha cedo, e termina numa parada: commits locais, *Retomada* com o próximo passo exato, bundle atualizado em `/mnt/project-files/video-production/backup/` e pedido de push ao André (fim de uma sequência autônoma, na tabela de autorização). A sessão seguinte começa pelo "Início de sessão na nuvem" do RUNBOOK. O modo continua autônomo dentro da fase (D28).
+  4. Confirmação menor depois das correções: quando as correções da revisão mudam `SKILL.md`, `references/` ou scripts da skill (ou o comando, na fase 15), roda uma rodada de confirmação em vez de uma iteração completa: 1 execução `with_skill` por caso em `workspaces/<skill>/confirm-<N>/eval-<id>/with_skill/run-1/`, `check-evals.sh` à mão gravando o `checks.txt` (como nas `without_skill`) e um grader para todos os casos. A pasta não se chama `iteration-<N>`, então o `check-e2e.sh` continua lendo a última iteração completa, onde o *Pronto quando* foi provado antes da revisão (ordem da seção 6.1, item 10). Se um caso falhar na confirmação, roda uma iteração completa nova (3 `with_skill` por caso, sem `without_skill`) e o `check-proofs --run` da fase é repetido nela. Correção só em testes ou ferramentas não pede confirmação: basta a suíte. A rodada entra no `iteration-log.md` como `## Iteração <N> — <data>`, com a linha "- Tipo: confirmação (D43)".
+- O que não muda: o *Escopo* e o *Pronto quando* de todas as fases, sem mudança de ferramenta (o `check-skill-evidence.sh` continua pedindo 2 ou mais iterações com as duas taxas); as iterações 1 e 2 com 3 execuções `with_skill` por caso; a regra de 2 aprovadas em 3 do `check-e2e.sh`; a revisão das saídas pelo André, que só existia na fase 06.
+- Contrapartida: a taxa sem o plugin não mostra variação entre iterações, e a confirmação com 1 execução por caso pega regressão, não instabilidade (a instabilidade fica medida nas iterações 1 e 2).
+- Arquivos afetados: `PLAN.md` (esta decisão e R2), `RUNBOOK.md` (emenda datada), specs das fases 07 a 15 (emendas em *Método* e *Revisão*), `PROGRESS.md`.
+
 ## Riscos e pontos a validar
 
 Riscos:
 - R1 — Nuvem sem `whisper`, `espeak-ng` e `faster-whisper` (D27): F11, CA-6 com fala real e CT-26 com motor só são provados na fase 20, no computador do André; defeito achado lá volta para fases já fechadas (reabertura `N.1`).
-- R2 — Volume das execuções de ponta a ponta: cerca de 40 casos × 3 execuções × com e sem o plugin × 2 iterações (~480 execuções de subagente). Tokens não medidos. Mitigação possível: `without_skill` com 1 execução por caso na iteração 2 (ponto 5).
+- R2 — Volume das execuções de ponta a ponta: cerca de 40 casos × 3 execuções × com e sem o plugin × 2 iterações (~480 execuções de subagente). Tokens não medidos. Mitigação possível: `without_skill` com 1 execução por caso na iteração 2 (ponto 5). Mitigado nas fases 07 a 15 por D43: `without_skill` só na iteração 1, uma rodada de revisão quando nada grave aparece e confirmação com 1 execução por caso.
 - R3 — Disparo do router instável (CA-10 pede ≥ 80%); mitigado pela fase 16 com o `run_loop`.
 - R4 — 16 premissas da spec estão "não conferido" (`.claude/specs/video-production.md:111-126`); cada uma é conferida no pré-voo da fase que a usa (`notes/coverage-matrix.md`).
 - R5 — `claude plugin eval` dentro de `video-production/` carregar só esse plugin: não conferido; pré-voo da fase 16 (os graders por nome, D20, reduzem o impacto).

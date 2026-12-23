@@ -48,6 +48,7 @@ Fases 04 e 06 a 14 concluídas.
 - Método próprio do comando (não é skill): o executor lê `commands/new-edit.md` e segue o comando como se tivesse sido chamado com o argumento do caso; linha de base `without_skill` = sem o plugin (D16).
 - Resposta do usuário simulada no prompt do caso (D16): "quando eu receber o plano, minha resposta é: <não | sim>"; as perguntas fechadas recebem respostas fixas escritas no prompt.
 - CA-11 usa o cache semeado de transcrição (D23) em vez do motor; caso pulado não conta como provado.
+- Execução enxuta (D43): linha de base sem o plugin só na iteração 1; depois das correções da revisão, rodada de confirmação com 1 execução por caso em `confirm-<N>/`, e não uma iteração completa; uma ou duas fases por sessão. Detalhes na emenda de 2026-12-23 do `RUNBOOK.md`.
 
 ### Casos e valores esperados
 
@@ -106,7 +107,7 @@ Fases 04 e 06 a 14 concluídas.
 
 ## Revisão
 
-`high` — permissões do comando e transições de estado com efeito em disco. Revisado no ponto R7.
+`high` — permissões do comando e transições de estado com efeito em disco. Revisado no ponto R7. No modo autônomo, uma rodada `high`, sem o degrau a mais da seção 6.3 do `ptp.md`, e a segunda rodada só com achado crítico ou alto introduzido pela fase (D43, pedido do André).
 
 ## Decisões
 
@@ -114,4 +115,4 @@ D7, D16 e D23 do `PLAN.md`.
 
 ## Emendas
 
-Nenhuma.
+- 2026-12-23 — origem D43 (pedido do André, antes da fase 07) — *Método* e *Revisão*: `without_skill` só na iteração 1; uma rodada de revisão `high`, a segunda só com achado grave; uma ou duas fases por sessão; confirmação com 1 execução por caso depois das correções. *Escopo* e *Pronto quando* sem mudança.
