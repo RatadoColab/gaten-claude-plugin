@@ -22,7 +22,7 @@ O `loudnorm` numa passada só trabalha no modo dinâmico: comprime e solta o vol
 1. medir (`print_format=json`): `input_i`, `input_tp`, `input_lra`, `input_thresh` e `target_offset`;
 2. aplicar com `measured_I`, `measured_TP`, `measured_LRA`, `measured_thresh`, `offset` e `linear=true` (ganho único, sem mexer na dinâmica).
 
-Quando o ganho linear não cabe no pico pedido, o `loudnorm` volta sozinho ao modo dinâmico: a medição final mostra se o alvo foi atingido.
+O `loudnorm` volta sozinho ao modo dinâmico, sem erro, quando o ganho linear não cabe no pico pedido, quando o LRA medido passa do `LRA` pedido ou quando `measured_LRA` é 0 (o FFmpeg 6.1 lê 0 como "não medido": num tom constante do F4 isso deu modo dinâmico com todos os outros valores medidos, conferido em 2026-12-23). O script passa `measured_LRA` de pelo menos 0,1, sobe o `LRA` para acima do medido, lê o `Normalization Type` da segunda passada (`print_format=summary`) e avisa quando foi dinâmico: então a dinâmica foi comprimida, e isso vai para a resposta.
 
 ## `-ar 48000` depois do filtro
 
@@ -34,17 +34,18 @@ No FFmpeg 6.1, a saída do `loudnorm` codificada em AAC num MP4 ganhou um salto 
 
 ## Script: normalização em duas passadas
 
-Gravar em `.video-production-tmp/loudnorm_2pass.py`. Copia o vídeo (`-c:v copy`), codifica o áudio em AAC 192 kb/s a 48 kHz, refaz os tempos do áudio depois do `loudnorm` e confere a sincronia, grava num temporário e só troca de nome no fim, recusa sobrescrever e recusa a saída igual à origem. Se o pico depois do AAC passar de -1,0 dBTP, refaz uma vez mirando 0,5 dB mais baixo. `--filtros` acrescenta filtros antes do `loudnorm` (passa-alta, redução de ruído, compressor), que entram nas duas passadas.
+Gravar em `.video-production-tmp/loudnorm_2pass.py`. Copia o vídeo e as legendas (`-c:v copy`, `-c:s copy`), codifica o áudio em AAC 192 kb/s a 48 kHz, refaz os tempos do áudio depois do `loudnorm` e confere taxa e sincronia, grava em `.video-production-tmp/` e só move para a saída quando tudo passa (reprovado, fica em `.video-production-tmp/<nome>.rejeitado`), recusa sobrescrever e recusa a saída igual à origem. Sem faixa de áudio, para com a mensagem. Com mais de uma faixa de áudio, só a faixa de `--faixa` entra na saída, e o script avisa (dizer ao usuário). Se o pico depois do AAC passar de -1,0 dBTP, refaz uma vez com o alvo do loudness baixado pelo excesso do pico (no modo linear o ganho é fixo, então mirar o pico mais baixo não muda nada); se o loudness sair do ±1 LU, o resultado é `PROBLEMA` e o usuário escolhe entre o loudness um pouco abaixo e um limitador. `--filtros` acrescenta filtros antes do `loudnorm` (passa-alta, redução de ruído, compressor), que entram nas duas passadas.
 
 ```bash
-python3 .video-production-tmp/loudnorm_2pass.py "aula.mp4" "edit/aula-instagram.mp4" --alvo -14
+python3 .video-production-tmp/loudnorm_2pass.py "./aula.mp4" "edit/aula-instagram.mp4" --alvo -14
 ```
 
 ```python
 # Uso: python3 loudnorm_2pass.py <vídeo> <saída> --alvo -14 [--pico -1.5] [--lra 11] [--faixa 0] [--filtros "highpass=f=80,afftdn"]
-# Duas passadas do loudnorm (medir, depois aplicar em modo linear), -ar 48000 depois do filtro, vídeo copiado,
-# áudio AAC; mede o arquivo final com ebur128=peak=true e confere o alvo (±1 LU) e o pico (≤ -1,0 dBTP).
-import json, os, re, subprocess, sys
+# Duas passadas do loudnorm (medir, depois aplicar em modo linear), -ar 48000 depois do filtro, tempos do áudio
+# refeitos, vídeo e legendas copiados, áudio AAC; mede o arquivo final com ebur128=peak=true e confere o alvo
+# (±1 LU), o pico (≤ -1,0 dBTP), a taxa (48000 Hz) e a sincronia. Reprovado: fica em .video-production-tmp/.
+import json, math, os, re, shutil, subprocess, sys
 def opt(name, default=None):
     if name in sys.argv:
         i = sys.argv.index(name)
@@ -60,49 +61,66 @@ if os.path.abspath(src) == os.path.abspath(out): sys.exit('ERRO: a saída não p
 src_a = src if os.path.isabs(src) else os.path.join('.', src)  # nome com - ou : não vira opção nem protocolo
 def run(cmd):
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    return p.returncode, p.stderr.decode('utf-8', 'replace')
+    return p.returncode, p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
+def probe(f, sel, entries):
+    return run(['ffprobe', '-v', 'error', '-select_streams', sel, '-show_entries', entries, '-of', 'csv=p=0', f])[1].split()
+n_audio = len(probe(src_a, 'a', 'stream=index'))
+if n_audio == 0: sys.exit('ERRO: o vídeo não tem faixa de áudio; nada a normalizar')
+if track >= n_audio: sys.exit('ERRO: --faixa %d não existe (o vídeo tem %d faixa(s) de áudio)' % (track, n_audio))
+if n_audio > 1: print('AVISO: o vídeo tem %d faixas de áudio; só a faixa %d entra na saída (dizer isso ao usuário)' % (n_audio, track))
 chain = (pre + ',' if pre else '')
-rc, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', src_a, '-map', '0:a:%d' % track,
-               '-af', chain + 'loudnorm=I=%g:TP=%g:LRA=%g:print_format=json' % (target, peak, lra), '-f', 'null', '-'])
+rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', src_a, '-map', '0:a:%d' % track,
+                  '-af', chain + 'loudnorm=I=%g:TP=%g:LRA=%g:print_format=json' % (target, peak, lra), '-f', 'null', '-'])
 m = re.search(r'\{[^{}]*"input_i"[^{}]*\}', err)
 if rc != 0 or not m: sys.exit('ERRO: a primeira passada falhou:\n' + err[-800:])
 me = json.loads(m.group(0))
 print('passada 1: %s LUFS, pico %s dBTP, LRA %s LU' % (me['input_i'], me['input_tp'], me['input_lra']))
 if float(me['input_i']) < -70: sys.exit('ERRO: áudio sem som medível (%s LUFS); nada a normalizar' % me['input_i'])
-def second(pk):
-    ln = ('loudnorm=I=%g:TP=%g:LRA=%g:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true'
-          % (target, pk, lra, me['input_i'], me['input_tp'], me['input_lra'], me['input_thresh'], me['target_offset']))
-    d = os.path.dirname(os.path.abspath(out)); os.makedirs(d, exist_ok=True)
-    tmp = os.path.join(d, '.tmp-' + os.path.basename(out))
+lra = min(50.0, max(lra, math.ceil(float(me['input_lra'])) + 1))  # LRA abaixo do medido força o modo dinâmico
+# measured_LRA=0 conta como "não medido" e também força o dinâmico (FFmpeg 6.1): usar pelo menos 0,1
+tmpdir = '.video-production-tmp'; os.makedirs(tmpdir, exist_ok=True)
+tmp = os.path.join(tmpdir, 'loudnorm-' + os.path.basename(out))
+if os.path.abspath(tmp) == os.path.abspath(src): sys.exit('ERRO: nome temporário igual ao da origem')
+def second(i_target):
+    ln = ('loudnorm=I=%g:TP=%g:LRA=%g:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s'
+          ':linear=true:print_format=summary' % (i_target, peak, lra, me['input_i'], me['input_tp'], max(float(me['input_lra']), 0.1),
+                                                 me['input_thresh'], me['target_offset']))
     if os.path.exists(tmp): os.remove(tmp)
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-n', '-i', src_a, '-map', '0:v?', '-map', '0:a:%d' % track,
-           '-c:v', 'copy', '-af', chain + ln + ',aresample=48000,asetpts=N/SR/TB+STARTPTS', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]
-    rc, err = run(cmd)
-    if rc != 0: sys.exit('ERRO: a segunda passada falhou:\n' + err[-800:])
-    rc, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', tmp, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'])
+           '-map', '0:s?', '-c:v', 'copy', '-c:s', 'copy', '-af', chain + ln + ',aresample=48000,asetpts=N/SR/TB+STARTPTS',
+           '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]
+    rc, _, err = run(cmd)
+    if rc != 0:
+        if os.path.exists(tmp): os.remove(tmp)
+        sys.exit('ERRO: a segunda passada falhou:\n' + err[-800:])
+    mode = re.search(r'Normalization Type:\s*(\w+)', err)
+    rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', tmp, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'])
     summ = err[err.rfind('Summary:'):]
-    i = float(re.search(r'I:\s*(-?[\d.]+) LUFS', summ).group(1)); tp = float(re.search(r'Peak:\s*(-?[\d.]+|-inf) dBFS', summ).group(1))
-    return tmp, i, tp
-tmp, i, tp = second(peak)
-if tp > -1.0:  # o AAC passou do limite: mirar mais baixo uma vez
-    print('pico de %.1f dBTP depois do AAC; refazendo com o pico mirado em %.1f' % (tp, peak - 0.5)); os.remove(tmp)
-    tmp, i, tp = second(peak - 0.5)
-def audio_gaps(f):  # o loudnorm entrega tempos com saltos; o asetpts acima refaz, e aqui se confere
-    p = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'packet=pts_time,duration_time',
-                        '-of', 'csv=p=0', f], stdout=subprocess.PIPE).stdout.decode().split()
-    rows = [tuple(float(x) for x in r.split(',')[:2]) for r in p if r.count(',') >= 1 and 'N/A' not in r]
-    return max((b[0] - a[0] - a[1] for a, b in zip(rows, rows[1:])), default=0.0)
-def stream_dur(f, kind):
-    p = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', kind, '-show_entries', 'stream=duration', '-of', 'csv=p=0', f],
-                       stdout=subprocess.PIPE).stdout.decode().split()
-    return float(p[0]) if p and p[0] != 'N/A' else None
-gap, da, dv = audio_gaps(tmp), stream_dur(tmp, 'a:0'), stream_dur(tmp, 'v:0')
-os.replace(tmp, out)
-sync = gap <= 0.005 and (dv is None or da is None or abs(da - dv) <= 0.05)
+    mi, mp = re.search(r'I:\s*(-?[\d.]+|-inf) LUFS', summ), re.search(r'Peak:\s*(-?[\d.]+|-inf) dBFS', summ)
+    if not (mi and mp): sys.exit('ERRO: não foi possível medir o arquivo final:\n' + err[-500:])
+    return float(mi.group(1)), float(mp.group(1)), (mode.group(1) if mode else '?')
+i, tp, mode = second(target)
+if tp > -1.0:  # o modo linear aplica um ganho fixo: baixar o alvo pelo excesso do pico, uma vez
+    over = tp - peak
+    print('pico de %.1f dBTP depois do AAC; refazendo com o alvo %.1f LUFS (%.1f dB abaixo)' % (tp, target - over, over))
+    i, tp, mode = second(target - over)
+if mode.lower() != 'linear':
+    print('AVISO: o loudnorm usou o modo %s (o ganho linear não coube no pico): a dinâmica foi comprimida; dizer isso ao usuário' % mode)
+gaps = [r.split(',') for r in probe(tmp, 'a:0', 'packet=pts_time,duration_time') if r.count(',') >= 1 and 'N/A' not in r]
+rows = [(float(a), float(b)) for a, b in (g[:2] for g in gaps)]
+gap = max((b[0] - a[0] - a[1] for a, b in zip(rows, rows[1:])), default=0.0)
+rate = (probe(tmp, 'a:0', 'stream=sample_rate') or ['0'])[0]
+da, dv = (probe(tmp, 'a:0', 'stream=duration') or ['N/A'])[0], (probe(tmp, 'v:0', 'stream=duration') or ['N/A'])[0]
+sync = gap <= 0.005 and ('N/A' in (da, dv) or abs(float(da) - float(dv)) <= 0.05)
+ok = abs(i - target) <= 1.0 and tp <= -1.0 and rate == '48000' and sync
 print('sincronia: maior salto no áudio %.3f s; áudio %s s, vídeo %s s' % (gap, da, dv))
-ok = abs(i - target) <= 1.0 and tp <= -1.0 and sync
-print('final (ebur128=peak=true): %.1f LUFS (alvo %g), pico %.1f dBTP (aceito até -1,0), 48000 Hz -> %s' % (i, target, tp, out))
-print('OK' if ok else 'PROBLEMA: fora do alvo, do pico ou da sincronia; não entregar sem dizer ao usuário')
+print('final (ebur128=peak=true): %.1f LUFS (alvo %g), pico %.1f dBTP (aceito até -1,0), %s Hz, modo %s' % (i, target, tp, rate, mode))
+if ok:
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True); shutil.move(tmp, out)
+    print('OK -> ' + out)
+else:
+    rej = os.path.join(tmpdir, os.path.basename(out) + '.rejeitado'); shutil.move(tmp, rej)
+    print('PROBLEMA: fora do alvo, do pico, da taxa ou da sincronia; arquivo em %s, não entregar sem dizer ao usuário' % rej)
 sys.exit(0 if ok else 1)
 ```
 

@@ -514,6 +514,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
   - Modelo do `arnndn`: a skill procura `*.rnnn` em `~/.cache/video-production/models/` sem chamar o FFmpeg, e trata o download como instalação (D-12), com o tamanho de cerca de 1 MB, do conhecimento do modelo e não conferido.
 - Arquivos afetados: `video-production/skills/domains/audio/`, `skills/base/video-base/SKILL.md` (uma linha), `evals/skills/audio/`, `tests/test-evals-values.sh`, `tests/test-skill-content.sh`, router, fase 09 (premissas do pré-voo).
 
+## D49 — Achados da revisão da fase 09
+- Data: 2026-12-23
+- Origem: code-review
+- Descrição: a revisão `high` de `9d5d212..HEAD` trouxe 10 achados (4 importantes, 6 menores), nenhum crítico ou alto: a nova tentativa contra o pico depois do AAC mudava só o `TP`, que no modo linear não muda o ganho; o script não conferia se o `loudnorm` rodou no modo linear (e, conferido depois, o F4 rodava no modo dinâmico, porque `measured_LRA=0` conta como "não medido" no FFmpeg 6.1); o ducking codificava AAC duas vezes; os exemplos passavam o arquivo sem `./`, e um nome com `:` virava protocolo; e, de menor peso, o modelo do `arnndn` sem nome nem origem, arquivo reprovado no nome final, a taxa de 48 kHz impressa sem conferir, outras faixas de áudio e as legendas perdidas sem aviso, a regra "só ruído não normaliza" contrariada pelo passo 4, e o caminho sem faixa de áudio sem expectation.
+- Opções: A) corrigir todos e confirmar (D43); B) só os importantes.
+- Decisão: A. A nova tentativa baixa o alvo pelo excesso do pico; a segunda passada lê o `Normalization Type`, usa `measured_LRA` de pelo menos 0,1 e `LRA` acima do medido, e avisa quando foi dinâmico; o ducking grava a mistura em PCM em `.video-production-tmp/` e a normalização faz a única codificação AAC; `./` antes de cada arquivo nos exemplos; o modelo do `arnndn` é o de uso geral do repositório `GregorR/rnnoise-models` (pasta `marathon-prescription-2018-08-29`, conferida em 2026-12-23; tamanho a ver na página antes de pedir o sim), ou um arquivo do usuário; o script grava em `.video-production-tmp/`, move só o que passa, confere 48000 Hz, copia as legendas, avisa das outras faixas de áudio e para num vídeo sem áudio (conferido com um vídeo sem áudio e um com 2 faixas); pedido só de ruído tem um comando sem normalização. O caminho sem faixa de áudio fica sem expectation, porque os 3 casos do portão usam o F4, que tem áudio: coberto pelo script (conferido) e pela revisão. Sem segunda rodada: nenhum achado crítico ou alto (D43).
+- Arquivos afetados: `video-production/skills/domains/audio/SKILL.md` e `references/`.
+
 ## Riscos e pontos a validar
 
 Riscos:
