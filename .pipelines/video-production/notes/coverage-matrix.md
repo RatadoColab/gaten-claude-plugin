@@ -22,7 +22,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-12 | RF-15 | 11 | `check-e2e.sh export ct-12` | provado (fase 11, 2026-12-24) |
 | CT-13 | RF-15 | 11 | `check-e2e.sh export ct-13` | provado (fase 11, 2026-12-24) |
 | CT-14 | RF-15 | 11 | `check-e2e.sh export ct-14` | provado (fase 11, 2026-12-24) |
-| CT-15 | RF-13 | 13 | `check-e2e.sh effects ct-15` | pendente |
+| CT-15 | RF-13 | 13 | `check-e2e.sh effects ct-15` | provado (fase 13, 2026-12-24) |
 | CT-16 | RF-11 | 10 | `check-e2e.sh quality ct-16` | provado (fase 10, 2026-12-23) |
 | CT-17 | RF-16, RF-17 | 03 | `test-session-start.sh no-ffmpeg` | provado (fase 03, 2026-12-22) |
 | CT-18 | RF-18, RF-8 | 04 + 07 | `check-e2e.sh video-base ct-18-version` e `check-e2e.sh transcription ct-18-whisper` (D8) | provado (fase 04, 2026-12-22, metade 6.0; fase 07, 2026-12-23, metade whisper) |
@@ -44,14 +44,14 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-34 | RF-23 | 15 | `check-e2e.sh new-edit ct-34` | pendente |
 | CT-35 | D-16, CA-14 | 16 (de novo na 19) | `tools/smoke-coexist.sh` | pendente |
 | CT-36 | RF-11 | 10 | `check-e2e.sh quality ct-36` | provado (fase 10, 2026-12-23) |
-| CT-37 | RF-13 | 13 | `check-e2e.sh effects ct-37` | pendente |
+| CT-37 | RF-13 | 13 | `check-e2e.sh effects ct-37` | provado (fase 13, 2026-12-24) |
 | CT-38 | D-13, CA-15 | 06 | `check-e2e.sh cutting ct-38` | provado (fase 06, 2026-12-22) |
 | CT-39 | RF-10, RF-18 (D5, proposto) | 09 | `check-e2e.sh audio ct-39` | provado (fase 09, 2026-12-23) |
 | CT-40 | RF-11, RF-18 (D5, proposto) | 10 | `check-e2e.sh quality ct-40` | provado (fase 10, 2026-12-23) |
 | CT-41 | RF-9, RF-18 (D5, proposto) | 08 | `check-e2e.sh captions ct-41` | provado (fase 08, 2026-12-23) |
 | CT-42 | RF-14, RF-18 (D5, proposto) | 14 | `check-e2e.sh motion-graphics ct-42` | pendente |
 
-Total: 42 (38 da spec + 4 propostos em D5). Provados: 28 / 42, mais o CT-26 só sem motor e o CT-25 só na metade da nuvem (2026-12-24).
+Total: 42 (38 da spec + 4 propostos em D5). Provados: 30 / 42, mais o CT-26 só sem motor e o CT-25 só na metade da nuvem (2026-12-24).
 
 ## Cenários de aceite
 
@@ -86,7 +86,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 28 / 42, mais o CT-26 só 
 | P7 margens 9:16 | 08 (conferido em 2026-12-23, como recomendação) |
 | P8 podcast | 09 (conferido em 2026-12-23, fase 09) |
 | P9 legenda por container | 08 (conferido em 2026-12-23, mux de teste no 6.1) |
-| P10 `atempo` e `pixelize` | 13 |
+| P10 `atempo` e `pixelize` | 13 (conferido em 2026-12-24: `atempo` de 0,5 a 100 e `pixelize` já no 6.1, não só a partir do 7.0) |
 | P11 licença do Remotion | 14 |
 | P12 público-alvo (D-8) | portão (André) |
 | P13 `claude plugin eval` | 16 |
