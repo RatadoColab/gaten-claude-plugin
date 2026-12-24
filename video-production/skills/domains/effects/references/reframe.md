@@ -1,0 +1,227 @@
+# Reenquadramento, zoom e Ken Burns
+
+## Vertical para Reels, Shorts e TikTok
+
+Destino 9:16 em 1080×1920. De uma origem 16:9 (1920×1080) há duas formas:
+
+| Forma | O que faz | Quando |
+|---|---|---|
+| `corte` (padrão) | escala até 1920 de altura (3413×1920) e corta 1080 de largura; fica cerca de 32% da imagem | uma pessoa ou um objeto no meio do quadro |
+| `desfoque` | a imagem inteira em 1080×608 no meio, sobre uma cópia ampliada, desfocada (`gblur`) e um pouco escurecida | texto nas bordas, duas pessoas lado a lado, tela de computador |
+
+Antes de escolher, extrair 3 quadros da origem (10%, 50% e 90%) para `.video-production-tmp/` e olhar: rosto, texto ou o assunto fora do terço central pede `--centro` (0 = encostado à esquerda, 1 = à direita; 0,3 desloca para quem está à esquerda) ou o fundo desfocado. O corte é fixo: um assunto que anda pelo quadro sai do enquadramento (acompanhar o movimento não está nesta skill; dizer isso e oferecer o fundo desfocado).
+
+Outros formatos com `--formato`: `1:1` (1080×1080), `4:5` (1080×1350, feed do Instagram), `16:9` (1920×1080, de uma origem vertical: o fundo desfocado costuma ficar melhor que o corte). Origem já no formato pedido: o script só muda a escala e avisa; se já estiver em 1080×1920, não há o que reenquadrar.
+
+Faixas pretas em vez de corte ou fundo são da skill `export` (`--encaixar`), só quando o usuário pedir. Legenda depois do reenquadramento: a skill `captions` recebe 1080×1920 como largura e altura.
+
+## Script `reframe.py`
+
+Gravar em `.video-production-tmp/reframe.py`. Uso:
+
+```bash
+python3 .video-production-tmp/reframe.py "videos/aula.mp4" "videos/edit/aula-vertical-previa.mp4" --previa
+python3 .video-production-tmp/reframe.py "videos/aula.mp4" "videos/edit/aula-vertical.mp4" --modo desfoque
+```
+
+`--previa`: 5 s a partir de `--inicio` (padrão 0) com o lado menor em 720 (720×1280). O final mantém a duração, copia o áudio quando o contêiner aceita (senão AAC 48 kHz), usa `-fps_mode passthrough` e as marcas de cor da origem (nenhuma, se ela não tiver). A rotação do celular já vem aplicada pelo FFmpeg: as dimensões usadas são as exibidas. Saída: `saída:`, dimensões, `pix_fmt`, duração e bytes, linhas `quadro:` (PNG em `edit/verificacao/` a 10%, 50% e 90%), linhas `nota:` (quanto da imagem ficou, faixas que ficaram de fora) e `OK`; dimensões ou duração fora do esperado, `PROBLEMA:` e código 1.
+
+```python
+# Reenquadramento (skill effects do video-production). Uso:
+#   python3 reframe.py ORIGEM SAIDA [--formato 9:16|1:1|4:5|16:9] [--modo corte|desfoque]
+#                      [--centro 0.5] [--previa] [--inicio S]
+# Corte: escala até cobrir o quadro de destino e corta (--centro: 0 = esquerda/topo, 1 = direita/base).
+# Desfoque: o vídeo inteiro no meio, sobre uma cópia ampliada e desfocada dele.
+# Destino: 1080 no lado menor (9:16 = 1080x1920); --previa: 5 s com o lado menor em 720.
+# Escreve primeiro em .video-production-tmp/ e só põe no nome final quando a conferência passa.
+import argparse, json, os, shutil, subprocess, sys
+
+FORMATS = {'9:16': (1080, 1920), '1:1': (1080, 1080), '4:5': (1080, 1350), '16:9': (1920, 1080)}
+MP4_AUDIO = {'aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac', 'flac'}
+
+
+def die(msg, code=2):
+    print('ERRO: ' + msg)
+    sys.exit(code)
+
+
+def run(cmd):
+    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    return p.returncode, p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
+
+
+def probe(f):
+    rc, out, err = run(['ffprobe', '-v', 'error', '-show_format', '-show_streams', '-of', 'json', f])
+    if rc != 0:
+        die('ffprobe falhou em %s: %s' % (f, err.strip()[-300:]))
+    return json.loads(out)
+
+def frames(video, times, base, crop=None):
+    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/, nomes fixos; devolve os caminhos
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
+    os.makedirs(out_dir, exist_ok=True)
+    paths = []
+    for t in times:
+        p = os.path.join(out_dir, '%s-%.2fs%s.png' % (base, t, '-area' if crop else ''))
+        vf = ['-vf', 'crop=%d:%d:%d:%d,scale=iw*3:-1:flags=neighbor' % crop] if crop else []
+        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', video]
+                       + vf + ['-frames:v', '1', p])
+        if rc == 0 and os.path.exists(p):
+            paths.append(p)
+    return paths
+
+
+def rotation(v):
+    for sd in v.get('side_data_list') or []:
+        if 'rotation' in sd:
+            return int(float(sd['rotation'])) % 360
+    return int(float((v.get('tags') or {}).get('rotate', 0) or 0)) % 360
+
+
+def display_dims(v):
+    w, h = int(v['width']), int(v['height'])
+    sar = v.get('sample_aspect_ratio') or '1:1'
+    try:
+        a, b = (int(x) for x in sar.split(':'))
+        if a > 0 and b > 0 and a != b:
+            w = round(w * a / b)
+    except ValueError:
+        pass
+    return (h, w) if rotation(v) in (90, 270) else (w, h)
+
+
+def even(n):
+    return max(2, int(round(n)) // 2 * 2)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('origem')
+    ap.add_argument('saida')
+    ap.add_argument('--formato', default='9:16', choices=sorted(FORMATS))
+    ap.add_argument('--modo', default='corte', choices=['corte', 'desfoque'])
+    ap.add_argument('--centro', type=float, default=0.5)
+    ap.add_argument('--previa', action='store_true')
+    ap.add_argument('--inicio', type=float, default=0.0)
+    a = ap.parse_args()
+    if not os.path.isfile(a.origem):
+        die('origem não encontrada: %s' % a.origem)
+    if os.path.exists(a.saida):
+        die('a saída já existe: %s (use outro nome, como -2)' % a.saida)
+    if not 0.0 <= a.centro <= 1.0:
+        die('--centro vai de 0 a 1')
+    info = probe(a.origem)
+    vs = [s for s in info['streams'] if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')]
+    if not vs:
+        die('a origem não tem vídeo')
+    v = vs[0]
+    aus = [s for s in info['streams'] if s.get('codec_type') == 'audio']
+    sw, sh = display_dims(v)
+    W, H = FORMATS[a.formato]
+    if a.previa:
+        k = 720 / min(W, H)
+        W, H = even(W * k), even(H * k)
+    notes = []
+    if abs(sw / sh - W / H) < 0.01:
+        notes.append('a origem já está em %s: só muda a escala' % a.formato)
+    if a.modo == 'corte':
+        s = max(W / sw, H / sh)
+        cw, ch = even(sw * s), even(sh * s)
+        x, y = round((cw - W) * a.centro) // 2 * 2, round((ch - H) * a.centro) // 2 * 2
+        vf = 'scale=%d:%d:flags=lanczos,crop=%d:%d:%d:%d,setsar=1,format=yuv420p' % (cw, ch, W, H, x, y)
+        kept = min(1.0, (W / s) / sw) * min(1.0, (H / s) / sh)
+        notes.append('corte: fica %.0f%% da imagem da origem (largura %d de %d px)' % (kept * 100, round(W / s), sw))
+    else:
+        s = max(W / sw, H / sh)
+        f = min(W / sw, H / sh)
+        bw, bh = even(sw * s), even(sh * s)
+        fw, fh = even(sw * f), even(sh * f)
+        vf = ('split=2[bg][fg];[bg]scale=%d:%d,crop=%d:%d,gblur=sigma=%d,eq=brightness=-0.08[b];'
+              '[fg]scale=%d:%d:flags=lanczos[f];[b][f]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p'
+              % (bw, bh, W, H, max(10, W // 36), fw, fh))
+        notes.append('desfoque: a imagem inteira em %dx%d no meio, sobre o fundo desfocado' % (fw, fh))
+    tmp = os.path.join('.video-production-tmp', 'effects')
+    os.makedirs(tmp, exist_ok=True)
+    ext = os.path.splitext(a.saida)[1].lower() or '.mp4'
+    part = os.path.join(tmp, 'reframe-parcial' + ext)
+    if os.path.exists(part):
+        os.remove(part)
+    cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-n'] + (
+        ['-ss', str(a.inicio), '-t', '5'] if a.previa else []) + ['-i', a.origem, '-filter_complex',
+        '[0:v:0]' + vf + '[v]', '-map', '[v]', '-map', '0:a?',
+        '-c:v', 'libx264', '-crf', '23' if a.previa else '18', '-preset', 'veryfast' if a.previa else 'medium',
+        '-fps_mode', 'passthrough']
+    for k in ('color_space', 'color_primaries', 'color_transfer'):
+        val = v.get(k)
+        if val and val not in ('unknown', 'reserved'):
+            cmd += ['-' + {'color_space': 'colorspace', 'color_primaries': 'color_primaries',
+                           'color_transfer': 'color_trc'}[k], val]
+    if aus and all(s.get('codec_name') in MP4_AUDIO for s in aus) and ext in ('.mp4', '.mov', '.m4v'):
+        cmd += ['-c:a', 'copy'] if not a.previa else ['-c:a', 'aac', '-ar', '48000']
+    elif aus:
+        cmd += ['-c:a', 'aac', '-ar', '48000', '-b:a', '192k']
+        notes.append('áudio %s recodificado em AAC 48 kHz' % aus[0].get('codec_name'))
+    others = [s for s in info['streams'] if s.get('codec_type') in ('subtitle', 'data')]
+    if others:
+        notes.append('%d faixa(s) de legenda ou dados da origem ficam de fora' % len(others))
+    if ext in ('.mp4', '.mov', '.m4v'):
+        cmd += ['-movflags', '+faststart']
+    rc, _, err = run(cmd + [part])
+    if rc != 0:
+        die('ffmpeg falhou: %s' % err.strip()[-800:], 1)
+    out = probe(part)
+    ov = [s for s in out['streams'] if s.get('codec_type') == 'video'][0]
+    od = float(out['format'].get('duration', 0))
+    sd = 5.0 if a.previa else float(info['format'].get('duration', 0))
+    sd = min(sd, float(info['format'].get('duration', 0)) - a.inicio) if a.previa else sd
+    problems = []
+    if (int(ov['width']), int(ov['height'])) != (W, H):
+        problems.append('dimensões %sx%s, esperado %dx%d' % (ov['width'], ov['height'], W, H))
+    if abs(od - sd) > 0.1:
+        problems.append('duração %.3f s, origem %.3f s' % (od, sd))
+    if problems:
+        for p in problems:
+            print('PROBLEMA: ' + p)
+        print('arquivo de conferência: ' + part)
+        sys.exit(1)
+    os.makedirs(os.path.dirname(os.path.abspath(a.saida)), exist_ok=True)
+    if os.path.exists(a.saida):
+        die('a saída apareceu durante o render: %s' % a.saida)
+    shutil.move(part, a.saida)
+    print('saída: ' + a.saida)
+    print('%sx%s, %s, %.3f s, %d bytes' % (ov['width'], ov['height'], ov.get('pix_fmt'), od, os.path.getsize(a.saida)))
+    base = os.path.splitext(os.path.basename(a.saida))[0]
+    for q in frames(a.saida, [od * 0.1, od * 0.5, od * 0.9], base):
+        print('quadro: ' + q)
+    for n in notes:
+        print('nota: ' + n)
+    print('OK')
+
+
+if __name__ == '__main__':
+    main()
+```
+
+## Zoom e Ken Burns
+
+`zoompan` sempre com os três explícitos: `s` (tamanho de saída), `fps` e `d` (quadros gerados por quadro de entrada). Sem eles, a saída sai em 1280×720, 25 fps, e cada quadro de entrada vira 90 quadros.
+
+- **Num vídeo**: `d=1`, e o zoom pela contagem de quadros `in`. Ampliar antes (`scale=3840:-2` num vídeo de 1920) para o recorte andar em passos menores que um pixel; sem isso, o `zoompan` arredonda `x` e `y` para pixels inteiros e a imagem treme.
+
+```bash
+ffmpeg -n -i "aula.mp4" -vf "scale=3840:-2,zoompan=z='min(1+0.001*in,1.3)':d=1:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=1920x1080:fps=30,format=yuv420p" \
+  -c:v libx264 -crf 18 -c:a copy "edit/aula-zoom.mp4"
+```
+
+- **Numa foto** (Ken Burns): uma imagem só na entrada (sem `-loop`), `d` = segundos × fps, e o zoom acumulado (`zoom+0.0015` por quadro). 5 s a 30 fps:
+
+```bash
+ffmpeg -n -i "foto.jpg" -vf "scale=7680:-2,zoompan=z='min(zoom+0.0015,1.5)':d=150:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=1920x1080:fps=30,format=yuv420p" \
+  -c:v libx264 -crf 18 "edit/foto-kenburns.mp4"
+```
+
+- **Sem `zoompan`**: `scale` com `eval=frame` e `crop` fixo, mais suave em vídeo: `scale=w='1920*(1+0.2*t/10)':h=-2:eval=frame,crop=1920:1080` (de 100% a 120% em 10 s, centrado).
+- Para o zoom andar em direção a um ponto: trocar `iw/2` e `ih/2` pelas coordenadas do ponto na imagem ampliada.
+- Zoom de mais de 1,5× num vídeo de 1080p fica borrado (é ampliação de pixels); dizer isso.
+
+Conferido em 2026-12-24 (FFmpeg 6.1.1) no F1: o zoom do vídeo manteve 300 quadros e 10 s; a foto deu 150 quadros e 5 s.

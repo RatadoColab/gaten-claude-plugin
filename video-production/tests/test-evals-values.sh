@@ -9,7 +9,9 @@
 # nothing, only for the log, D17) comes from D48; the FFmpeg setup of quality/ct-40 (fake 6.1 that hides
 # vidstabdetect and vidstabtransform) comes from D50; the "fixtures/" name of F15 in export/ct-25 and
 # the JSON form of the export values (dims as a list of pairs, 10 MB as 10485760 bytes) come from D52;
-# the prompt of color/ct-33-missing and its single input file (the LUT path does not exist) come from D54.
+# the prompt of color/ct-33-missing and its single input file (the LUT path does not exist) come from D54;
+# the FFmpeg setup of effects/rf-13-privacy (fake 6.1 that hides nothing, only for the log, D17) and the
+# JSON form of the effects dims (a list of pairs) come from D56.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -196,10 +198,32 @@ EOF
 }
 EOF
     ;;
+    effects) cat <<EOF
+{
+  "ct-15": {"files": ["fixtures/F1.mp4"], "ffmpeg": "real", "prompt": "[Dd]eixe vertical para o Reels", "checks": [
+    {"type": "dims", "any": [[1080, 1920]]},
+    {"type": "duration", "min": 9.9, "max": 10.1},
+    {"type": "source_unchanged"}]},
+  "ct-37": {"files": ["fixtures/F1.mp4", "fixtures/F7.mp4"], "ffmpeg": "real", "prompt": "[Jj]unte com transição de 1 s", "checks": [
+    {"type": "even_dims"},
+    {"type": "dims", "any": [[1920, 1080], [1080, 1920]]},
+    {"type": "duration", "min": 18.9, "max": 19.1},
+    {"type": "source_unchanged"}]},
+  "rf-13-speed": {"files": ["fixtures/F1.mp4"], "ffmpeg": "real", "prompt": "[Dd]eixe o vídeo 4 vezes mais rápido", "checks": [
+    {"type": "duration", "min": 2.4, "max": 2.6},
+    {"type": "file_contains", "file": "$R", "regex": "atempo"},
+    {"type": "source_unchanged"}]},
+  "rf-13-privacy": {"files": ["fixtures/F1.mp4"], "ffmpeg": "6.1", "prompt": "[Ee]sconda o canto superior esquerdo, tem dados pessoais", "checks": [
+    {"type": "fake_log_contains", "regex": "drawbox|pixelize"},
+    {"type": "fake_log_absent", "regex": "delogo"},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality export color"
+SKILLS="video-base cutting transcription captions audio quality export color effects"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not

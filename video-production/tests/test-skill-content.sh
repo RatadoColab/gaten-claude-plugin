@@ -126,10 +126,24 @@ tonemap
 -color_trc bt709
 EOF
     ;;
+    effects) cat <<'EOF'
+xfade
+acrossfade
+offset
+setpts=PTS-STARTPTS
+chromakey
+despill
+zoompan
+atempo
+drawbox=t=fill
+pixelize
+delogo
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality export color"
+SKILLS="video-base cutting transcription captions audio quality export color effects"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {

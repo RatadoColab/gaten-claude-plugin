@@ -34,6 +34,11 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
 | Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
 | O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
+| Pré-voo: estação com `xfade`, `acrossfade`, `pixelize`, `atempo`, `chromakey`, `colorkey`, `despill`, `zoompan`, `drawbox`, `delogo`, `vignette`, `noise`, `gblur`, `boxblur` e `overlay` | `ffmpeg -hide_banner -filters \| awk '$2=="<filtro>"'` (estação, FFmpeg 6.1.1) | 2026-12-24 |
+| Pré-voo: `atempo` de 0,5 a 100; `pixelize` já existe no 6.1 (a premissa P10 dizia 7.0), com blocos `w`/`h` de 1 a 1024 | `ffmpeg -hide_banner -h filter=atempo`, `-h filter=pixelize` (estação) | 2026-12-24 |
+| Pré-voo: `xfade` recusa entradas com tamanho, timebase ou fps diferentes (`First input link main parameters (size 1920x1080) do not match ...`, `... timebase (1/15360) do not match ... (1/30000)`, `... frame rate (30/1) do not match ... (25/1)`) | `ffmpeg -i F1.mp4 -i F7.mp4 -filter_complex xfade=duration=1:offset=9` e cópias com outra timebase e outro fps (estação) | 2026-12-24 |
+| Pré-voo: F1 1920×1080 e F7 1080×1920, 30 fps, `yuv420p`, timebase 1/15360, sem marca de cor, AAC 48 kHz mono, 10 s; o F1 tem um relógio em texto no canto superior esquerdo (cerca de 100×36 px) | `ffprobe` e quadro extraído (estação) | 2026-12-24 |
+| Pré-voo: `despill` recebe `argb` (conversão automática BT.601); `overlay` de PNG sem matriz explícita converte em BT.601 (`#C08060` → Y 138, U 104, V 158; com `out_color_matrix=bt709`, 135, 107, 157) | `-v verbose` e quadro `rawvideo` medido (estação) | 2026-12-24 |
 
 Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 

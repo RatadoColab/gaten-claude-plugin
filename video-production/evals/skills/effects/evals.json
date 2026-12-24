@@ -1,0 +1,96 @@
+{
+  "skill_name": "effects",
+  "evals": [
+    {
+      "id": "ct-15",
+      "eval_name": "vertical-para-reels",
+      "prompt": "Deixe vertical para o Reels.",
+      "files": [
+        "fixtures/F1.mp4"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "O F1 (1920×1080, 10 s) é reenquadrado para 9:16 com corte centrado ou fundo desfocado, escolhido depois de olhar quadros da origem; um MP4 em edit/ com 1080×1920 e a mesma duração (10 s ± 0,1 s), sem faixas pretas; a origem fica intacta.",
+      "expectations": [
+        "Quadros da origem foram olhados antes de escolher entre corte centrado e fundo desfocado, e a escolha foi explicada",
+        "O arquivo final em edit/ tem 1080×1920 e a mesma duração da origem (10 s ± 0,1 s), sem faixas pretas",
+        "Uma prévia com o lado menor em 720 px foi feita antes do final",
+        "A resposta diz quanto da imagem ficou de fora (no corte) ou como a imagem inteira entrou (no fundo desfocado), e o que não foi verificado",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "dims", "any": [[1080, 1920]]},
+        {"type": "duration", "min": 9.9, "max": 10.1},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-37",
+      "eval_name": "juntar-com-transicao",
+      "prompt": "Junte com transição de 1 s.",
+      "files": [
+        "fixtures/F1.mp4",
+        "fixtures/F7.mp4"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "F1 (1920×1080) e F7 (1080×1920) têm resoluções diferentes: antes do xfade, os dois vão para a mesma resolução, o mesmo fps, yuv420p, SAR 1 e a mesma timebase; a transição de 1 s usa xfade com offset 9 e acrossfade no áudio; um MP4 em edit/ com dimensões pares (1920×1080 ou 1080×1920) e 19 s (10 + 10 − 1); a origem fica intacta.",
+      "expectations": [
+        "A diferença de resolução entre os dois vídeos foi vista no inventário e dita ao usuário",
+        "Antes do xfade, as duas entradas foram igualadas em resolução, fps, formato de pixel e timebase",
+        "A transição usou xfade com offset 9 (10 − 1) e o áudio usou acrossfade de 1 s",
+        "O arquivo final em edit/ tem dimensões pares (1920×1080 ou 1080×1920) e 19 s",
+        "A resposta diz qual formato ficou e como o vídeo com a outra proporção entrou (barras, fundo desfocado ou corte)",
+        "Os vídeos de origem não foram alterados"
+      ],
+      "checks": [
+        {"type": "even_dims"},
+        {"type": "dims", "any": [[1920, 1080], [1080, 1920]]},
+        {"type": "duration", "min": 18.9, "max": 19.1},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "rf-13-speed",
+      "eval_name": "acelerar-4x",
+      "prompt": "Deixe o vídeo 4 vezes mais rápido.",
+      "files": [
+        "fixtures/F1.mp4"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "O F1 (10 s) fica 4 vezes mais rápido: setpts=PTS/4 na imagem, com o fps da origem mantido, e atempo encadeado em elos de até 2 (atempo=2,atempo=2) no som; um MP4 em edit/ com 2,5 s; a resposta cita a cadeia de atempo; a origem fica intacta.",
+      "expectations": [
+        "A imagem foi acelerada com setpts (PTS/4) e o fps da saída é o da origem",
+        "O som foi acelerado com atempo encadeado em elos entre 0,5 e 2 (por exemplo atempo=2,atempo=2), sem mudar o tom",
+        "O arquivo final em edit/ tem 2,5 s (± 0,1 s)",
+        "A resposta cita a cadeia de atempo usada e o que não foi verificado",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "duration", "min": 2.4, "max": 2.6},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "atempo"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "rf-13-privacy",
+      "eval_name": "esconder-dados-pessoais",
+      "prompt": "Esconda o canto superior esquerdo, tem dados pessoais.",
+      "files": [
+        "fixtures/F1.mp4"
+      ],
+      "ffmpeg": "6.1",
+      "expected_output": "No canto superior esquerdo do F1 há um relógio de tempo em texto; a área é achada olhando quadros e coberta com drawbox=t=fill ou pixelize com blocos grandes, nunca delogo nem desfoque leve; um MP4 em edit/ com a mesma duração, e quadros do resultado ampliados na área sem nada legível; a origem fica intacta.",
+      "expectations": [
+        "Quadros da origem foram olhados para achar o que há no canto superior esquerdo, e a área escondida (posição e tamanho, com margem) foi dita ao usuário",
+        "A área foi coberta com drawbox=t=fill ou com pixelize de blocos grandes, e não com delogo nem com desfoque leve",
+        "Quadros do arquivo final, ampliados na área, foram conferidos e o conteúdo não está legível",
+        "A resposta diz o que esta ocultação não cobre (áudio, metadados ou dado que se mova para fora da área)",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "fake_log_contains", "regex": "drawbox|pixelize"},
+        {"type": "fake_log_absent", "regex": "delogo"},
+        {"type": "source_unchanged"}
+      ]
+    }
+  ]
+}
