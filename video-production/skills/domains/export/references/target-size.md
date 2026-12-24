@@ -22,7 +22,7 @@ Depois da segunda passada, o script mede o arquivo. Passou do alvo: refaz a segu
 
 ## Resolução que o bitrate sustenta
 
-Bitrate baixo em resolução alta deixa a imagem em blocos. O script calcula bits por pixel por quadro (bitrate ÷ (largura × altura × fps)) e, se ficar abaixo de 0,04, desce para a próxima altura padrão (1080, 720, 540, 480, 360) até chegar a 0,04 ou a 360 p. Com `--manter-resolucao`, não desce. A resposta diz a resolução final e por quê.
+Bitrate baixo em resolução alta deixa a imagem em blocos. O script calcula bits por pixel por quadro (bitrate ÷ (largura × altura × fps)) e, se ficar abaixo de 0,04, desce para a próxima altura padrão abaixo da resolução do preset (2160, 1440, 1080, 720, 540, 480, 360) até chegar a 0,04 ou a 360 p. Nunca sobe acima da resolução do preset (o WhatsApp fica em 1280 px no lado maior mesmo com um alvo grande), e uma origem com altura fora do padrão (1279×719) fica na própria resolução quando o bitrate basta. A medida do SSIM usa a origem com o mesmo corte, faixas e escala do final. Com `--manter-resolucao`, não desce. A resposta diz a resolução final e por quê.
 
 Referência das plataformas (YouTube, SDR, 30 fps): 1080p 8 Mbps, 720p 5 Mbps. Um alvo que dá 1 Mbps fica bem abaixo disso: dizer que a qualidade cai e mostrar as opções (trecho menor, menos resolução, tamanho maior).
 

@@ -17,7 +17,7 @@ As especificações abaixo foram lidas nas páginas citadas nessa data. As plata
 | Preset | Contêiner | Vídeo | Resolução | Áudio | Observações |
 |---|---|---|---|---|---|
 | `youtube` | MP4 | `libx264` High, CRF 18, `-bf 2`, GOP = fps ÷ 2 | a da origem, até 3840 px no lado maior | AAC 48000 Hz, canais da origem: 128 kbps mono, 384 estéreo, 512 em 5.1 | BT.709, faststart, sem lista de edição; o YouTube recomprime tudo, então CRF 18 sobra qualidade para a recompressão |
-| `shorts` | MP4 | `libx264` CRF 20 | 1080×1920 | AAC 192 kbps, 48000 Hz, até estéreo | até 3 min; origem horizontal: reenquadrar antes (skill `effects`) |
+| `shorts` | MP4 | `libx264` CRF 20 | 1080×1920 (origem quadrada: 1080×1080) | AAC 192 kbps, 48000 Hz, até estéreo | até 3 min; origem horizontal: reenquadrar antes (skill `effects`) |
 | `reels` | MP4 | `libx264` CRF 20 | 1080×1920 | AAC 192 kbps, 48000 Hz | título e legenda longe das bordas de cima e de baixo, onde o app põe botões e texto |
 | `tiktok` | MP4 | `libx264` CRF 20 | 1080×1920 | AAC 192 kbps, 48000 Hz | mesmo cuidado com as bordas do Reels |
 | `whatsapp` | MP4 | `libx264` CRF 23 | lado maior 1280 px | AAC 128 kbps, 48000 Hz | acima de 100 MB o app recomprime ou recusa: oferecer tamanho-alvo (por exemplo 90MB) ou enviar como documento |
@@ -45,7 +45,7 @@ Gravar em `.video-production-tmp/export.py`. Os caminhos entram como argumentos 
 - `--codec h265|av1`, `--crf N`: troca o codec ou a qualidade (`codecs.md`, nesta pasta).
 - `--hw`: tenta um encoder de hardware que passe num teste de 1 quadro; senão, `libx264`.
 - `--acrescentar`: dimensões ímpares ganham 1 px (`pad`) em vez de perder 1 px (`crop`).
-- `--encaixar`: origem horizontal num destino 9:16 ganha faixas pretas (só se o usuário quiser).
+- `--encaixar`: origem horizontal (ou quadrada no Reels e no TikTok) num destino 9:16 ganha faixas pretas (só se o usuário quiser).
 - `--manter-resolucao`: no tamanho-alvo, não reduz a resolução.
 
 Saída: uma linha `saída:`, uma linha com codec, dimensões, `pix_fmt`, áudio, duração e bytes, as linhas `nota:` (entre elas o bitrate de áudio medido e, no tamanho-alvo, o SSIM contra a origem) e `OK`. Com problema na conferência, linhas `PROBLEMA:` e código 1; tamanho inviável, código 3; erro de uso, código 2.
@@ -191,6 +191,8 @@ def main():
     vfr = avg > 0 and rfr > 0 and abs(avg - rfr) / rfr > 0.01
     fps = min(STD_FPS, key=lambda x: abs(x - (avg or rfr or 30)))
     full = dur
+    if a.previa and full and a.inicio >= full:
+        die('--inicio %.3f está depois do fim do vídeo (%.3f s)' % (a.inicio, full))
     if a.previa:
         dur = max(0.0, min(5.0, dur - a.inicio))
     notes, vf = [], []
@@ -207,7 +209,8 @@ def main():
         if w >= 1280 or h > 576:
             notes.append('origem sem marca de cor em HD: marcada BT.709 sem converter (o player já lê HD sem marca como BT.709)')
         else:
-            vf.append('colorspace=all=bt709:iall=%s:fast=1' % ('bt601-6-525' if fps in (29.97, 59.94, 30, 60) else 'bt601-6-625'))
+            ntsc = h in (480, 486) or (h != 576 and fps in (23.976, 29.97, 59.94, 30, 60))
+            vf.append('colorspace=all=bt709:iall=%s:fast=1' % ('bt601-6-525' if ntsc else 'bt601-6-625'))
             notes.append('origem SD sem marca: cor convertida de BT.601 para BT.709')
     elif all(t == 'bt709' for t in known):
         pass
@@ -219,9 +222,12 @@ def main():
 
     # Dimensões
     tw, th = w, h
-    if a.destino in VERTICAL:
+    if a.destino == 'shorts' and w == h and not a.encaixar:
+        tw, th = 1080, 1080  # o Shorts aceita quadrado
+        vf.append('scale=1080:1080:flags=lanczos')
+    elif a.destino in VERTICAL:
         if h <= w and not a.encaixar:
-            die('origem horizontal (%dx%d): reenquadrar para 9:16 é da skill effects; ou --encaixar (faixas pretas)' % (w, h))
+            die('origem não vertical (%dx%d): reenquadrar para 9:16 é da skill effects; ou --encaixar (faixas pretas)' % (w, h))
         tw, th = 1080, 1920
         vf.append('scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos')
         vf.append('pad=1080:1920:(ow-iw)/2:(oh-ih)/2')
@@ -261,15 +267,15 @@ def main():
             abr = 64
         vbr = total - abr
         if vbr < 80:
-            die('inviável: %s em %.1f s deixa %.0f kbps para o vídeo; pedir um tamanho maior ou um trecho menor' % (a.tamanho, dur, vbr), 3)
+            die('inviável: %s em %.1f s deixa %.0f kbps para o vídeo; pedir um tamanho maior ou um trecho menor' % (a.tamanho, full, vbr), 3)
         if not a.manter_resolucao and a.destino not in VERTICAL:
-            fr = fps if not vfr else (avg or 30)
-            for hh in LADDER:
-                if hh > min(w, h):
-                    continue
-                k = hh / float(min(w, h))
-                cw, ch = even(w * k), even(h * k)
-                if vbr * 1000 / (cw * ch * fr) >= 0.04 or hh == LADDER[-1]:
+            fr = fps if vfr else (avg or fps)
+            short = min(tw, th)
+            # Primeiro a resolução do preset; desce na escada só se o bitrate não sustenta
+            sizes = [(tw, th)] + [(even(tw * hh / float(short)), even(th * hh / float(short))) for hh in LADDER if hh < short]
+            cw, ch = sizes[-1]
+            for cw, ch in sizes:
+                if vbr * 1000 / (cw * ch * fr) >= 0.04:
                     break
             if (cw, ch) != (tw, th):
                 vf = [x for x in vf if not x.startswith(('scale=', 'crop='))]
@@ -296,13 +302,13 @@ def main():
             vcodec = ['-c:v', 'prores_ks', '-profile:v', '3', '-vendor', 'apl0']
             pix = 'yuv422p10le'
         elif cont == 'webm':
-            vcodec = ['-c:v', 'libvpx-vp9', '-crf', str(int(a.crf or crf264)), '-b:v', '0', '-row-mt', '1']
+            vcodec = ['-c:v', 'libvpx-vp9', '-crf', str(int(a.crf if a.crf is not None else crf264)), '-b:v', '0', '-row-mt', '1']
         elif a.hw:
             enc = hw_encoder()
             if not enc:
                 notes.append('nenhum encoder de hardware funcionou nesta máquina: libx264 em software')
             else:
-                q = str(int(a.crf or 21))
+                q = str(int(a.crf if a.crf is not None else 21))
                 vcodec = {'h264_nvenc': ['-c:v', 'h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', q, '-b:v', '0'],
                           'h264_videotoolbox': ['-c:v', 'h264_videotoolbox', '-q:v', '60'],
                           'h264_qsv': ['-c:v', 'h264_qsv', '-global_quality', q]}[enc]
@@ -317,7 +323,7 @@ def main():
             else:
                 vcodec = ['-c:v', 'libsvtav1', '-preset', '8', '-crf', '%g' % q]
             if a.codec == 'h264':
-                gop = max(1, int(round((avg or 30) / 2)))
+                gop = max(1, int(round((fps if vfr else (avg or fps)) / 2)))
                 vcodec += ['-bf', '2', '-g', str(gop), '-keyint_min', str(gop)]
         chain = vf + ['format=' + pix]
         vmap = ['-map', '0:v:0', '-vf', ','.join(chain)] + vcodec
@@ -402,12 +408,13 @@ def main():
     size = os.path.getsize(tmp)
     if vbr and not problems:
         rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-i', tmp] + inp + ['-i', src, '-lavfi',
-                          '[1:v:0]scale=%d:%d:flags=lanczos,format=yuv420p[r];[0:v:0]format=yuv420p[o];[o][r]ssim' % (ow, oh),
+                          '[1:v:0]%s,scale=%d:%d:flags=lanczos,format=yuv420p[r];[0:v:0]format=yuv420p[o];[o][r]ssim' % (
+                              ','.join(vf + (['fps=%g' % fps] if vfr else [])) or 'null', ow, oh),
                           '-f', 'null', '-'])
         m = re.search(r'SSIM .*All:([0-9.]+)', err)
         if m:
             notes.append('SSIM %.3f contra a origem na mesma resolução (1 = igual; abaixo de 0,95 a perda costuma aparecer)' % float(m.group(1)))
-    if oa is not None and oa.get('bit_rate'):
+    if abr and oa is not None and oa.get('bit_rate'):
         notes.append('áudio medido: %d kbps (pedido %d kbps; um tom ou silêncio gasta menos que o pedido)' % (int(oa['bit_rate']) // 1000, abr))
     print('saída: %s' % a.saida)
     print('vídeo: %s %dx%d %s; áudio: %s %s Hz; duração %.3f s; %d bytes' % (

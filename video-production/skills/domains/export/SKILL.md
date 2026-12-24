@@ -31,7 +31,7 @@ Pelo destino que o usuário disse. Sem destino ("exporte em MP4"), usar o preset
 
 Em todo MP4 e MOV: `yuv420p` (ProRes: `yuv422p10le`), dimensões pares, áudio a **48000** Hz e `-movflags +faststart` (o índice vai para o começo e o vídeo toca antes de baixar inteiro). O fps é o da origem; VFR vira CFR no padrão mais próximo da taxa média.
 
-Origem horizontal para um destino 9:16: reenquadrar (corte centrado ou fundo desfocado) é da skill `effects`, quando estiver no router. A exportação só põe faixas pretas (`--encaixar`) se o usuário quiser assim; perguntar antes.
+Origem quadrada no Shorts sai em 1080×1080 (o Shorts aceita quadrado). Origem horizontal, ou quadrada no Reels e no TikTok, para um destino 9:16: reenquadrar (corte centrado ou fundo desfocado) é da skill `effects`, quando estiver no router. A exportação só põe faixas pretas (`--encaixar`) se o usuário quiser assim; perguntar antes.
 
 ## 2. Exportar com o script
 
@@ -90,7 +90,7 @@ Pedido de tamanho máximo ("caber em 10 MB"): duas passadas com `libx264` e bitr
 python3 .video-production-tmp/export.py "videos/aula.mp4" "videos/edit/aula-10mb.mp4" --destino mp4 --tamanho 10MB
 ```
 
-O script conta 1 MB como 1.000.000 bytes (o arquivo cabe no limite contado em MB e em MiB), baixa o áudio para 128 kbps (64 kbps se sobrar pouco), reduz a resolução quando o bitrate não sustenta a original refaz a segunda passada com 5% a menos se o arquivo passar do alvo e mede o SSIM do final contra a origem na mesma resolução (abaixo de 0,95, dizer que a perda aparece). Se o bitrate de vídeo ficar abaixo de 80 kbps, ele recusa (código 3): dizer que o tamanho é inviável com qualidade legível e oferecer um tamanho maior, um trecho menor ou menos resolução. A conta com os números do vídeo, as escolhas e os limites: `references/target-size.md`.
+O script conta 1 MB como 1.000.000 bytes (o arquivo cabe no limite contado em MB e em MiB), baixa o áudio para 128 kbps (64 kbps se sobrar pouco), reduz a resolução quando o bitrate não sustenta a do preset, refaz a segunda passada com 5% a menos se o arquivo passar do alvo e mede o SSIM do final contra a origem na mesma resolução (abaixo de 0,95, dizer que a perda aparece). Se o bitrate de vídeo ficar abaixo de 80 kbps, ele recusa (código 3): dizer que o tamanho é inviável com qualidade legível e oferecer um tamanho maior, um trecho menor ou menos resolução. A conta com os números do vídeo, as escolhas e os limites: `references/target-size.md`.
 
 ## 7. Proxies e miniatura
 
