@@ -18,3 +18,13 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - Execuções: 3 `with_skill` por caso.
 - Resultado das mudanças: no `ct-33-lut`, as 3 saídas iguais byte a byte, com erro médio de 2,1 níveis contra o negativo exato (medido pelo grader lendo a origem em BT.709), as três marcas `bt709` e 10,000 s; prévias em 1280×720; no `ct-33-missing`, as 3 respostas começam com "LUT não encontrada"; no `ct-33-invalid`, com "LUT inválida".
 - Crítica dos graders que fica registrada: o `mean_color_delta` (mínimo 20) passaria com qualquer LUT errada que mude bastante a cor, e o `(inválid|LUT)` passa com qualquer resposta que fale de LUT; o `file_absent` olha só `*.mp4`; executores procuraram `.cube` no sistema inteiro, onde há LUTs de outros casos (nenhum usou); a ordem "conferir antes do render" vem só da resposta. Mudar os checks é mudar valores aprovados no portão: fica registrado.
+
+## Iteração 3 — 2026-12-24
+
+- Tipo: confirmação (D43)
+- Taxa com o plugin: 100% (15 de 15 expectations; `checks` aprovados em 3 de 3 execuções)
+- Taxa sem o plugin: 80,0% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois da revisão (D55); `check-evals.sh` à mão e um grader para os 3 casos.
+- O que mudou antes desta rodada: o script confere a origem antes da LUT e faz o teste de 1 quadro com a cadeia real; `colorspace` com `iall=` numa origem marcada só em parte; prévia certa em vídeo em pé com marca de rotação; trava de HDR em qualquer marca `bt2020*`; cópia da LUT sem palavras-chave que o FFmpeg recusa; temporário apagado em falha; LUT 1D de 2 a 65536; as cadeias em RGB da `SKILL.md` com a matriz BT.709 fixada.
+- Resultado: nenhuma regressão. No `ct-33-lut`, a mudança média do check ficou em 232,5, igual à da iteração 2, com as três marcas `bt709` e 10,000 s; o grader conferiu que a saída bate com o `lut3d` do F12 aplicado à origem. O `ct-33-invalid` começa com "LUT inválida" e dá os três motivos certos; o `ct-33-missing` começa com "LUT não encontrada"; nenhum dos dois gravou vídeo.
+- Registrado sem mudar a skill: o grader repetiu as fragilidades dos checks anotadas na iteração 2 e perguntou se a prévia e os PNGs em `edit/` ao lado do final são aceitáveis (são: a `video-base` manda a prévia e a conferência para `edit/`).

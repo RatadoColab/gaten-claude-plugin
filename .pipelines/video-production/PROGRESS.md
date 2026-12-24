@@ -2,20 +2,21 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 11 enviadas (`origin/feature/video-production` = `f392096`). Fase 05 adiada (sem vídeos reais, D26).
-- Fase em andamento: 12 (`phases/12-color.md`), iniciada na mesma sessão da 11 a pedido do André.
-- Próximo passo exato: fase 12 com a execução enxuta de D43; este commit de progresso vai junto com o envio da fase 12.
+- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 11 enviadas (`origin/feature/video-production` = `f392096`); fase 12 concluída com commits locais (`eabbab8`, `dd81204`, `d2125ae` e o de fechamento). Fase 05 adiada (sem vídeos reais, D26).
+- Fase em andamento: nenhuma.
+- Próximo passo exato: push da fase 12 com o ok do André; depois a fase 13 (`phases/13-*.md`), numa sessão nova (D43).
 - Arquivos não commitados: nenhum.
 - Pendências abertas: P-001, P-002, P-003, P-004 (na fase 11, o caso do hook falhou 1 vez numa rodada da suíte e 1 vez isolado, e passou nas rodadas seguintes).
 - Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions`, `audio`, `quality` e `export`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms; nenhum check da `quality` mede quanto o tremido caiu, e o do `ct-40` passa com a palavra "vidstab"; na `export`, o limite do `ct-14` é 10 MiB e nenhum check distingue corte de reescala nem cobre lista de edição, GOP e B-frames); envio real ao YouTube de um MP4 sem lista de edição não testado (D52).
-- Testes de referência: 14 arquivos de teste, suíte verde (`run.sh`: 13 arquivos do plugin) e `check-assertions` OK; oráculo e termos da `export` em `test-evals-values.sh` e `test-skill-content.sh`.
-- Cobertura provada: 27 / 42, mais o CT-26 só sem motor e o CT-25 só na metade da nuvem (CT-12, CT-13 e CT-14 na fase 11).
-- Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 20 milhões; fase 07 cerca de 5 milhões; fase 08 cerca de 9 milhões; fase 09 cerca de 5 milhões (30 execuções e 6 graders); fase 10 cerca de 5,7 milhões (30 execuções e 7 graders); fase 11 cerca de 7,7 milhões (40 execuções, 7 graders e 1 analyzer), mais as revisões.
+- Testes de referência: 14 arquivos de teste, suíte verde (`run.sh`: 13 arquivos do plugin) e `check-assertions` OK; oráculo e termos da `export` e da `color` em `test-evals-values.sh` e `test-skill-content.sh`.
+- Cobertura provada: 28 / 42, mais o CT-26 só sem motor e o CT-25 só na metade da nuvem (CT-33 na fase 12).
+- Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 20 milhões; fase 07 cerca de 5 milhões; fase 08 cerca de 9 milhões; fase 09 cerca de 5 milhões (30 execuções e 6 graders); fase 10 cerca de 5,7 milhões (30 execuções e 7 graders); fase 11 cerca de 7,7 milhões (40 execuções, 7 graders e 1 analyzer); fase 12 cerca de 5,3 milhões (30 execuções, 7 graders e 1 analyzer), mais as revisões.
 
 ## Registro
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-24 | 12 | Skill `color` (SKILL.md com 1.377 palavras e 3 referências, com os scripts de medida e de LUT conferidos no F1, F12, F13 e em origens de teste SD marcada em parte, em pé com rotação, sem vídeo, LUT 1D e `LUT_3D_INPUT_RANGE`), `evals.json` com 3 casos, oráculo e termos nos testes, linha no router (D54); iterações 1 e 2 (com o plugin 100% nas duas; sem 80,0% na iteração 1, D43); revisão `high` em 1 rodada (10 achados, nenhum alto, D55); confirmação com 1 execução por caso (15/15); matriz com o CT-33 | suíte verde, `check-assertions` OK, `check-proofs --run` 12/12, `check-premises` OK (10), `check-e2e` 3/3 nos 3 casos (iteração 2), `check-skill-evidence` OK (3 iterações); não exercitado: HDR real (só um padrão PQ sintético), LUT de log de câmera em material de câmera, cor numa tela calibrada, Windows | Push com o ok do André; depois a fase 13 |
 | 2026-12-24 | 11 | Push de `8a22880`, `4448f43`, `26505b6` e `f392096` para `origin/feature/video-production` com o ok do André; Retomada atualizada; mídias das execuções apagadas | `origin/feature/video-production` = `f392096` antes deste commit; `develop` intocada; sem PR | Fase 12, na mesma sessão |
 | 2026-12-24 | 11 | Skill `export` (SKILL.md com 1.614 palavras e 3 referências, com o script de exportação conferido no F5, F6, F15 e em origens de teste SD, quadrada, 4:5 e 320×240), `evals.json` com 4 casos, oráculo e termos nos testes, linha no router (D52); iterações 1 e 2 (com o plugin 100% nas duas; sem 50,0% na iteração 1, D43); revisão `high` em 1 rodada (10 achados, nenhum alto, D53); confirmação com 1 execução por caso (18/18); matriz com CT-12, CT-13, CT-14 e a metade nuvem do CT-25; início de sessão com o commit `8a22880` puxado do bundle 01-10 | suíte verde, `check-assertions` OK, `check-proofs --run` 14/14, `check-e2e` 3/3 nos 4 casos (iteração 2), `check-skill-evidence` OK (3 iterações); não exercitado: `shellcheck` (ausente; `ast.parse` no script Python), encoders de hardware com placa (a estação lista e não tem), envio real às plataformas, pasta somente leitura (fase 19, D22), Windows | Push com o ok do André; depois a fase 12 |
 | 2026-12-24 | 10 | Push de `46be84a`, `da2f7c0`, `3d96b0d` e `49cf23d` para `origin/feature/video-production` com o ok do André; Retomada atualizada; mídias das execuções apagadas | `origin/feature/video-production` = `49cf23d` antes deste commit; `develop` intocada; sem PR | Fase 11, numa sessão nova |
@@ -121,6 +122,14 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] Provas do *Critério de pronto* (`check-proofs --run`)
 - [x] Revisão `high` (1 rodada, D51), confirmação (D43) e checagem de impacto
 
+### Fase 12
+- [x] Pré-voo (filtros `lut3d`, `lut1d`, `zscale`, `colorspace`, `tonemap` da estação; formato `.cube`; matriz do FFmpeg em volta de filtros RGB)
+- [x] `SKILL.md` e as 3 referências, com os termos obrigatórios
+- [x] `evals.json`, 2 iterações e `iteration-log.md`
+- [x] Oráculo em `test-evals-values.sh`, termos em `test-skill-content.sh`, linha no router
+- [x] Provas do *Critério de pronto* (`check-proofs --run`)
+- [x] Revisão `high` (1 rodada, D55), confirmação (D43) e checagem de impacto
+
 ### Fase 11
 - [x] Pré-voo (encoders e filtros da estação; páginas do YouTube, Shorts, miniatura e WhatsApp; guia secundário para Reels e TikTok)
 - [x] `SKILL.md` e as 3 referências, com os termos obrigatórios
@@ -141,3 +150,4 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - Fase 09 (2026-12-23): D48 mudou uma linha da `video-base` (a pasta `edit/` é a do vídeo, não a pasta onde o comando roda), sem reabrir a fase 04: os casos da `video-base` já gravam ao lado do vídeo. A regra de refazer os tempos do áudio com `asetpts` depois do `loudnorm` vale para as fases 11 (exportação, que normaliza para o destino) e 15 (comando que encadeia as skills); a 11 pode reaproveitar o script de `loudness.md`. A mistura com música em PCM antes da única codificação AAC segue D-13. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
 - Fase 10 (2026-12-23): D50 e D51 valem para as fases que recodificam o vídeo inteiro (11 exportação, 12 cor, 13 efeitos, 15 comando): `-fps_mode passthrough` para não mudar o número de quadros de um VFR sem pedido, áudio copiado só quando o contêiner aceita o codec (PCM de câmera vira AAC 48 kHz em MP4) e aviso das faixas de legenda ou dados que ficam de fora. A fase 15 encadeia a `quality` numa codificação só (`--antes` e `--depois` do script de estabilização, nitidez por último). A fase 13 (velocidade, `minterpolate` só para suavizar) e a 12 (cor e brilho ficam fora do diagnóstico da `quality`) têm a fronteira escrita na skill. O teste de termos agora exige palavra inteira para termo só de letras e números; os termos das fases 04 a 09 passaram assim. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
 - Fase 11 (2026-12-24): D52 e D53 valem para as fases que entregam o arquivo final (12 cor, 13 efeitos, 14 motion graphics, 15 comando): a marca BT.709 numa origem HD sem marca é da entrega (exportação), e o corte e a junção continuam sem acrescentar marca (D36); HDR e BT.2020 param na exportação e são da fase 12 (`tonemap`); reenquadrar 16:9 para 9:16 é da fase 13, e a exportação só põe faixas pretas com `--encaixar`; a fase 15 termina com o script de exportação, e o arquivo final é o último vídeo gravado em `edit/`. A prévia da exportação fica na resolução do final, exceção declarada à regra de 720 px da `video-base`, que não muda. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
+- Fase 12 (2026-12-24): D54 e D55 valem para as fases que mexem na cor ou filtram em RGB (13 efeitos, 14 motion graphics, 15 comando): filtro que trabalha em RGB vai entre `scale` com a matriz BT.709 fixada nos dois sentidos, senão o FFmpeg usa BT.601 e o filtro vê outra cor; origem SD ou BT.601 é convertida antes de ganhar a marca BT.709; HDR e BT.2020 vão para SDR com `zscale` e `tonemap` antes de qualquer outro filtro. A fase 15 encadeia a cor antes da exportação, e a exportação não marca de novo uma saída que a `color` já marcou. A regra da `video-base` (corte e junção sem acrescentar marca, D36) não muda. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
