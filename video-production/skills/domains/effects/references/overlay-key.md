@@ -13,13 +13,14 @@
 Tempo: o vídeo de cima começa no seu próprio zero. Para entrar no segundo T da base, `setpts=PTS-STARTPTS+T/TB` nele (o `PTS-STARTPTS` zera o começo, o `+T/TB` atrasa T segundos). `eof_action=pass` faz o vídeo de cima sumir quando acabar (o padrão `repeat` congela o último quadro). Para mostrar só num intervalo, `enable='between(t,2,8)'` no `overlay`.
 
 ```bash
-ffmpeg -n -i "base.mp4" -i "camera.mp4" -filter_complex \
+ffmpeg -n -i "videos/base.mp4" -i "videos/camera.mp4" -filter_complex \
   "[1:v]scale=iw*0.3:-2,setpts=PTS-STARTPTS+2/TB[p];[0:v][p]overlay=W-w-40:H-h-40:eof_action=pass,format=yuv420p[v]" \
-  -map "[v]" -map 0:a -c:v libx264 -crf 18 -c:a copy "edit/base-pip.mp4"
+  -map "[v]" -map 0:a? -c:v libx264 -crf 18 -c:a copy ".video-production-tmp/effects/base-pip.mp4"
 ```
 
 - Tamanho do PiP: 25% a 35% da largura da base. Borda: `pad=iw+8:ih+8:4:4:white` antes do `overlay`.
-- Áudio do vídeo de cima: por padrão fica de fora (o `-map 0:a` pega só o da base). Mixar só se o usuário pedir: `[1:a]adelay=2000:all=1[d];[0:a][d]amix=inputs=2:duration=first:normalize=0`, com o volume ajustado pela skill `audio`.
+- Saída em `.video-production-tmp/effects/`; conferida com `ffprobe`, vai para `<pasta do vídeo>/edit/`. `-map 0:a?` não falha numa base sem áudio.
+- Áudio do vídeo de cima: por padrão fica de fora (o `-map 0:a?` pega só o da base). Mixar só se o usuário pedir: `[1:a]adelay=2000:all=1[d];[0:a][d]amix=inputs=2:duration=first:normalize=0`, com o volume ajustado pela skill `audio`.
 - A saída tem a duração da base (`overlay` usa o primeiro vídeo como relógio). Base mais curta que o vídeo de cima: `shortest=1` ou cortar antes.
 
 ## Logo ou imagem PNG

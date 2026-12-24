@@ -578,6 +578,14 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Decisão: A. Conferido na estação (2026-12-24, FFmpeg 6.1.1): o `xfade` recusa tamanho, timebase e fps diferentes; o `xfade` sai em `yuv444p` sem `format=yuv420p` depois; F1 + F7 dá 1920×1080, 19,000 s e transição em 9 s; 4× no F1 dá 2,500 s de vídeo e de áudio; o `overlay` de um PNG `#C08060` sai Y 138, U 104, V 158 (BT.601) e, com `out_color_matrix=bt709`, 135, 107, 157; o `despill` recebe `argb`; o `zoompan` sem `s`, `fps` e `d` sai em 1280×720, 25 fps e 90 quadros por entrada; o `pixelize` está no 6.1 (P10 dizia 7.0). Na iteração 1 o `hide.py` somava a margem duas vezes na borda (104×40 virava 128×64) e o `speed.py` deixava o áudio 11 ms mais longo: corrigidos para a iteração 2.
 - Arquivos afetados: `video-production/skills/domains/effects/`, `video-production/evals/skills/effects/`, `video-production/tests/test-evals-values.sh`, `video-production/tests/test-skill-content.sh`, router, fase 13 (premissas do pré-voo).
 
+## D57 — Achados da revisão da fase 13
+- Data: 2026-12-24
+- Origem: code-review
+- Descrição: a revisão `high` de `bb25e77..10c0736` trouxe 9 achados (6 importantes, 3 menores), nenhum crítico ou alto. Importantes: a prévia do `hide.py` com `--inicio`/`--fim` ligava a área no tempo da origem, e a prévia começa em `--inicio` (o dado aparecia); o `--bloco` aceitava blocos de 4 a 8 px, que a própria referência diz que deixam letras legíveis; o exemplo de zoom num vídeo fixava `fps=30`, que muda a duração da imagem numa origem de outro fps; o `zoompan` estica a janela até `s`, então foto ou vídeo fora de 16:9 saía distorcido; a alternativa `scale` com `eval=frame` + `crop` não centra o zoom (conferido: vai para o canto superior esquerdo); clipe com pixel não quadrado (1440×1080, SAR 4:3) entrava espremido ou fazia o `xfade` falhar. Menores: prévia do `speed.py` sem a rotação; duração por faixa ausente em MKV e áudio copiado para WebM; exemplo de PiP com `-map 0:a` sem `?` e gravando direto em `./edit/`.
+- Opções: A) corrigir todos e confirmar (D43); B) só os importantes.
+- Decisão: A. Prévia do `hide.py` com a área de 0 a `fim − início`; `--bloco` abaixo de 16 recusado; zoom com `fps` igual ao da origem, corte na proporção de `s` antes do `zoompan` e a alternativa com `eval=frame` retirada (a spec cita "scale+crop animados" como opção; no FFmpeg 6.1 ela não funciona, então a skill usa só o `zoompan`); pixel não quadrado passa para pixels quadrados antes do encaixe; os quatro scripts gravam só em MP4, MOV ou MKV (WebM e GIF ficam com a `export`), com a duração do contêiner quando a faixa não traz; PiP com `-map 0:a?`, saída em `.video-production-tmp/effects/` e depois em `<pasta do vídeo>/edit/`. Tudo conferido na estação.
+- Arquivos afetados: `video-production/skills/domains/effects/SKILL.md` e `references/`.
+
 ## Riscos e pontos a validar
 
 Riscos:

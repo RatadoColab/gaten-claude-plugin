@@ -37,7 +37,7 @@ python3 .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-oculto
 python3 .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-rosto.mp4" --area 800,200,240,300 --modo pixel --inicio 4 --fim 9
 ```
 
-`--area X,Y,L,A` em pixels ou em % (`0,0,25%,15%`), uma ou mais vezes. `--modo caixa` (padrão) usa `drawbox=t=fill` na cor `--cor` (preto); `--modo pixel` usa `pixelize` só dentro da área, com blocos de `--bloco` px (padrão: lado menor da área ÷ 5, no mínimo 16). `--previa`: 5 s a partir de `--inicio`, com o lado menor em 720. O áudio é copiado quando o contêiner aceita. Saída: `saída:`, duração e bytes, uma linha `área:` por área (com a margem já somada e cortada na borda da imagem: dizer essa área ao usuário), linhas `quadro:` com os PNG de conferência que o script grava em `edit/verificacao/` (a área recortada e ampliada 3× no começo, no meio e no fim do trecho, um quadro inteiro no meio e, com `--inicio`/`--fim`, um logo antes e um logo depois), notas e `OK`. Ler esses PNG como imagem antes de responder.
+`--area X,Y,L,A` em pixels ou em % (`0,0,25%,15%`), uma ou mais vezes. `--modo caixa` (padrão) usa `drawbox=t=fill` na cor `--cor` (preto); `--modo pixel` usa `pixelize` só dentro da área, com blocos de `--bloco` px (padrão: lado menor da área ÷ 5, no mínimo 16; o script recusa `--bloco` abaixo de 16). `--previa`: 5 s a partir de `--inicio`, com o lado menor em 720, e a área ligada nos mesmos instantes do final (o tempo do filtro na prévia começa em `--inicio`). Saída em MP4, MOV ou MKV. O áudio é copiado quando o contêiner aceita. Saída: `saída:`, duração e bytes, uma linha `área:` por área (com a margem já somada e cortada na borda da imagem: dizer essa área ao usuário), linhas `quadro:` com os PNG de conferência que o script grava em `edit/verificacao/` (a área recortada e ampliada 3× no começo, no meio e no fim do trecho, um quadro inteiro no meio e, com `--inicio`/`--fim`, um logo antes e um logo depois), notas e `OK`. Ler esses PNG como imagem antes de responder.
 
 Conferido em 2026-12-24 (FFmpeg 6.1.1) no F1: tarja no relógio do canto superior esquerdo (área 0,0,104,40 com a margem de 12 px → 116×52, a margem cortada na borda da imagem) e pixelização em duas áreas entre 2 e 8 s, as duas ilegíveis nos quadros ampliados.
 
@@ -110,6 +110,8 @@ def main():
     ap.add_argument('--cor', default='black')
     ap.add_argument('--previa', action='store_true')
     a = ap.parse_args()
+    if os.path.splitext(a.saida)[1].lower() not in ('.mp4', '.mov', '.m4v', '.mkv'):
+        die('saída em %s: este script grava H.264 em MP4, MOV ou MKV (WebM e GIF são da skill export)' % (os.path.splitext(a.saida)[1] or 'sem extensão'))
     if not os.path.isfile(a.origem):
         die('origem não encontrada: %s' % a.origem)
     if os.path.exists(a.saida):
@@ -128,7 +130,9 @@ def main():
     t1 = a.fim if a.fim is not None else D
     if not 0 <= t0 < t1 <= D + 0.001:
         die('trecho inválido: %.3f a %.3f s (vídeo com %.3f s)' % (t0, t1, D))
-    enable = '' if (t0 <= 0 and t1 >= D) else ":enable='between(t,%.3f,%.3f)'" % (t0, t1)
+    # na prévia, o vídeo começa em t0 (-ss antes do -i): o tempo do filtro conta a partir dali
+    e0, e1 = (0.0, t1 - t0) if a.previa else (t0, t1)
+    enable = '' if (t0 <= 0 and t1 >= D) else ":enable='between(t,%.3f,%.3f)'" % (e0, e1)
     boxes = []
     for spec in a.area:
         p = spec.replace(';', ',').split(',') if spec.count(',') == 3 else spec.split(':')
@@ -154,6 +158,8 @@ def main():
         prev = 'base'
         for i, (x, y, w, h) in enumerate(boxes):
             b = a.bloco or max(16, min(w, h) // 5)
+            if b < 16:
+                die('--bloco %d: blocos abaixo de 16 px deixam letras legíveis; use 16 ou mais, ou --modo caixa' % b)
             if pix:
                 eff = 'pixelize=w=%d:h=%d' % (b, b)
             else:
@@ -173,8 +179,9 @@ def main():
             '-fps_mode', 'passthrough']
     if a.previa:
         cmd += ['-c:a', 'aac', '-ar', '48000']
-    elif all(s.get('codec_name') in ('aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac')
-             for s in info['streams'] if s.get('codec_type') == 'audio'):
+    elif os.path.splitext(a.saida)[1].lower() in ('.mp4', '.mov', '.m4v') and all(
+            s.get('codec_name') in ('aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac')
+            for s in info['streams'] if s.get('codec_type') == 'audio'):
         cmd += ['-c:a', 'copy']
     else:
         cmd += ['-c:a', 'aac', '-ar', '48000', '-b:a', '192k']

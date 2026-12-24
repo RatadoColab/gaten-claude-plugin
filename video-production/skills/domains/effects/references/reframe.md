@@ -104,6 +104,8 @@ def main():
     ap.add_argument('--previa', action='store_true')
     ap.add_argument('--inicio', type=float, default=0.0)
     a = ap.parse_args()
+    if os.path.splitext(a.saida)[1].lower() not in ('.mp4', '.mov', '.m4v', '.mkv'):
+        die('saída em %s: este script grava H.264 em MP4, MOV ou MKV (WebM e GIF são da skill export)' % (os.path.splitext(a.saida)[1] or 'sem extensão'))
     if not os.path.isfile(a.origem):
         die('origem não encontrada: %s' % a.origem)
     if os.path.exists(a.saida):
@@ -206,22 +208,26 @@ if __name__ == '__main__':
 
 `zoompan` sempre com os três explícitos: `s` (tamanho de saída), `fps` e `d` (quadros gerados por quadro de entrada). Sem eles, a saída sai em 1280×720, 25 fps, e cada quadro de entrada vira 90 quadros.
 
-- **Num vídeo**: `d=1`, e o zoom pela contagem de quadros `in`. Ampliar antes (`scale=3840:-2` num vídeo de 1920) para o recorte andar em passos menores que um pixel; sem isso, o `zoompan` arredonda `x` e `y` para pixels inteiros e a imagem treme.
+- **Proporção:** o `zoompan` estica a janela até `s` sem guardar a proporção. Antes dele, cortar a entrada na proporção de `s` (`crop='min(iw,ih*16/9)':'min(ih,iw*9/16)'` para 16:9; para 9:16, `crop='min(iw,ih*9/16)':'min(ih,iw*16/9)'`) e só então ampliar.
+- **Num vídeo**: `d=1`, o zoom pela contagem de quadros `in` e **`fps` igual ao da origem** (o `avg_frame_rate` do `ffprobe`): com `d=1`, cada quadro de entrada vira um de saída, e outro `fps` muda a duração da imagem e tira o som de sincronia (60 fps com `fps=30` vira 20 s de imagem para 10 s de som). Ampliar antes (`scale=3840:2160` para sair em 1920×1080) para o recorte andar em passos menores que um pixel; sem isso, o `zoompan` arredonda `x` e `y` para pixels inteiros e a imagem treme.
 
 ```bash
-ffmpeg -n -i "aula.mp4" -vf "scale=3840:-2,zoompan=z='min(1+0.001*in,1.3)':d=1:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=1920x1080:fps=30,format=yuv420p" \
-  -c:v libx264 -crf 18 -c:a copy "edit/aula-zoom.mp4"
+ffmpeg -n -i "videos/aula.mp4" -vf "crop='min(iw,ih*16/9)':'min(ih,iw*9/16)',scale=3840:2160,zoompan=z='min(1+0.001*in,1.3)':d=1:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=1920x1080:fps=30,format=yuv420p" \
+  -c:v libx264 -crf 18 -c:a copy ".video-production-tmp/effects/aula-zoom.mp4"
 ```
 
-- **Numa foto** (Ken Burns): uma imagem só na entrada (sem `-loop`), `d` = segundos × fps, e o zoom acumulado (`zoom+0.0015` por quadro). 5 s a 30 fps:
+(`fps=30` porque essa origem tem 30 fps.)
+
+- **Numa foto** (Ken Burns): uma imagem só na entrada (sem `-loop`), `d` = segundos × fps, e o zoom acumulado (`zoom+0.0015` por quadro). 5 s a 30 fps, de uma foto de qualquer proporção:
 
 ```bash
-ffmpeg -n -i "foto.jpg" -vf "scale=7680:-2,zoompan=z='min(zoom+0.0015,1.5)':d=150:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=1920x1080:fps=30,format=yuv420p" \
-  -c:v libx264 -crf 18 "edit/foto-kenburns.mp4"
+ffmpeg -n -i "fotos/foto.jpg" -vf "crop='min(iw,ih*16/9)':'min(ih,iw*9/16)',scale=7680:4320,zoompan=z='min(zoom+0.0015,1.5)':d=150:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=1920x1080:fps=30,format=yuv420p" \
+  -c:v libx264 -crf 18 ".video-production-tmp/effects/foto-kenburns.mp4"
 ```
 
-- **Sem `zoompan`**: `scale` com `eval=frame` e `crop` fixo, mais suave em vídeo: `scale=w='1920*(1+0.2*t/10)':h=-2:eval=frame,crop=1920:1080` (de 100% a 120% em 10 s, centrado).
+- Sem script, o comando grava em `.video-production-tmp/effects/`; depois de conferir com `ffprobe` (dimensões, duração da imagem igual à do som), mover para `<pasta do vídeo>/edit/` com nome que ainda não existe.
+- `scale` com `eval=frame` seguido de `crop` **não** faz zoom centrado no FFmpeg 6.1: o `crop` calcula a posição uma vez só, e o zoom vai para o canto superior esquerdo (conferido em 2026-12-24). Usar o `zoompan`.
 - Para o zoom andar em direção a um ponto: trocar `iw/2` e `ih/2` pelas coordenadas do ponto na imagem ampliada.
 - Zoom de mais de 1,5× num vídeo de 1080p fica borrado (é ampliação de pixels); dizer isso.
 
-Conferido em 2026-12-24 (FFmpeg 6.1.1) no F1: o zoom do vídeo manteve 300 quadros e 10 s; a foto deu 150 quadros e 5 s.
+Conferido em 2026-12-24 (FFmpeg 6.1.1): o zoom do F1 manteve 300 quadros e 10 s; um vídeo de 25 fps com `fps=25` manteve 100 quadros e 4 s; uma foto 4:3 (4000×3000) cortada em 16:9 antes saiu sem distorção, com 150 quadros e 5 s.

@@ -38,12 +38,12 @@ O script de `references/transitions.md` faz tudo isso: resolução de destino é
 `overlay` põe uma imagem ou vídeo sobre outro. Para um vídeo pequeno entrar no segundo T: `setpts=PTS-STARTPTS+T/TB` na entrada de cima, e `eof_action=pass` para ele sumir quando acabar.
 
 ```bash
-ffmpeg -n -i "base.mp4" -i "camera.mp4" -filter_complex \
+ffmpeg -n -i "videos/base.mp4" -i "videos/camera.mp4" -filter_complex \
   "[1:v]scale=iw*0.3:-2,setpts=PTS-STARTPTS+2/TB[p];[0:v][p]overlay=W-w-40:H-h-40:eof_action=pass,format=yuv420p[v]" \
-  -map "[v]" -map 0:a -c:v libx264 -crf 18 -c:a copy "edit/base-pip.mp4"
+  -map "[v]" -map 0:a? -c:v libx264 -crf 18 -c:a copy ".video-production-tmp/effects/base-pip.mp4"
 ```
 
-Logo PNG: converter para YUV com a matriz BT.709 antes do `overlay` (`scale=out_color_matrix=bt709:out_range=tv,format=yuva420p`), senão a cor do logo muda. Áudio do vídeo de cima: mixar só se o usuário pedir. Detalhes, posição em cantos e margens: `references/overlay-key.md`.
+O comando grava em `.video-production-tmp/effects/`; conferido com `ffprobe`, mover para `<pasta do vídeo>/edit/` (`videos/edit/base-pip.mp4`). Logo PNG: converter para YUV com a matriz BT.709 antes do `overlay` (`scale=out_color_matrix=bt709:out_range=tv,format=yuva420p`), senão a cor do logo muda. Áudio do vídeo de cima: mixar só se o usuário pedir. Detalhes, posição em cantos e margens: `references/overlay-key.md`.
 
 ## 3. Chroma key (fundo verde)
 
@@ -53,7 +53,7 @@ Logo PNG: converter para YUV com a matriz BT.709 antes do `overlay` (`scale=out_
 
 ## 4. Zoom e Ken Burns
 
-`zoompan` sempre com `s` (tamanho de saída), `fps` e `d` (quadros por entrada) explícitos; sem eles, a saída sai em 1280×720 e 25 fps. Ampliar antes (`scale=3840:-2` num vídeo de 1920) para o recorte andar em passos menores que um pixel e não tremer. Num vídeo, `d=1` e a expressão pelo número do quadro (`z='min(1+0.001*in,1.3)'`); numa foto, `d` = segundos × fps. Alternativa sem `zoompan`: `scale=w='1920*(1+0.2*t/10)':h=-2:eval=frame,crop=1920:1080`. Exemplos: `references/reframe.md`.
+`zoompan` sempre com `s` (tamanho de saída), `fps` e `d` (quadros por entrada) explícitos; sem eles, a saída sai em 1280×720 e 25 fps. Antes, cortar na proporção de `s` (o `zoompan` estica sem guardar a proporção) e ampliar (`scale=3840:2160` para sair em 1920×1080), para o recorte andar em passos menores que um pixel e não tremer. Num vídeo, `d=1`, a expressão pelo número do quadro (`z='min(1+0.001*in,1.3)'`) e `fps` igual ao da origem, senão imagem e som saem de sincronia; numa foto, `d` = segundos × fps. `scale` com `eval=frame` e `crop` não centra o zoom no FFmpeg 6.1. Exemplos: `references/reframe.md`.
 
 ## 5. Velocidade
 

@@ -35,7 +35,7 @@ python3 .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-4x.mp
 python3 .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-lento.mp4" 0.5 --inicio 3 --fim 5
 ```
 
-`--previa` faz o vídeo inteiro com o lado menor em 720 (o resultado acelerado já é curto; para câmera lenta longa, usar `--inicio`/`--fim` num trecho). O áudio de cada parte é cortado (ou completado com silêncio) na duração do vídeo dela, para som e imagem terminarem juntos. Saída: `saída:`, a duração do vídeo e do áudio, a da origem e a esperada, linhas `quadro:` (PNG em `edit/verificacao/` a 10%, 50% e 90%), a linha com o `setpts`, o `fps` e a cadeia de `atempo` (citar essa cadeia na resposta), notas e `OK`. Vídeo a mais de 0,1 s da duração esperada, ou áudio a mais de 0,05 s do vídeo: `PROBLEMA:` e código 1.
+`--previa` faz o vídeo inteiro com o lado menor em 720 (o resultado acelerado já é curto; para câmera lenta longa, usar `--inicio`/`--fim` num trecho). O áudio de cada parte é cortado (ou completado com silêncio) na duração do vídeo dela, para som e imagem terminarem juntos. Saída: `saída:`, a duração do vídeo e do áudio, a da origem e a esperada, linhas `quadro:` (PNG em `edit/verificacao/` a 10%, 50% e 90%), a linha com o `setpts`, o `fps` e a cadeia de `atempo` (citar essa cadeia na resposta), notas e `OK`. Saída em MP4, MOV ou MKV (no MKV, a duração vem do contêiner). Vídeo a mais de 0,1 s da duração esperada, ou áudio a mais de 0,05 s do vídeo: `PROBLEMA:` e código 1.
 
 Conferido em 2026-12-24 (FFmpeg 6.1.1) no F1 de 10 s: 4× deu 2,500 s de vídeo (75 quadros a 30 fps) e 2,500 s de áudio; 0,3× deu 33,333 s; 2× só entre 2 e 6 s deu 8,000 s; 0,5× só entre 2 e 4 s deu 12,000 s.
 
@@ -105,6 +105,8 @@ def main():
     ap.add_argument('--sem-audio', action='store_true')
     ap.add_argument('--previa', action='store_true')
     a = ap.parse_args()
+    if os.path.splitext(a.saida)[1].lower() not in ('.mp4', '.mov', '.m4v', '.mkv'):
+        die('saída em %s: este script grava H.264 em MP4, MOV ou MKV (WebM e GIF são da skill export)' % (os.path.splitext(a.saida)[1] or 'sem extensão'))
     F = a.fator
     if not 0.05 <= F <= 100:
         die('fator fora da faixa: use de 0.05 a 100')
@@ -143,7 +145,9 @@ def main():
     expected = sum((e - s) / k for s, e, k in segs)
     if a.previa:
         parts[-1] = parts[-1].replace('[v][a]', '[vv][a]').replace('=0[v]', '=0[vv]')
-        parts.append('[vv]scale=-2:720:flags=lanczos,setsar=1[v]' if int(v['width']) >= int(v['height'])
+        rot = next((int(float(sd['rotation'])) % 360 for sd in v.get('side_data_list') or [] if 'rotation' in sd), 0)
+        vw, vh = (int(v['height']), int(v['width'])) if rot in (90, 270) else (int(v['width']), int(v['height']))
+        parts.append('[vv]scale=-2:720:flags=lanczos,setsar=1[v]' if vw >= vh
                      else '[vv]scale=720:-2:flags=lanczos,setsar=1[v]')
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-n', '-i', a.origem,
            '-filter_complex', ';'.join(parts), '-map', '[v]'] + (['-map', '[a]'] if has_audio else []) + [
@@ -164,8 +168,9 @@ def main():
     if rc != 0:
         die('ffmpeg falhou: %s' % err.strip()[-800:], 1)
     out = probe(part)
-    vd = [float(x.get('duration', 0)) for x in out['streams'] if x.get('codec_type') == 'video'][0]
-    ad = [float(x.get('duration', 0)) for x in out['streams'] if x.get('codec_type') == 'audio']
+    fd = float(out['format'].get('duration', 0))  # MKV e WebM não gravam a duração por faixa
+    vd = [float(x.get('duration') or fd) for x in out['streams'] if x.get('codec_type') == 'video'][0]
+    ad = [float(x.get('duration') or fd) for x in out['streams'] if x.get('codec_type') == 'audio']
     od = vd
     problems = []
     if abs(vd - expected) > 0.1:

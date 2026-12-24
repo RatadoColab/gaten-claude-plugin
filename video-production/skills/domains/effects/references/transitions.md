@@ -10,7 +10,7 @@ O `xfade` mistura dois vídeos quadro a quadro, então as duas entradas precisam
 
 O formato de pixel diferente o FFmpeg converte sozinho, mas sem controle da matriz: igualar antes.
 
-Cadeia de cada entrada, nesta ordem: `fps=<fps de destino>` (um só para todas, regra da `video-base`), ajuste de tamanho (`scale` + `pad`, ou corte, ou fundo desfocado), `setsar=1`, `format=yuv420p`, `settb=AVTB`, `setpts=PTS-STARTPTS`. No áudio: `aresample=48000`, `aformat` com o mesmo layout de canais (estéreo se alguma entrada for estéreo), `atrim` na duração do vídeo do clipe e `apad` até ela, `asetpts=PTS-STARTPTS`. Clipe sem áudio entra com `anullsrc` da mesma duração; sem isso, o `acrossfade` não tem o que misturar.
+Cadeia de cada entrada, nesta ordem: `fps=<fps de destino>` (um só para todas, regra da `video-base`), ajuste de tamanho (`scale` + `pad`, ou corte, ou fundo desfocado), `setsar=1`, `format=yuv420p`, `settb=AVTB`, `setpts=PTS-STARTPTS`. No áudio: `aresample=48000`, `aformat` com o mesmo layout de canais (estéreo se alguma entrada for estéreo), `atrim` na duração do vídeo do clipe e `apad` até ela, `asetpts=PTS-STARTPTS`. Clipe com pixel não quadrado (SAR diferente de 1, como 1440×1080 com SAR 4:3 em HDV) passa primeiro para pixels quadrados no tamanho exibido (`scale=1920:1080,setsar=1`), senão entra espremido. Clipe sem áudio entra com `anullsrc` da mesma duração; sem isso, o `acrossfade` não tem o que misturar.
 
 ## O `offset`
 
@@ -158,6 +158,8 @@ def main():
     ap.add_argument('--encaixe', default='barras', choices=['barras', 'desfoque', 'corte'])
     ap.add_argument('--previa', action='store_true')
     a = ap.parse_args()
+    if os.path.splitext(a.saida)[1].lower() not in ('.mp4', '.mov', '.m4v', '.mkv'):
+        die('saída em %s: este script grava H.264 em MP4, MOV ou MKV (WebM e GIF são da skill export)' % (os.path.splitext(a.saida)[1] or 'sem extensão'))
     if len(a.entradas) < 2:
         die('são precisas 2 ou mais entradas')
     if os.path.exists(a.saida):
@@ -207,7 +209,10 @@ def main():
     for i, c in enumerate(clips):
         cmd += ['-i', c['f']]
         sw, sh = c['dims']
-        if (sw, sh) != (W, H) or a.previa:
+        cw, ch = (int(c['v']['height']), int(c['v']['width'])) if rotation(c['v']) in (90, 270) else (int(c['v']['width']), int(c['v']['height']))
+        # pixel não quadrado (SAR diferente de 1, como 1440x1080 em HDV): primeiro para pixels quadrados no tamanho exibido
+        square = '' if (cw, ch) == (sw, sh) else 'scale=%d:%d:flags=lanczos,setsar=1,' % (even(sw), even(sh))
+        if (cw, ch) != (W, H) or a.previa:
             if a.encaixe == 'corte':
                 s = max(W / sw, H / sh)
                 fit = 'scale=%d:%d:flags=lanczos,crop=%d:%d' % (even(sw * s), even(sh * s), W, H)
@@ -224,6 +229,7 @@ def main():
                 notes.append('%s: %dx%d → %dx%d (%s)' % (os.path.basename(c['f']), sw, sh, W, H, a.encaixe))
         else:
             fit = 'null'
+        fit = square + fit
         if abs(c['fps'] - fps) > 0.01:
             notes.append('%s: %.3f fps → %s fps' % (os.path.basename(c['f']), c['fps'], fps_s))
         parts.append('[%d:v:0]fps=%s,%s,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v%d]' % (i, fps_s, fit, i))
@@ -269,6 +275,8 @@ def main():
     ov = [s for s in out['streams'] if s.get('codec_type') == 'video'][0]
     oa = [s for s in out['streams'] if s.get('codec_type') == 'audio']
     od = float(out['format'].get('duration', 0))
+    for s in [ov] + oa:  # MKV e WebM não gravam a duração por faixa
+        s.setdefault('duration', str(od))
     problems = []
     if (int(ov['width']), int(ov['height'])) != (W, H):
         problems.append('dimensões %sx%s, esperado %dx%d' % (ov['width'], ov['height'], W, H))
