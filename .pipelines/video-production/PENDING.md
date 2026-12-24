@@ -23,5 +23,6 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 ## P-004 — Caso do hook com lista de filtros cortada falha às vezes
 - Registrada em: 2026-12-22 (fase 06)
 - Contexto: `tests/test-session-start.sh`, caso "lista de filtros cortada no meio" (fase 03): em 1 de cerca de 10 rodadas da suíte, com a máquina ocupada, a linha sai com `encoders: libx265=? libsvtav1=?` em vez de `sim` (o FFmpeg falso responde os encoders na hora, e só a lista de filtros fica presa por 10 s). Isolado, o caso passou em 18 de 18 rodadas. Pode ser corrida entre o vigia que para o programa preso e a leitura das outras respostas (D34), ou só o prazo de 3 s sob carga. Não foi mudado na fase 06, que não mexe no hook.
+- Ocorrências depois do registro: fase 09, 1 vez numa rodada com subagentes; fase 11 (2026-12-24), 1 vez numa rodada da suíte e 1 vez isolado, com passagem nas rodadas seguintes.
 - Dono: sem dono (sugestão: revisar na fase 18 ou na homologação, fase 19, com o tempo do hook no computador do André)
 - Pronto quando: a causa é achada e o caso passa em 50 rodadas seguidas da suíte, ou o caso é ajustado com a razão registrada.

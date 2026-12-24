@@ -18,3 +18,13 @@ Execuções do `skill-creator` (D-18): 4 casos de `evals.json`; executor e grade
 - Execuções: 3 `with_skill` por caso.
 - Resultado das mudanças: no `ct-12` e no `ct-25`, MP4 sem `elst`, vídeo começando em 0 s, AAC mono pedido a 128 kbps e medido entre 96 e 122 kbps, e as respostas disseram o número medido; no `ct-13`, as 3 disseram "1 coluna à direita e 1 linha embaixo" e 0,061% (o grader conferiu por PSNR que foi corte, não reescala); no `ct-14`, prévia em 720p com o bitrate do final e SSIM 0,991 do final dito na resposta.
 - Crítica dos graders que fica registrada: o limite do `ct-14` é 10 MiB (10.485.760 bytes) e o script mira 10.000.000; nenhum check distingue corte de reescala no `ct-13`, nem confere `pix_fmt`, áudio e cor no `ct-13` e no `ct-25`; nenhum check cobre o que é próprio do YouTube (lista de edição, GOP, B-frames); afirmações pequenas e erradas sobre a origem (posição da pausa do áudio, byte do `moov`) não derrubam expectation. Mudar os checks é mudar valores aprovados no portão: fica registrado.
+
+## Iteração 3 — 2026-12-24
+
+- Tipo: confirmação (D43)
+- Taxa com o plugin: 100% (18 de 18 expectations; `checks` aprovados em 4 de 4 execuções)
+- Taxa sem o plugin: 50,0% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois da revisão (D53); `check-evals.sh` à mão e um grader para os 4 casos.
+- O que mudou antes desta rodada: nota de áudio só com bitrate pedido (o `mestre` com áudio quebrava); escada de resolução do tamanho-alvo a partir do preset, sem subir e sem quebrar abaixo de 360 px; SSIM contra a origem com a mesma cadeia; BT.601 de 525 ou 625 linhas pela altura; Shorts aceita quadrado; `--crf 0` respeitado; `--inicio` depois do fim recusado; GOP pelo fps de saída.
+- Resultado: nenhuma regressão. Os arquivos finais dos 4 casos saíram iguais aos da iteração 2 (mesmo tamanho em bytes); o grader conferiu por PSNR o corte do `ct-13`, o `rc=2pass` e a conta do `ct-14`, e a ausência de `elst` no `ct-12`.
+- Registrado sem mudar a skill: o F5 tem pixel não quadrado (SAR 11504:11511), mantido na saída, e nenhuma expectation olha isso; afirmações pequenas e erradas nas respostas (sinal de menos de um LUFS, byte do nome da caixa `moov`).
