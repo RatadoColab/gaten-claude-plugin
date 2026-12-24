@@ -2,11 +2,11 @@
 
 ## O que o script confere antes do render
 
-Gravar o script abaixo em `.video-production-tmp/lut.py`. Ele para com código 3, sem gravar nenhum vídeo, quando:
+Gravar o script abaixo em `.video-production-tmp/lut.py`. Ele confere a origem primeiro (sem trilha de vídeo, ou com uma marca de cor que a conversão não aceita, sai com código 2 e diz que o problema é a origem, não a LUT). Depois para com código 3, sem gravar nenhum vídeo, quando:
 
 - o arquivo não existe no caminho dado (`LUT não encontrada`);
-- a extensão não é `.cube`, ou o arquivo não tem `LUT_3D_SIZE` nem `LUT_1D_SIZE`, ou o tamanho está fora de 2 a 256, ou o número de linhas de cor não bate (uma LUT 3D de tamanho 17 tem 17³ = 4.913 linhas), ou alguma linha tem texto que não é número ou não tem 3 valores, ou `DOMAIN_MIN` não é menor que `DOMAIN_MAX` (`LUT inválida`, com até 5 motivos);
-- o `lut3d` (ou `lut1d`) recusa o arquivo no teste de 1 quadro (`LUT inválida`, com a mensagem do FFmpeg).
+- a extensão não é `.cube`, ou o arquivo não tem `LUT_3D_SIZE` nem `LUT_1D_SIZE`, ou o tamanho está fora de 2 a 256 (3D) ou de 2 a 65536 (1D), ou o número de linhas de cor não bate (uma LUT 3D de tamanho 17 tem 17³ = 4.913 linhas), ou alguma linha tem texto que não é número ou não tem 3 valores, ou `DOMAIN_MIN` não é menor que `DOMAIN_MAX` (`LUT inválida`, com até 5 motivos);
+- o `lut3d` (ou `lut1d`) recusa o arquivo no teste de 1 quadro, feito com a cadeia real (`LUT inválida`, com a mensagem do FFmpeg). O teste roda antes sem a LUT, para separar um problema da origem de um da LUT.
 
 Conferido em 2026-12-24 no FFmpeg 6.1.1: um `.cube` com `LUT_3D_SIZE 17` e só 3 linhas, uma delas com letras, é recusado pelo `lut3d` com `Invalid data found when processing input`; um caminho inexistente sai com `No such file or directory`. O script dá o motivo em português antes de chegar ao FFmpeg.
 
@@ -14,13 +14,13 @@ Com o código 3, a resposta começa com as mesmas palavras do script ("LUT não 
 
 ## Como o script aplica
 
-- Copia a LUT para `.video-production-tmp/color/lut.cube` e roda o FFmpeg nessa pasta, com `lut3d=file=lut.cube:interp=tetrahedral`: nada do caminho do usuário entra no filtergraph.
+- Copia a LUT para `.video-production-tmp/color/lut.cube` só com o tamanho, `DOMAIN_MIN`/`DOMAIN_MAX` e os valores. O FFmpeg 6.1.1 recusa outra palavra-chave depois do tamanho (conferido em 2026-12-24 com `LUT_3D_INPUT_RANGE` logo após `LUT_3D_SIZE`); `LUT_3D_INPUT_RANGE` vira o `DOMAIN` equivalente. Ele roda o FFmpeg nessa pasta, com `lut3d=file=lut.cube:interp=tetrahedral`: nada do caminho do usuário entra no filtergraph.
 - Matriz explícita dos dois lados da LUT: `scale=in_color_matrix=bt709` antes (com a faixa da origem) e `scale=out_color_matrix=bt709:out_range=tv` depois. Sem isso, o FFmpeg converte para RGB e volta com a matriz BT.601 e a saída marcada BT.709 fica com o preto e o branco deslocados. Conferido em 2026-12-24 no FFmpeg 6.1.1 com uma LUT de identidade no F1: mudança média de 9 níveis sem a matriz explícita, 1,5 com ela (a compressão).
-- Cor de entrada: a LUT supõe BT.709 (a não ser que seja de log de câmera). Origem SD sem marca ou marcada BT.601 é convertida para BT.709 com `colorspace` antes da LUT; origem HDR ou BT.2020 para, e a conversão para SDR vem antes (`hdr.md`, nesta pasta).
+- Cor de entrada: a LUT supõe BT.709 (a não ser que seja de log de câmera). Origem SD sem marca ou marcada BT.601 é convertida para BT.709 com `colorspace` antes da LUT (com `iall=` cobrindo a marca que falta, se a origem tiver só parte delas); origem HDR ou BT.2020 para, e a conversão para SDR vem antes (`hdr.md`, nesta pasta).
 - Saída: `libx264 -crf 18`, `yuv420p`, `-fps_mode passthrough`, áudio copiado quando o MP4 aceita (senão AAC 48 kHz), `-movflags +faststart` e as marcas `-colorspace bt709 -color_primaries bt709 -color_trc bt709`.
 - `--intensidade 0.5` mistura metade da LUT com a origem (`blend`), para uma LUT forte demais.
-- `--previa` grava 5 s a partir de `--inicio`, com o menor lado em 720 px (`video-base`).
-- Confere a duração (até 0,1 s) e as marcas, e mede a mudança média de cor num quadro do meio (0–255, a mesma conta do `mean_color_delta`). Reprovado, fica como `.rejeitado`.
+- `--previa` grava 5 s a partir de `--inicio`, com o menor lado em 720 px (`video-base`), medido na imagem já girada: vídeo em pé com marca de rotação sai em pé.
+- Confere a duração (até 0,1 s) e as marcas, e mede a mudança média de cor num quadro do meio (0–255, a mesma conta do `mean_color_delta`). Reprovado ou com falha do FFmpeg, o arquivo temporário é apagado e nada vai para o nome final.
 
 ## LUTs de câmera e criativas
 
@@ -102,6 +102,12 @@ def check_cube(path):
                 dmax = vals
             continue
         if key in ('LUT_3D_INPUT_RANGE', 'LUT_1D_INPUT_RANGE'):
+            try:
+                lo, hi = float(parts[1]), float(parts[2])
+            except (IndexError, ValueError):
+                problems.append('linha %d: %s inválido' % (n, key))
+                continue
+            dmin, dmax = [lo] * 3, [hi] * 3
             continue
         if re.match(r'^[A-Z][A-Z0-9_]*$', parts[0]):
             problems.append('linha %d: palavra-chave desconhecida %s' % (n, parts[0]))
@@ -121,11 +127,41 @@ def check_cube(path):
         problems.append('LUT_3D_SIZE %d fora de 2 a 256' % size)
     elif kind == '3d' and rows != size ** 3:
         problems.append('%d linhas de cor, e LUT_3D_SIZE %d pede %d' % (rows, size, size ** 3))
+    elif kind == '1d' and not 2 <= size <= 65536:
+        problems.append('LUT_1D_SIZE %d fora de 2 a 65536' % size)
     elif kind == '1d' and rows != size:
         problems.append('%d linhas de cor, e LUT_1D_SIZE %d pede %d' % (rows, size, size))
     if any(a >= b for a, b in zip(dmin, dmax)):
         problems.append('DOMAIN_MIN não é menor que DOMAIN_MAX')
-    return kind, size, problems[:5]
+    return kind, size, problems[:5], (dmin, dmax)
+
+
+def write_clean(path, dest, kind, size, dom):
+    # Cópia só com tamanho, DOMAIN e valores: o FFmpeg 6.1 recusa outras palavras-chave depois do tamanho
+    # (LUT_3D_INPUT_RANGE vira DOMAIN_MIN/DOMAIN_MAX com o mesmo intervalo)
+    with open(path, 'rb') as fh:
+        raw = fh.read()
+    try:
+        text = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        text = raw.decode('latin-1')
+    dmin, dmax = dom
+    vals = []
+    for line in text.splitlines():
+        s = line.split('#', 1)[0].strip()
+        if not s:
+            continue
+        parts = s.split()
+        key = parts[0].upper()
+        if key.endswith('_INPUT_RANGE') and len(parts) >= 3:
+            dmin, dmax = [float(parts[1])] * 3, [float(parts[2])] * 3
+        if re.match(r'^[A-Z][A-Z0-9_]*$', key):
+            continue
+        vals.append(' '.join(parts))
+    with open(dest, 'w') as fh:
+        fh.write('LUT_%s_SIZE %d\n' % (kind.upper(), size))
+        fh.write('DOMAIN_MIN %s\nDOMAIN_MAX %s\n' % (' '.join('%g' % x for x in dmin), ' '.join('%g' % x for x in dmax)))
+        fh.write('\n'.join(vals) + '\n')
 
 
 def main():
@@ -142,6 +178,11 @@ def main():
     src = os.path.abspath(a.origem)
     if not os.path.isfile(src):
         die('origem não existe: %s' % a.origem)
+    # A origem é conferida antes: um vídeo com problema não pode virar "LUT inválida"
+    info = probe(src)
+    v = next((s for s in info['streams'] if s.get('codec_type') == 'video'), None)
+    if not v:
+        die('a origem não tem trilha de vídeo: %s' % a.origem)
     lut = os.path.abspath(a.lut)
     if not os.path.isfile(lut):
         print('LUT não encontrada: %s (nada foi renderizado)' % a.lut)
@@ -149,7 +190,7 @@ def main():
     if not lut.lower().endswith('.cube'):
         print('LUT inválida: %s não é .cube (nada foi renderizado)' % a.lut)
         sys.exit(3)
-    kind, size, problems = check_cube(lut)
+    kind, size, problems, dom = check_cube(lut)
     if problems:
         print('LUT inválida: %s (nada foi renderizado)' % a.lut)
         for p in problems:
@@ -165,7 +206,7 @@ def main():
     # A LUT vai para uma pasta temporária com nome simples: nada a escapar no filtergraph
     tmpdir = os.path.join(os.getcwd(), '.video-production-tmp', 'color')
     os.makedirs(tmpdir, exist_ok=True)
-    shutil.copyfile(lut, os.path.join(tmpdir, 'lut.cube'))
+    write_clean(lut, os.path.join(tmpdir, 'lut.cube'), kind, size, dom)
     lutf = '%s=file=lut.cube:interp=tetrahedral' % filt if kind == '3d' else '%s=file=lut.cube' % filt
     # Matriz explícita na entrada e na saída da LUT: sem isso o FFmpeg lê e grava em BT.601 e a cor desloca
     def build(pre, rng):
@@ -174,11 +215,43 @@ def main():
             return head + 'split[a][b];[b]%s[l];[a][l]blend=all_expr=A*(1-%g)+B*%g,' % (lutf, a.intensidade, a.intensidade)
         return head + '%s,' % lutf
     post = 'scale=w=trunc(iw/2)*2:h=trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,'
-    chain = build('', 'tv')
+    aud = next((s for s in info['streams'] if s.get('codec_type') == 'audio'), None)
+    w, h = int(v['width']), int(v['height'])
+    dur = float(info['format'].get('duration') or 0)
+    tags = [t for t in (v.get('color_space'), v.get('color_primaries'), v.get('color_transfer')) if t and t != 'unknown']
+    notes = []
+    if any(t.startswith('bt2020') or t in ('smpte2084', 'arib-std-b67') for t in tags):
+        die('origem HDR ou BT.2020 (%s): converter para SDR antes da LUT (references/hdr.md)' % '/'.join(tags))
+    pre = ''
+    if not tags and not (w >= 1280 or h > 576):
+        pre = 'colorspace=all=bt709:iall=%s:fast=1,' % ('bt601-6-525' if h in (480, 486) else 'bt601-6-625')
+        notes.append('origem SD sem marca: lida como BT.601 e convertida para BT.709 antes da LUT')
+    elif tags and not all(t == 'bt709' for t in tags):
+        # iall cobre a marca que falta (sem isso o filtro para em 'unknown'); as marcas presentes valem
+        base = 'bt601-6-525' if v.get('color_space') == 'smpte170m' or h in (480, 486) else 'bt601-6-625'
+        opts = ['iall=' + base]
+        for key, opt in (('color_space', 'ispace'), ('color_primaries', 'iprimaries'), ('color_transfer', 'itrc')):
+            if v.get(key) and v.get(key) != 'unknown':
+                opts.append('%s=%s' % (opt, v[key]))
+        pre = 'colorspace=all=bt709:%s:fast=1,' % ':'.join(opts)
+        notes.append('origem marcada %s: convertida para BT.709 antes da LUT' % '/'.join(tags))
+    elif not tags:
+        notes.append('origem HD sem marca: lida como BT.709 (o que o player supõe) e marcada BT.709 na saída')
+    if v.get('color_range') == 'pc':
+        notes.append('origem em faixa cheia (pc): saída em faixa limitada (tv), com a conversão')
+    rng = 'pc' if v.get('color_range') == 'pc' else 'tv'
+    chain = build(pre, rng)
 
-    # Teste de 1 quadro antes do render: a LUT abre e o filtro aceita
-    rc, _, err = run(['ffmpeg', '-v', 'error', '-nostdin', '-i', src, '-frames:v', '1', '-filter_complex',
-                      chain + post + 'format=yuv420p[v]', '-map', '[v]', '-f', 'null', '-'], cwd=tmpdir)
+    # Teste de 1 quadro antes do render, com a cadeia real: primeiro sem a LUT (a origem e a conversão
+    # passam?), depois com ela. Assim só a LUT é chamada de inválida.
+    def one_frame(ch):
+        return run(['ffmpeg', '-v', 'error', '-nostdin', '-i', src, '-frames:v', '1', '-filter_complex',
+                    ch + post + 'format=yuv420p[v]', '-map', '[v]', '-f', 'null', '-'], cwd=tmpdir)
+    rc, _, err = one_frame('[0:v:0]%sscale=in_color_matrix=bt709:in_range=%s,format=gbrp,' % (pre, rng))
+    if rc != 0:
+        die('a origem não passou pela conversão de cor (a LUT não chegou a ser usada): %s'
+            % (err.strip().splitlines() or ['sem mensagem'])[-1][:200])
+    rc, _, err = one_frame(chain)
     if rc != 0:
         print('LUT inválida: o FFmpeg recusou %s (nada foi renderizado)' % a.lut)
         print('  - ' + (err.strip().splitlines() or ['sem mensagem'])[-1][:200])
@@ -195,31 +268,10 @@ def main():
         die('a saída já existe (use -2, -3...): %s' % a.saida)
     os.makedirs(os.path.dirname(out_f), exist_ok=True)
 
-    info = probe(src)
-    v = next(s for s in info['streams'] if s.get('codec_type') == 'video')
-    aud = next((s for s in info['streams'] if s.get('codec_type') == 'audio'), None)
-    w, h = int(v['width']), int(v['height'])
-    dur = float(info['format'].get('duration') or 0)
-    tags = [t for t in (v.get('color_space'), v.get('color_primaries'), v.get('color_transfer')) if t and t != 'unknown']
-    notes = []
-    if any(t in ('smpte2084', 'arib-std-b67', 'bt2020nc', 'bt2020') for t in tags):
-        die('origem HDR ou BT.2020 (%s): converter para SDR antes da LUT (references/hdr.md)' % '/'.join(tags))
-    pre = ''
-    if not tags and not (w >= 1280 or h > 576):
-        pre = 'colorspace=all=bt709:iall=%s:fast=1,' % ('bt601-6-525' if h in (480, 486) else 'bt601-6-625')
-        notes.append('origem SD sem marca: lida como BT.601 e convertida para BT.709 antes da LUT')
-    elif tags and not all(t == 'bt709' for t in tags):
-        pre = 'colorspace=all=bt709:fast=1,'
-        notes.append('origem marcada %s: convertida para BT.709 antes da LUT' % '/'.join(tags))
-    elif not tags:
-        notes.append('origem HD sem marca: lida como BT.709 (o que o player supõe) e marcada BT.709 na saída')
-    if v.get('color_range') == 'pc':
-        notes.append('origem em faixa cheia (pc): saída em faixa limitada (tv), com a conversão')
-    rng = 'pc' if v.get('color_range') == 'pc' else 'tv'
-    chain = build(pre, rng)
     if a.previa and min(w, h) > 720:
         # Prévia com o menor lado em 720 px (video-base), ainda em RGB
-        chain += ('scale=-2:720,' if h <= w else 'scale=720:-2,')
+        # Expressão sobre a imagem já girada pelo FFmpeg: vale para vídeo em pé com marca de rotação
+        chain += "scale='if(lte(iw,ih),720,-2)':'if(lte(iw,ih),-2,720)',"
         notes.append('prévia reduzida para o menor lado em 720 px')
     chain += post + 'format=yuv420p[v]'
     seg = ['-ss', '%.3f' % a.inicio, '-t', '5'] if a.previa else []
@@ -235,6 +287,8 @@ def main():
     cmd += ['-movflags', '+faststart', tmp]
     rc, _, err = run(cmd, cwd=tmpdir)
     if rc != 0:
+        if os.path.exists(tmp):
+            os.remove(tmp)
         die('ffmpeg falhou: %s' % err.strip()[-800:], 1)
     o = probe(tmp)
     ov = next(s for s in o['streams'] if s.get('codec_type') == 'video')
@@ -262,7 +316,7 @@ def main():
     for n in notes:
         print('nota: ' + n)
     if problems:
-        os.replace(tmp, tmp + '.rejeitado')
+        os.remove(tmp)
         for p in problems:
             print('PROBLEMA: ' + p)
         sys.exit(1)

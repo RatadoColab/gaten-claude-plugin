@@ -29,7 +29,7 @@ ffmpeg -hide_banner -filters | awk '$2=="zscale" || $2=="colorspace" || $2=="ton
 -vf "zscale=min=470bg:pin=bt470bg:tin=601:m=709:p=709:t=709,format=yuv420p"
 ```
 
-`bt601-6-525` em vez de `625` para material de 480 linhas (NTSC). No `zscale`, as três opções de entrada (`min`, `pin`, `tin`) vão juntas quando a origem não tem marca; conferido em 2026-12-24 no FFmpeg 6.1.1: sem elas, `no path between colorspaces`.
+`bt601-6-525` em vez de `625` para material de 480 linhas (NTSC); no `zscale`, `min=170m:pin=170m:tin=601`. No `zscale`, as três opções de entrada (`min`, `pin`, `tin`) vão juntas quando a origem não tem marca; conferido em 2026-12-24 no FFmpeg 6.1.1: sem elas, `no path between colorspaces`.
 
 ## HDR para SDR
 

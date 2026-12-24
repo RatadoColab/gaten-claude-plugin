@@ -26,7 +26,7 @@ Exemplo de calibração, conferido em 2026-12-24 no FFmpeg 6.1.1, num padrão de
 Uma cadeia, nesta ordem: balanço de branco, exposição e contraste, saturação.
 
 ```bash
--vf "colortemperature=temperature=5800,eq=brightness=0.04:contrast=1.08,eq=saturation=1.1"
+-vf "scale=in_color_matrix=bt709:in_range=tv,format=gbrp,colortemperature=temperature=5800,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,eq=brightness=0.04:contrast=1.08:saturation=1.1"
 ```
 
 ## ASC CDL com lutrgb
@@ -34,10 +34,10 @@ Uma cadeia, nesta ordem: balanço de branco, exposição e contraste, saturaçã
 saída = (entrada × slope + offset) ^ power, por canal, com a entrada de 0 a 1; a saturação vem depois (`eq=saturation=`). Com os valores do usuário (exemplo: slope 1,05 / 1,0 / 0,95, offset 0,01 / 0 / 0, power 0,95 / 1 / 1,05):
 
 ```bash
--vf "lutrgb=r='255*pow(clip(val/255*1.05+0.01\,0\,1)\,0.95)':g='255*pow(clip(val/255*1.0+0.0\,0\,1)\,1.0)':b='255*pow(clip(val/255*0.95+0.0\,0\,1)\,1.05)',eq=saturation=1.0"
+-vf "scale=in_color_matrix=bt709:in_range=tv,format=gbrp,lutrgb=r='255*pow(clip(val/255*1.05+0.01\,0\,1)\,0.95)':g='255*pow(clip(val/255*1.0+0.0\,0\,1)\,1.0)':b='255*pow(clip(val/255*0.95+0.0\,0\,1)\,1.05)',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,eq=saturation=1.0"
 ```
 
-As vírgulas dentro da expressão vão escapadas (`\,`) para o FFmpeg não ler como fim do filtro. O `lutrgb` trabalha em 8 bits: em fonte de 10 bits, preferir `curves` ou uma LUT `.cube`.
+O `scale` antes e depois fixa a matriz BT.709: sem ele o FFmpeg passa para RGB em BT.601 e o filtro vê outra cor (conferido em 2026-12-24 no FFmpeg 6.1.1: até 21 níveis de diferença em áreas saturadas). As vírgulas dentro da expressão vão escapadas (`\,`) para o FFmpeg não ler como fim do filtro. O `lutrgb` trabalha em 8 bits: em fonte de 10 bits, preferir `curves` ou uma LUT `.cube`.
 
 ## Tom de pele
 

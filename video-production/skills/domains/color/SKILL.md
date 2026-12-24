@@ -32,6 +32,8 @@ Uma cadeia só, nesta ordem, e só com o que a medida pediu:
 2. **exposição e contraste** com `eq=brightness=<-1 a 1>:contrast=<0 a 2>:gamma=<0,1 a 10>` ou `curves` (pontos `x/y` de 0 a 1, por exemplo `curves=master='0/0 0.25/0.20 0.75/0.82 1/1'` para um S suave);
 3. **saturação** com `eq=saturation=<0 a 3>` (1 = igual).
 
+`eq` trabalha em YUV e não precisa de nada. `colortemperature`, `colorbalance`, `curves` e `lutrgb` trabalham em RGB: a cadeia vai entre `scale=in_color_matrix=bt709:in_range=tv,format=gbrp,` e `,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`, senão o FFmpeg converte em BT.601 e o filtro vê outra cor (origem HD; SD passa antes pela conversão da seção 6).
+
 Passos pequenos: `brightness` ±0,05, `contrast` 1,05–1,15, `saturation` 1,1–1,2, `colortemperature` ±500 K. Correção grande demais estoura as altas e deixa a pele laranja. Valores, exemplos e como ler cada medida: `references/basic.md`.
 
 ## 3. CDL como raciocínio
@@ -75,6 +77,7 @@ ffmpeg -hide_banner -filters | awk '$2=="zscale" || $2=="colorspace" || $2=="ton
 
 - **BT.601 para BT.709** (vídeo antigo, SD): `colorspace=all=bt709:iall=bt601-6-625` (ou `bt601-6-525` para 480 linhas). Com `zscale`: `zscale=min=470bg:pin=bt470bg:tin=601:m=709:p=709:t=709` (as três de entrada precisam vir juntas, senão o `zscale` não acha o caminho).
 - **HDR para SDR** (`smpte2084` ou `arib-std-b67` com `bt2020`): só com `zscale` e `tonemap`, na cadeia de `references/hdr.md` (linear, conversão de primárias, `tonemap=hable`, volta para BT.709). Sem `zscale`, o `colorspace` não converte HDR: dizer que o recurso ficou de fora e mostrar como conseguir um FFmpeg com `zimg` (a `video-base` mostra; nada é instalado sem aprovação).
+- Origem marcada só em parte (por exemplo `smpte170m` sem primárias): `colorspace` com `iall=` mais as marcas presentes (`ispace=smpte170m`), senão o filtro para em `unknown`.
 - Nunca só trocar a etiqueta: marca diferente sem converter muda as cores no player.
 
 ## 7. Vários clipes
@@ -83,7 +86,7 @@ Para que clipes de câmeras ou horários diferentes combinem: medir todos, escol
 
 ## 8. Saída, autoverificação e resposta
 
-- Saída em `edit/<base>-<operação>.mp4` (`aula-lut.mp4`, `aula-cor.mp4`), `libx264 -crf 18`, `yuv420p`, `-fps_mode passthrough`, áudio copiado quando o MP4 aceita, e as três marcas: `-colorspace bt709 -color_primaries bt709 -color_trc bt709`. A cor foi mexida de propósito, então a marca entra mesmo numa origem sem marca (exceção à regra de corte da `video-base`).
+- Saída em `edit/<base>-<operação>.mp4` (`aula-lut.mp4`, `aula-cor.mp4`), `libx264 -crf 18`, `yuv420p`, `-fps_mode passthrough`, áudio copiado quando o MP4 aceita, e as três marcas: `-colorspace bt709 -color_primaries bt709 -color_trc bt709`. A cor foi mexida de propósito, então a marca entra mesmo numa origem sem marca (exceção à regra de corte da `video-base`). Origem SD ou marcada BT.601 passa antes pela conversão da seção 6: marcar BT.709 sem converter muda a cor no player.
 - Medir de novo o final e comparar com a medida de antes; a linha `nota:` do script da LUT dá a mudança média de cor.
 - Quadros PNG do final em `edit/verificacao/`, nos mesmos pontos da medida, lidos como imagem e comparados com os da origem.
 - Dizer na resposta: o que a medida achou, o que foi aplicado (em termos de CDL e de filtro), os números antes e depois, cada recurso que ficou de fora e o que não foi verificado: como a cor fica na tela do usuário (monitor sem calibração mostra diferente) e em movimento.
