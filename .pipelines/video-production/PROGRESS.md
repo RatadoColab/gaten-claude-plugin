@@ -2,9 +2,9 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 09 enviadas (`origin/feature/video-production` = `17016a4`); fase 10 concluída em commits locais (`46be84a`, `da2f7c0`, `3d96b0d` e o de fechamento), à espera do ok do André para o push. Fase 05 adiada (sem vídeos reais, D26).
+- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 10 enviadas (`origin/feature/video-production` = `49cf23d`). Fase 05 adiada (sem vídeos reais, D26).
 - Fase em andamento: nenhuma. A fase 11 não foi iniciada.
-- Próximo passo exato: push dos commits locais da fase 10 com o ok do André; depois, numa sessão nova, a fase 11 (`phases/11-export.md`) com a execução enxuta de D43.
+- Próximo passo exato: numa sessão nova, a fase 11 (`phases/11-export.md`) com a execução enxuta de D43; este commit de progresso vai junto com o envio da fase 11.
 - Arquivos não commitados: nenhum.
 - Pendências abertas: P-001, P-002, P-003, P-004 (o caso do hook falhou mais 1 vez na fase 09, numa rodada da suíte com subagentes rodando; passou isolado e na rodada seguinte; na fase 10, a suíte passou nas 2 rodadas).
 - Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, P-003 (antes da fase 17), vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions`, `audio` e `quality`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms; nenhum check da `quality` mede quanto o tremido caiu, e o do `ct-40` passa com a palavra "vidstab").
@@ -16,6 +16,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-24 | 10 | Push de `46be84a`, `da2f7c0`, `3d96b0d` e `49cf23d` para `origin/feature/video-production` com o ok do André; Retomada atualizada; mídias das execuções apagadas | `origin/feature/video-production` = `49cf23d` antes deste commit; `develop` intocada; sem PR | Fase 11, numa sessão nova |
 | 2026-12-23 | 10 | Skill `quality` (SKILL.md com 1.355 palavras e 3 referências com 2 scripts conferidos no F6, F8, F9 e cópias com defeito), `evals.json` com 3 casos, oráculo e termos nos testes, linha no router (D50); iterações 1 e 2 (com o plugin 95,6% e 100%; sem 48,4% na iteração 1, D43); revisão `high` em 1 rodada (10 achados, nenhum alto, D51); confirmação com 1 execução por caso (16/16); matriz com CT-16, CT-36 e CT-40; início de sessão com o commit `46be84a` puxado do bundle 01-09 | suíte verde, `check-assertions` OK, `check-proofs --run` 12/12, `check-e2e` 3/3 nos 3 casos (iteração 2), `check-skill-evidence` OK (3 iterações); não exercitado: `shellcheck` (ausente; `bash -n` no teste alterado e `ast.parse` nos scripts Python), vídeo real tremido, libvidstab com `fileformat` (o 6.1 não tem), upscale por IA, Windows | Push com o ok do André; depois a fase 11 |
 | 2026-12-23 | 09 | Push de `9d5d212`, `8618dc0`, `c3a8f59` e `17016a4` para `origin/feature/video-production` com o ok do André; Retomada atualizada; mídias das execuções apagadas | `origin/feature/video-production` = `17016a4` antes deste commit; `develop` intocada; sem PR | Fase 10, numa sessão nova |
 | 2026-12-23 | 07 | Push de `38a7cf2`, `c7cbbfd`, `2cfada0` e `6f575ec` para `origin/feature/video-production` com o ok do André; mídias do workspace local apagadas; Retomada atualizada | `origin/feature/video-production` = `6f575ec` antes deste commit; `develop` intocada; sem PR | Fase 08, quando o André pedir |
