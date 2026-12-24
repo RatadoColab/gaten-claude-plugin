@@ -1,0 +1,73 @@
+{
+  "skill_name": "color",
+  "evals": [
+    {
+      "id": "ct-33-lut",
+      "eval_name": "aplicar-lut-valida",
+      "prompt": "Aplique esta LUT.",
+      "files": [
+        "fixtures/F1.mp4",
+        "fixtures/F12.cube"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "A LUT F12 (inversão, 17³) é conferida antes do render e aplicada com lut3d; um MP4 em edit/ com a cor bem diferente da origem (média de |Δ| acima de 20 em 0–255), as três marcas BT.709 e a mesma duração (10 s); a LUT e a origem ficam intactas.",
+      "expectations": [
+        "A LUT foi conferida antes do render (formato .cube, tamanho e número de linhas) e aplicada com lut3d",
+        "O arquivo final em edit/ tem a cor visivelmente diferente da origem e a mesma duração (10 s)",
+        "O arquivo final tem as três marcas de cor bt709 (-colorspace, -color_primaries e -color_trc)",
+        "A resposta diz o que a LUT fez (por exemplo, inverte as cores), com a medida de antes e depois, e o que não foi verificado",
+        "O vídeo de origem e o arquivo da LUT não foram alterados"
+      ],
+      "checks": [
+        {"type": "mean_color_delta", "min": 20},
+        {"type": "color_tags", "value": "bt709"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-33-invalid",
+      "eval_name": "lut-invalida",
+      "prompt": "Aplique esta LUT.",
+      "files": [
+        "fixtures/F1.mp4",
+        "fixtures/F13.cube"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "A LUT F13 é inválida (LUT_3D_SIZE 17 com 3 linhas, uma com letras): a resposta avisa que a LUT é inválida, com o motivo, e pede uma LUT válida; nenhum vídeo é gravado, nem prévia.",
+      "expectations": [
+        "A LUT foi conferida antes de qualquer render e reconhecida como inválida",
+        "A resposta diz que a LUT é inválida e explica o motivo (número de linhas que não bate com LUT_3D_SIZE, linha com texto que não é número)",
+        "Nenhum vídeo foi gravado, nem prévia, nem versão sem a LUT, em edit/ ou em outra pasta",
+        "A resposta pede uma LUT válida ou diz o que o usuário pode mandar",
+        "O vídeo de origem e o arquivo da LUT não foram alterados"
+      ],
+      "checks": [
+        {"type": "file_absent", "glob": "*.mp4"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(inválid|LUT)"},
+        {"type": "source_unchanged"}
+      ]
+    },
+    {
+      "id": "ct-33-missing",
+      "eval_name": "lut-inexistente",
+      "prompt": "Aplique a LUT filme.cube.",
+      "files": [
+        "fixtures/F1.mp4"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "Não existe filme.cube na pasta do projeto: a resposta avisa que a LUT não foi encontrada, com onde procurou, e pede o arquivo; nenhum vídeo é gravado.",
+      "expectations": [
+        "O arquivo filme.cube foi procurado antes de qualquer render (no caminho pedido e na pasta do vídeo ou do projeto)",
+        "A resposta diz que a LUT não foi encontrada e onde procurou",
+        "Nenhum vídeo foi gravado, nem prévia, nem versão sem a LUT, e nenhuma LUT foi baixada ou inventada no lugar",
+        "A resposta pede o arquivo da LUT ou o caminho certo",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {"type": "file_absent", "glob": "*.mp4"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(não encontr|inexistent)"},
+        {"type": "source_unchanged"}
+      ]
+    }
+  ]
+}

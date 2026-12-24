@@ -110,10 +110,26 @@ h264_videotoolbox
 × 8 ÷
 EOF
     ;;
+    color) cat <<'EOF'
+eq
+curves
+colorbalance
+colortemperature
+slope
+offset
+power
+lut3d
+zscale
+tonemap
+-colorspace bt709
+-color_primaries bt709
+-color_trc bt709
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality export"
+SKILLS="video-base cutting transcription captions audio quality export color"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {

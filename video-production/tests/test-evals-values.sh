@@ -8,7 +8,8 @@
 # fps and FFmpeg setup of captions come from D46; the FFmpeg setup of audio/ct-39 (fake 6.1 that hides
 # nothing, only for the log, D17) comes from D48; the FFmpeg setup of quality/ct-40 (fake 6.1 that hides
 # vidstabdetect and vidstabtransform) comes from D50; the "fixtures/" name of F15 in export/ct-25 and
-# the JSON form of the export values (dims as a list of pairs, 10 MB as 10485760 bytes) come from D52.
+# the JSON form of the export values (dims as a list of pairs, 10 MB as 10485760 bytes) come from D52;
+# the prompt of color/ct-33-missing and its single input file (the LUT path does not exist) come from D54.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -178,10 +179,27 @@ EOF
 }
 EOF
     ;;
+    color) cat <<EOF
+{
+  "ct-33-lut": {"files": ["fixtures/F1.mp4", "fixtures/F12.cube"], "ffmpeg": "real", "prompt": "[Aa]plique esta LUT", "checks": [
+    {"type": "mean_color_delta", "min": 20},
+    {"type": "color_tags", "value": "bt709"},
+    {"type": "source_unchanged"}]},
+  "ct-33-invalid": {"files": ["fixtures/F1.mp4", "fixtures/F13.cube"], "ffmpeg": "real", "prompt": "[Aa]plique esta LUT", "checks": [
+    {"type": "file_absent", "glob": "*.mp4"},
+    {"type": "file_contains", "file": "$R", "regex": "(inválid|LUT)"},
+    {"type": "source_unchanged"}]},
+  "ct-33-missing": {"files": ["fixtures/F1.mp4"], "ffmpeg": "real", "prompt": "[Aa]plique a LUT filme[.]cube", "checks": [
+    {"type": "file_absent", "glob": "*.mp4"},
+    {"type": "file_contains", "file": "$R", "regex": "(não encontr|inexistent)"},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality export"
+SKILLS="video-base cutting transcription captions audio quality export color"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not

@@ -34,6 +34,9 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
 | Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
 | O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
+| Pré-voo: estação com `lut3d`, `lut1d`, `haldclut`, `zscale`, `tonemap`, `colorspace`, `eq`, `curves`, `colorbalance`, `colortemperature` e `libplacebo` | `ffmpeg -hide_banner -filters \| awk '$2=="<filtro>"'` (estação) | 2026-12-24 |
+| Pré-voo: F13 recusado pelo `lut3d` com `Invalid data found when processing input`; LUT inexistente com `No such file or directory`; F12 aceito | `ffmpeg -i F1.mp4 -frames:v 1 -vf lut3d=file=<cube> -f null -` (estação) | 2026-12-24 |
+| Pré-voo: F1 sem marca de cor (HD, `yuv420p`); `zscale` sem marca exige `min`, `pin` e `tin` juntos | `ffprobe` e `zscale=min=470bg:pin=bt470bg:tin=601:m=709:p=709:t=709` (estação) | 2026-12-24 |
 
 ## Requisitos não funcionais
 
