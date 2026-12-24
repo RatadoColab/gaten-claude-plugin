@@ -96,10 +96,24 @@ lanczos
 minterpolate
 EOF
     ;;
+    export) cat <<'EOF'
+libx264
+libx265
+libsvtav1
+CRF
+-movflags +faststart
+yuv420p
+48000
+Conferido em:
+h264_nvenc
+h264_videotoolbox
+× 8 ÷
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality"
+SKILLS="video-base cutting transcription captions audio quality export"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {

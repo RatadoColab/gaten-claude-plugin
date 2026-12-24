@@ -13,5 +13,5 @@ video-production/tests/test-fixtures.sh 56 0
 video-production/tests/test-lib.sh 22 0
 video-production/tests/test-packaging.sh 27 0
 video-production/tests/test-session-start.sh 65 0
-video-production/tests/test-skill-content.sh 7 0
+video-production/tests/test-skill-content.sh 10 0
 video-production/tests/test-validate-router.sh 16 0

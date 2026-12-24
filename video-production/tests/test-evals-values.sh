@@ -7,7 +7,8 @@
 # of transcription/ct-26 and the seeded JSON checked by source_unchanged come from D44; the file names,
 # fps and FFmpeg setup of captions come from D46; the FFmpeg setup of audio/ct-39 (fake 6.1 that hides
 # nothing, only for the log, D17) comes from D48; the FFmpeg setup of quality/ct-40 (fake 6.1 that hides
-# vidstabdetect and vidstabtransform) comes from D50.
+# vidstabdetect and vidstabtransform) comes from D50; the "fixtures/" name of F15 in export/ct-25 and
+# the JSON form of the export values (dims as a list of pairs, 10 MB as 10485760 bytes) come from D52.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -151,10 +152,36 @@ EOF
 }
 EOF
     ;;
+    export) cat <<EOF
+{
+  "ct-12": {"files": ["fixtures/F6.mp4"], "ffmpeg": "real", "prompt": "[Ee]xporte para o YouTube", "checks": [
+    {"type": "pix_fmt", "value": "yuv420p"},
+    {"type": "vcodec", "value": "h264"},
+    {"type": "acodec", "value": "aac"},
+    {"type": "sample_rate", "value": 48000},
+    {"type": "faststart"},
+    {"type": "even_dims"},
+    {"type": "color_tags", "value": "bt709"},
+    {"type": "source_unchanged"}]},
+  "ct-13": {"files": ["fixtures/F5.mp4"], "ffmpeg": "real", "prompt": "[Ee]xporte em MP4", "checks": [
+    {"type": "dims", "any": [[1278, 718], [1280, 720]]},
+    {"type": "aspect_delta", "ref": [1279, 719], "max_pct": 0.5},
+    {"type": "source_unchanged"}]},
+  "ct-14": {"files": ["fixtures/F6.mp4"], "ffmpeg": "real", "prompt": "[Rr]eduza para caber em 10 MB", "checks": [
+    {"type": "filesize_max", "bytes": 10485760},
+    {"type": "duration", "min": 59.9, "max": 60.1},
+    {"type": "source_unchanged"}]},
+  "ct-25": {"files": ["fixtures/aula d'água: teste.mp4"], "ffmpeg": "real", "prompt": "[Ee]xporte para o YouTube", "checks": [
+    {"type": "file_exists", "glob": "aula d'água: teste*.mp4"},
+    {"type": "vcodec", "value": "h264"},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality"
+SKILLS="video-base cutting transcription captions audio quality export"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not

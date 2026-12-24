@@ -36,6 +36,12 @@ Fases 01 a 04 concluídas e fase imediatamente anterior com *Pronto quando* cump
 | Workspaces do `skill-creator` em `video-production/evals/workspaces/`; evidência versionada em `evals/skills/<skill>/` | `.claude/specs/video-production.md:78` (D-18) | 2026-12-22 |
 | Layout do workspace: `iteration-N/<caso>/with_skill/run-K/` com `outputs/`, `grading.json` e `timing.json`; `eval_metadata.json` no diretório do caso | `/mnt/skills/examples/skill-creator/SKILL.md:166-204` (estação) | 2026-12-22 |
 | O `aggregate_benchmark` lê `grading.json` por execução e `eval_metadata.json` por caso; o `evals.json` é "formato antigo" para o `skill-creator` | `/mnt/skills/examples/skill-creator/references/schemas.md:75`, `scripts/aggregate_benchmark.py` (estação) | 2026-12-22 |
+| Pré-voo: estação com `libx264`, `libx265`, `libsvtav1`, `libvpx-vp9`, `prores_ks`, `libopus`, `aac`, `gif`, `png`; `h264_nvenc`, `h264_qsv` e `h264_vaapi` listados e sem placa (o teste de 1 quadro do `h264_nvenc` falha); filtros `colorspace`, `zscale`, `palettegen`, `paletteuse`, `thumbnail` | `ffmpeg -hide_banner -encoders \| awk '{print $2}'`, `ffmpeg -hide_banner -filters \| awk '$2=="<filtro>"'` (estação) | 2026-12-24 |
+| Pré-voo: `id -u` = 0 na nuvem | `id -u` (estação) | 2026-12-24 |
+| YouTube (P4): MP4 com `moov` no começo e sem lista de edição; AAC-LC ou Opus a 48 kHz (128 kbps mono, 384 estéreo, 512 em 5.1); H.264 progressivo, High, 2 B-frames, GOP fechado de metade do fps, 4:2:0; mesmo fps da gravação; BT.709; SDR 1080p 8 Mbps (12 em 50/60 fps), 720p 5 (7,5), 2160p 35–45 (53–68) | support.google.com/youtube/answer/1722171 (lida) | 2026-12-24 |
+| Shorts (P6): até 3 minutos, quadrado ou vertical; miniatura JPG ou PNG, 16:9 (9:16 nos Shorts), recomendada 3840×2160, largura mínima de 640 px, até 50 MB | support.google.com/youtube/answer/15424877 e answer/72431 (lidas) | 2026-12-24 |
+| Reels, TikTok e Shorts (P6): 1080×1920 em 9:16; Reels até 20 min no app; TikTok 10 min gravado no app e 60 min enviado; Shorts mínimo 720×1280 | Sprout Social, guia de especificações de vídeo, atualizado em 2026-12-03 (fonte secundária, lida) | 2026-12-24 |
+| WhatsApp (P6): vídeo até 100 MB a 720p (conexão rápida) ou 64 MB a 480p; documento até 2 GB; sem HD no status | whatsapp.com/faq/en/android/23112542 (lida; faq.whatsapp.com recusou o acesso automático) | 2026-12-24 |
 
 Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
 
