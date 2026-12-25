@@ -32,7 +32,8 @@ tools_ok() {
 
 # Writes to $T_TMP/$1.md a copy of the command with its allowed-tools line replaced by $2
 copy_with() {
-  awk -v new="$2" '/^allowed-tools:/ && !done { if (new != "") print new; done=1; next } { print }' "$cmd" > "$T_TMP/$1.md"
+  # ENVIRON, not -v: BSD awk refuses a line break inside a -v value
+  NEW="$2" awk '/^allowed-tools:/ && !done { if (ENVIRON["NEW"] != "") print ENVIRON["NEW"]; done=1; next } { print }' "$cmd" > "$T_TMP/$1.md"
 }
 
 case_tools() {
@@ -57,6 +58,7 @@ case_wider() {
   assert "sem allowed-tools é reprovado" must_fail tools_ok "$T_TMP/none.md"
   copy_with twice "allowed-tools: $WANT
 allowed-tools: Bash"
+  assert "controle: a cópia tem duas linhas allowed-tools" equals "$(grep -c '^allowed-tools:' "$T_TMP/twice.md" | tr -d ' ')" 2
   assert "allowed-tools repetido é reprovado" must_fail tools_ok "$T_TMP/twice.md"
 }
 

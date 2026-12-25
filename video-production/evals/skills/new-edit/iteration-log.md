@@ -20,3 +20,13 @@ Execuções do `skill-creator` (D-18) do comando `/video-production:new-edit`: 4
 - Resultado das mudanças: o tom termina sem subir (-10,2 dBFS até a pausa) e o pico do final caiu de -6,3 para -10,1 dBTP; as 9 execuções com vídeo avisam que o arquivo parece um teste.
 - O que mudou depois dela (conferido na rodada de confirmação): a prévia recebe as mesmas marcas BT.709 da exportação (antes, as cores dos quadros mudavam entre a prévia e o final) e o plano sai numerado, uma frase por linha.
 - Crítica dos graders que fica registrada: os três vídeos do `ct-34` saem idênticos byte a byte, então as repetições só medem a resposta; a expectation do plano revisto passa com qualquer mudança; nenhum caso exercita legenda queimada, vertical, abertura, vários vídeos, nem uma correção de verdade (o limite de 3 é a prova manual da fase 19, D7).
+
+## Iteração 3 — 2026-12-25
+
+- Tipo: confirmação (D43)
+- Taxa com o plugin: 100% (19 de 19 expectations; `checks` aprovados em 4 de 4 execuções)
+- Taxa sem o plugin: 42,5% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois da revisão (D61); `check-evals.sh` à mão e um grader para os 4 casos.
+- O que mudou antes desta rodada: a prévia com as marcas BT.709; o plano numerado; os 10 achados da revisão (de onde a EDL corta, tempos da transcrição, nomes ao refazer uma etapa, aviso de permissão antes do inventário, taxa do som por canal).
+- Resultado: nenhuma regressão; prévia e final com as mesmas marcas de cor, e a EDL em `edit/` com o nome do vídeo original.
+- Registrado sem mudar o comando: a resposta diz que apagou os intermediários, mas os scripts das skills e três pastas vazias continuam em `.video-production-tmp/`; a pausa de 2 s cai para 0,13 s (D-14), e outro valor só é oferecido depois de um "não"; a rodada não exercita as correções do script de tempos, que têm teste próprio (`tests/test-new-edit-retime.sh`).

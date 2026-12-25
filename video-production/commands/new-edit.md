@@ -17,7 +17,7 @@ Regras que nunca mudam:
 - **O arquivo de origem nunca muda.**
 - **Nada é instalado nem baixado** sem um sim só para isso; o sim ao plano não cobre.
 - **No máximo 3 correções** na edição inteira, prévia e final somadas (passo 7).
-- Só `ffprobe` roda sem pedir permissão. `ffmpeg` e `python3` seguem o pedido normal do Claude Code: avisar disso no plano, numa frase. Permissão negada é resposta: parar e perguntar, sem outro caminho.
+- Só `ffprobe` roda sem pedir permissão. `ffmpeg` e `python3` seguem o pedido normal do Claude Code: avisar disso numa frase **antes** do primeiro comando do inventário, dizendo que são medidas e que nada é editado ainda. Permissão negada é resposta: parar e perguntar, sem outro caminho.
 
 ## 1. Entrada
 
@@ -63,7 +63,7 @@ Plano em **4 a 8 frases** (sem contar a pergunta do fim), numeradas, uma por lin
 
 ## 5. Etapas
 
-Aprovado, gravar `.video-production-tmp/new-edit/<base>/estado.md` com o plano, as etapas e `correções: 0 de 3`, e atualizar a cada etapa: é por ele que uma sessão retomada continua. Copiar a EDL para `edit/`.
+Aprovado, gravar `.video-production-tmp/new-edit/<base>/estado.md` com o plano, as etapas e `correções: 0 de 3`, e atualizar a cada etapa: é por ele que uma sessão retomada continua.
 
 Rodar só as etapas do plano, **nesta ordem**, com os scripts das skills. Cada uma lê a saída da anterior e grava em `.video-production-tmp/new-edit/<base>/<n>-<etapa>.mp4`, sem `--previa`:
 
@@ -78,7 +78,9 @@ Rodar só as etapas do plano, **nesta ordem**, com os scripts das skills. Cada u
 
 Etapa que para com `PROBLEMA:` (resultado reprovado): corrigir pela skill dela, e isso conta como correção. Com `ERRO:`, ler o motivo; argumento ou caminho errado não conta. Origem H.264 em RGB (`pix_fmt` `gbrp`): antes da etapa 1, uma cópia em `yuv420p` com a matriz BT.709 (`scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`).
 
-**Tempos da legenda.** A transcrição tem os tempos da origem. Depois de corte, velocidade ou abertura, passar o JSON pelo script do fim deste arquivo, uma vez, com o vídeo que vai receber a legenda; o SRT, o ASS e o `--palavra` do título usam o JSON novo, nunca o do cache. Trecho acelerado só em parte: transcrever o vídeo editado.
+**A EDL aponta para o vídeo que ela corta.** O `render_edl.py` não recebe vídeo: ele abre o caminho que está em `sources`, e a EDL medida para o plano aponta para a origem. Se alguma coisa veio antes do corte (etapa 1, VFR para CFR, cópia de RGB), gerar a EDL de novo com a saída dela (`silence_edl.py` ou `words_edl.py` com esse vídeo) ou trocar o caminho em `sources`, e conferir antes de renderizar; senão, o corte sai da origem e o que foi feito antes se perde. Gravar em `edit/<base>.edl.json` uma cópia com o nome do vídeo original em `sources`.
+
+**Tempos da legenda.** A transcrição tem os tempos da origem. Depois de corte, velocidade ou abertura, passar o JSON do cache pelo script do fim deste arquivo; o SRT, o ASS e o `--palavra` do título usam o JSON novo, nunca o do cache. `--video` é o vídeo que vai receber o texto: o de entrada da etapa 5 para o `--palavra` (ainda sem o atraso da abertura), e o de entrada da etapa 7 para a legenda. São dois JSON, os dois a partir do cache. Trecho acelerado só em parte: transcrever o vídeo editado.
 
 **Tamanho da legenda queimada.** Nenhum filtro vem depois dela, nem a escala da exportação. Antes de queimar, rodar `export.py --previa` do vídeo da etapa 6 para dentro de `.video-production-tmp/` e ler a linha `vídeo:`: essa largura e altura entram em `--largura`/`--altura` e num `scale=L:A` logo antes de `subtitles`. Com `--tamanho`, a exportação final leva `--manter-resolucao`.
 
@@ -104,7 +106,7 @@ Na prévia **e de novo no arquivo final**, medir e comparar com o plano:
 - quadros lidos como imagem, em `edit/verificacao/`: primeiro e último segundo, depois de cada junção (até 6), título parado, meio da legenda mais longa;
 - legenda: conferência da `captions`, a fonte pedida e a primeira e a última frase no tempo certo do vídeo editado.
 
-Achou problema: corrigir na etapa em que ele nasce, refazer dela em diante, somar 1 em `correções` e verificar de novo. Prévia ou final reprovado sai de `edit/` para `.video-production-tmp/new-edit/<base>/`, para `edit/` ficar só com o que vale.
+Achou problema: somar 1 em `correções` e achar a etapa em que ele nasce. Antes de refazer, mover para `.video-production-tmp/new-edit/<base>/reprovado-<n>/` a saída dela, as de todas as etapas seguintes, os `tempos*.json` e ASS que dependem delas, e a prévia ou o final reprovado que está em `edit/` (com os quadros dele): os scripts recusam sobrescrever, e um intermediário velho no lugar repete o defeito. Refazer dela em diante, com os mesmos nomes, e verificar de novo.
 
 **Depois da 3ª correção, parar.** Não tentar uma quarta nem aceitar um limite mais frouxo: listar os problemas que restam, com o número medido e o esperado, dizer qual arquivo ficou em `edit/` e perguntar o que fazer. Se o problema está na prévia, o final não é renderizado.
 
@@ -126,24 +128,24 @@ Por fim, apagar só os intermediários desta edição (`.video-production-tmp/ne
 
 ## Script: tempos da transcrição no vídeo editado
 
-Gravar em `.video-production-tmp/retime.py`. Ordem da conta: corte (EDL), velocidade, atraso (cartão da abertura). Palavra cortada sai; palavra partida por uma pausa encurtada continua uma só.
+Gravar em `.video-production-tmp/retime.py`. Ordem da conta: corte (EDL), começo do clipe na junção, velocidade, atraso (cartão da abertura). Palavra cortada sai; palavra partida por uma pausa encurtada continua uma só.
 
 ```bash
 python3 .video-production-tmp/retime.py "edit/transcripts/<arquivo>.json" ".video-production-tmp/new-edit/aula/tempos.json" \
   --video ".video-production-tmp/new-edit/aula/6-som.mp4" --edl "edit/aula.edl.json" --atraso 4
 ```
 
-Sem corte, sem `--edl`. Vários vídeos: rodar uma vez para cada um com `--fonte <nome na EDL>` (junção simples) ou com `--atraso <começo do clipe>` (junção com transição: os `offset` do `join.py`), passando o JSON anterior em `--juntar`.
+Sem corte, sem `--edl`. Vários vídeos: rodar uma vez para cada um com `--fonte <nome na EDL>` (junção simples) ou com `--clipe <começo do clipe no vídeo juntado>` (junção com transição: os tempos da linha `transições:` do `join.py`), passando o JSON anterior em `--juntar`. Velocidade e abertura vão iguais em todas as vezes; o script faz a conta na ordem certa.
 
 ```python
 # Uso: python3 retime.py <transcrição.json> <saída.json> --video <vídeo editado> [--edl <edl.json>] [--fonte v]
-#        [--velocidade 1] [--atraso 0] [--juntar <json já convertido>]
+#        [--clipe 0] [--velocidade 1] [--atraso 0] [--juntar <json já convertido>]
 import argparse, hashlib, json, os, subprocess, sys
 ap = argparse.ArgumentParser()
 ap.add_argument('entrada'); ap.add_argument('saida')
 ap.add_argument('--video', required=True); ap.add_argument('--edl'); ap.add_argument('--fonte')
 ap.add_argument('--velocidade', type=float, default=1.0); ap.add_argument('--atraso', type=float, default=0.0)
-ap.add_argument('--juntar')
+ap.add_argument('--clipe', type=float, default=0.0); ap.add_argument('--juntar')
 a = ap.parse_args()
 if a.velocidade <= 0: sys.exit('ERRO: --velocidade precisa ser maior que 0')
 if os.path.abspath(a.saida) in (os.path.abspath(a.entrada), os.path.abspath(a.video)): sys.exit('ERRO: a saída não pode ser uma das entradas')
@@ -163,12 +165,22 @@ def convert(items):
         for k, it in enumerate(items):
             t0, t1 = float(it['start']), float(it['end'])
             lo, hi = max(s, t0), min(e, t1)
-            if (a.edl and r['source'] != a.fonte) or hi - lo < min(0.03, (t1 - t0) / 2) or hi <= lo: continue
-            st, en = ((base + x - s) / a.velocidade + a.atraso for x in (lo, hi))
+            if (a.edl and r['source'] != a.fonte) or hi - lo < min(0.03, (t1 - t0) / 2): continue   # duração 0 passa
+            st, en = ((a.clipe + base + x - s) / a.velocidade + a.atraso for x in (lo, hi))
             if out and out[-1][0] == k and st - out[-1][2] < 0.001: out[-1][2] = en   # a mesma palavra dos dois lados do corte
             else: out.append([k, st, en])
         base += e - s
     return out
+def timed(x): return isinstance(x.get('start'), (int, float)) and isinstance(x.get('end'), (int, float))
+fala = data.get('words') or []
+sem = [k for k, w in enumerate(fala) if not timed(w)]   # o whisperx deixa números e símbolos sem tempo
+if sem and len(sem) == len(fala): sys.exit('ERRO: nenhuma palavra da transcrição tem tempo')
+for k in sem:   # encostada na anterior, até a próxima com tempo (no máximo 0,5 s)
+    antes = fala[k - 1]['end'] if k else None
+    depois = next((w['start'] for w in fala[k + 1:] if timed(w)), None)
+    if antes is None: antes = max(0.0, depois - 0.5)
+    fala[k] = dict(fala[k], start=antes, end=antes if depois is None else max(antes, min(depois, antes + 0.5)))
+if sem: print('AVISO: %d palavra(s) sem tempo na transcrição, com o tempo estimado pelas vizinhas: %s' % (len(sem), ', '.join(fala[k]['word'] for k in sem[:5])))
 words = [dict(data['words'][k], start=round(s, 3), end=round(e, 3)) for k, s, e in convert(data.get('words') or [])]
 segments = []
 for k, s, e in convert(data['segments']):
@@ -181,7 +193,7 @@ for k, s, e in convert(data['segments']):
 kept = len(words if unit == 'words' else segments)
 if a.juntar:
     j = json.load(open(a.juntar, encoding='utf-8'))
-    if not (words and j['words']):   # um dos dois só tem frases: o resultado também
+    if (segments and not words) or (j['segments'] and not j['words']):   # um dos dois só tem frases: o resultado também
         words, j['words'], data['word_timestamps'] = [], [], False
     words = sorted(j['words'] + words, key=lambda w: w['start']); segments = sorted(j['segments'] + segments, key=lambda w: w['start'])
 if not segments: sys.exit('ERRO: nenhuma fala sobrou depois do corte')

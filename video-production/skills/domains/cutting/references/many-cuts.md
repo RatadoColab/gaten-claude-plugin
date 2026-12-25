@@ -28,7 +28,7 @@ for k in nomes:
     src = os.path.join(base, edl['sources'][k])   # caminho absoluto fica como está
     cmd += ['-i', src]
     p = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries',
-                                   'stream=codec_type,avg_frame_rate,r_frame_rate,start_time:stream_disposition=attached_pic',
+                                   'stream=codec_type,avg_frame_rate,r_frame_rate,start_time,channels:stream_disposition=attached_pic',
                                    src], capture_output=True, text=True).stdout or '{}')
     vids = [s for s in p.get('streams', []) if s['codec_type'] == 'video'
             and not s.get('disposition', {}).get('attached_pic')]
@@ -37,7 +37,7 @@ for k in nomes:
     taxa = vids[0]['avg_frame_rate'] if vids[0]['avg_frame_rate'] != '0/0' else vids[0]['r_frame_rate']
     n, d = taxa.split('/')
     info[k] = (int(n) / int(d), float(vids[0].get('start_time') or 0),
-               any(s['codec_type'] == 'audio' for s in p['streams']))
+               next((s.get('channels') or 2 for s in p['streams'] if s['codec_type'] == 'audio'), 0))
 audio = all(v[2] for v in info.values())
 partes, pares, F = [], '', 0.03
 for i, r in enumerate(edl['ranges']):
@@ -56,7 +56,7 @@ escala = ",scale='if(gt(iw,ih),-2,720)':'if(gt(iw,ih),720,-2)'" if previa else '
 g = ';'.join(partes) + ';%sconcat=n=%d:v=1:a=%d[vc]%s;[vc]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p%s[v]' % (
     pares, len(edl['ranges']), 1 if audio else 0, '[a]' if audio else '', escala)
 cmd += ['-filter_complex', g, '-map', '[v]', '-c:v', 'libx264', '-crf', '20']
-cmd += ['-map', '[a]', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000'] if audio else []
+cmd += ['-map', '[a]', '-c:a', 'aac', '-b:a', '%dk' % max(192, 64 * max(v[2] for v in info.values())), '-ar', '48000'] if audio else []
 cmd += ['-movflags', '+faststart', out]
 rc = subprocess.run(cmd).returncode
 if rc != 0 and os.path.exists(out):
@@ -70,7 +70,7 @@ O que ele faz, para quem montar à mão:
 - áudio com `atrim=start=..:end=..` (tempo exato), `asetpts=PTS-STARTPTS` e `afade` de entrada e de saída de 30 ms (menos, se o trecho for muito curto);
 - todos os trechos num único `concat` (`v=1:a=1`; sem faixa de áudio, `v=1:a=0`, como num corte por cena de uma gravação de tela muda);
 - ignora capa embutida (`attached_pic`) e usa `r_frame_rate` quando a taxa média vem `0/0`;
-- áudio em AAC a 192 kbps: sem `-b:a`, um som mono sai a 69 kbps, e num tom que para de repente o codificador subiu o nível 4 dB nos últimos 30 ms (conferido em 2026-12-25);
+- áudio em AAC a 192 kbps (64 kbps por canal acima de estéreo): sem `-b:a`, um som mono sai a 69 kbps, e num tom que para de repente o codificador subiu o nível 4 dB nos últimos 30 ms (conferido em 2026-12-25);
 - os argumentos vão em lista para o FFmpeg (nada passa pelo shell, então espaço, acento, apóstrofo e dois-pontos no nome não precisam de escape).
 
 Origem VFR: normalizar para CFR antes (regra da `video-base`); o script usa a taxa média do vídeo. Mais de uma origem: igualar resolução, fps, `pix_fmt` e áudio antes, ou o `concat` falha.

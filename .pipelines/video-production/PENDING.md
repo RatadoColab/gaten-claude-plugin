@@ -30,5 +30,12 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 ## P-005 — Scripts da `effects` param em origem RGB e em Opus para MOV
 - Registrada em: 2026-12-25 (fase 14)
 - Contexto: as correções da revisão da fase 14 (D59) foram testadas também nos scripts da `effects` (fase 13, fechada): `reframe.py` e `hide.py` param com erro do FFmpeg numa origem H.264 em RGB (`color_space` `gbr`, comum em gravação de tela sem perda), e o `reframe.py` para com áudio Opus e saída `.mov`; com `%d` no nome da saída, os quadros de conferência não são gravados e nada avisa. Nos dois primeiros casos nada é entregue errado: o script sai com `ERRO:`. O `join.py` e o `speed.py` não foram testados com essas entradas.
-- Dono: sem dono (sugestão: corrigir na fase 15, que encadeia as skills, ou na 18)
+- Fase 15 (2026-12-25): não corrigida, por estar fora do escopo escrito da fase (D60). No comando `new-edit` os dois casos são contornados (intermediários em MP4, origem em RGB convertida antes).
+- Dono: sem dono (sugestão: corrigir na fase 18)
 - Pronto quando: os quatro scripts da `effects` passam nesses três casos ou o limite fica escrito na skill.
+
+## P-006 — Legenda depois de um corte, fora do comando `new-edit`
+- Registrada em: 2026-12-25 (fase 15)
+- Contexto: a transcrição tem os tempos do vídeo original, e nenhuma skill explica como reajustá-los depois de cortar, acelerar ou pôr abertura. O comando `new-edit` traz um script para isso (`retime.py`, D60). Quem pede em linguagem natural ("tire os silêncios e coloque legenda"), sem o comando, passa pelo router e não vê esse script: a legenda pode sair fora do tempo, ou o Claude pode transcrever o vídeo editado de novo.
+- Dono: sem dono (sugestão: mover o script para `references/` da `transcription` ou da `captions`, com o comando apontando para lá, antes da homologação da fase 19)
+- Pronto quando: as skills `cutting` e `captions` apontam para o reajuste dos tempos, ou o limite fica escrito nelas.

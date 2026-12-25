@@ -93,7 +93,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 12 | concluída | 2026-12-24 | `dd81204`, `d2125ae` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D55); 2 iterações e 1 confirmação do skill-creator (D54) | sem gasto externo; cerca de 5,3 milhões de tokens em subagentes (30 executores, 7 graders e 1 analyzer; sem a revisão) |
 | 13 | concluída | 2026-12-24 | `10c0736`, `f3bfc62` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 9 achados corrigidos (D57); 2 iterações e 1 confirmação do skill-creator (D56) | sem gasto externo; cerca de 7,5 milhões de tokens em subagentes (40 executores, 9 graders e 1 analyzer; sem a revisão) |
 | 14 | concluída | 2026-12-25 | `81c76f1`, `0e0b07d` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D59); 2 iterações e 1 confirmação do skill-creator (D58) | sem gasto externo; cerca de 6,1 milhões de tokens em subagentes (31 executores e 7 graders; sem a revisão) |
-| 15 | pendente | | | | |
+| 15 | concluída | 2026-12-25 | `66cc214`, o commit de correções e o de fechamento seguintes | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D61); 2 iterações e 1 confirmação do skill-creator (D60) | sem gasto externo; cerca de 7,8 milhões de tokens em subagentes (40 executores e 7 graders; sem a revisão) |
 | 16 | pendente | | | | |
 | 17 | pendente | | | | |
 | 18 | pendente | | | | |
@@ -601,6 +601,31 @@ As decisões marcadas "proposta" foram aprovadas pelo André no portão de 2026-
 - Opções: A) corrigir todos e confirmar (D43); B) só os que perdem dados do usuário ou entregam vídeo errado (1, 4, 5 e 9).
 - Decisão: A. Contraste mínimo de 3:1 no cartão liso e conferência separada para título e subtítulo; fim de cada faixa por duração, etiqueta `DURATION` ou último pacote; só quebra de linha de verdade divide o texto; PNG com nome livre (`-2`, `-3`) e nomes temporários fixos; lista de áudio por contêiner; RGB convertido com a matriz BT.709 e marcado; redução até caber na altura; palavra sem `start` ignorada. Os 10 casos foram reproduzidos e conferidos na estação. O mesmo exame nos scripts da `effects` achou falhas do mesmo tipo (P-005).
 - Arquivos afetados: `video-production/skills/domains/motion-graphics/SKILL.md` e `references/drawtext.md`, `PENDING.md`.
+
+## D60 — Comando `new-edit`: ordem das etapas, prévia, tempos da legenda, contagem de correções e fora do contexto
+- Data: 2026-12-25
+- Origem: execução da fase 15
+- Descrição: a fase precisava de escolhas que a spec deixa abertas: em que ordem as skills se encadeiam e onde ficam os intermediários; de onde sai a prévia; como a legenda acompanha um vídeo cortado, acelerado ou com abertura; o que conta como uma das 3 correções; como o comando aparece no Claude Code; como simular a conversa nos casos.
+- Opções: A) as escolhas abaixo; B) encadear tudo num único filtergraph (perde a conferência que cada script faz); C) fazer a prévia com a cadeia inteira numa cópia de 720 px e repetir tudo no original (dobra o trabalho, e as medidas em pixels mudam).
+- Decisão: A (modo autônomo).
+  - Ordem: imagem (`quality`, antes do corte, porque o pulo de um corte parece tremido), corte e junção, efeitos, cor, título ou abertura, som, legenda queimada, exportação (D46, D52 a D59). Cada etapa grava em `.video-production-tmp/new-edit/<base>/`; em `edit/` ficam inventário, transcrição, EDL, legenda, prévia e final.
+  - Prévia: `edit/<base>-preview.mp4` (nome da tabela da spec da fase, e não o `-previa` das skills), inteira, reduzida do vídeo da última etapa antes da legenda, com a legenda desenhada por último e as mesmas marcas de cor da exportação.
+  - Legenda queimada antes da exportação: a exportação não pode mudar o tamanho depois dela (invariante 3), então o tamanho final é lido numa prévia do `export.py` e aplicado antes da legenda.
+  - Tempos da transcrição: nenhuma skill reajustava o JSON depois de um corte. O comando traz um script (`retime.py`) que aplica a EDL, o começo do clipe, a velocidade e a abertura. Fora do comando, a lacuna continua (P-006).
+  - 3 correções na edição inteira, prévia e final somadas (leitura mais restrita de RF-22), contadas em `estado.md`.
+  - `disable-model-invocation: true`: a descrição do comando não entra no contexto, então só o router aparece em todo turno (RNF-1) e o comando não disputa disparo com ele (fase 16). Conferido na página de comandos do Claude Code em 2026-12-25. A `description` fica em inglês, como diz a spec da fase; ela aparece no menu `/` para o usuário.
+  - Casos: argumento, respostas às perguntas e resposta ao plano no próprio `prompt`; `ca-11` com o F1 e a transcrição semeada (D23); `dims` da prévia pelo nome `F1-preview.mp4`; `ct-34` com pausa, título e som, para exercitar o encadeamento.
+  - `render_edl.py` da `cutting` (fase 06) passa a codificar o som a 192 kbps: sem `-b:a`, um áudio mono saía a 69 kbps e o tom subia 4 dB antes de cada pausa (achado pelo grader da iteração 1, conferido na estação). Uma linha, sem reabrir a fase: `ct-04`, `ct-06` e `ct-38` conferidos por script.
+  - P-005 fica para a fase 18: não está no escopo da 15. No comando, os intermediários são sempre MP4 (o caso Opus para MOV não ocorre) e uma origem em RGB vira `yuv420p` antes da primeira etapa.
+- Arquivos afetados: `video-production/commands/new-edit.md`, `video-production/evals/skills/new-edit/`, `video-production/tests/test-new-edit-frontmatter.sh`, `video-production/tests/test-evals-values.sh`, `video-production/skills/domains/cutting/references/many-cuts.md`, `PENDING.md`.
+
+## D61 — Achados da revisão da fase 15
+- Data: 2026-12-25
+- Origem: code-review
+- Descrição: a revisão `high` de `05a8807..66cc214` trouxe 10 achados (7 importantes, 3 menores), nenhum crítico ou alto. Importantes: o corte abria o vídeo que está na EDL (a origem) e perdia a etapa de imagem feita antes; o título junto com a palavra pedia um JSON que dependia de um vídeo ainda não gerado; no `retime.py`, palavra de duração zero sumia, palavra sem tempo (whisperx) quebrava o script e um clipe sem fala apagava o tempo por palavra dos outros; o começo do clipe numa junção com transição era somado depois da velocidade; ao refazer uma etapa, os intermediários velhos faziam os scripts parar ou repetiam o defeito. Menores: 192 kbps fixos reduziam a taxa de um áudio 5.1; o aviso das permissões vinha depois do primeiro pedido; um caso do teste do frontmatter podia passar no macOS sem testar nada.
+- Opções: A) corrigir todos e confirmar (D43); B) só os importantes.
+- Decisão: A. EDL gerada de novo ou com `sources` trocado quando algo vem antes do corte; dois JSON de tempos, um para o título e um para a legenda; `--clipe` no `retime.py`, com a conta na ordem certa; saídas reprovadas vão para `reprovado-<n>/` antes de refazer; 64 kbps por canal acima de estéreo; aviso antes do inventário; `ENVIRON` no lugar de `awk -v`. O `retime.py` ganhou teste próprio (`tests/test-new-edit-retime.sh`, 20 assertivas), além do escopo escrito da fase. Sem segunda rodada: nenhum achado crítico ou alto (D43).
+- Arquivos afetados: `video-production/commands/new-edit.md`, `video-production/skills/domains/cutting/references/many-cuts.md`, `video-production/tests/test-new-edit-frontmatter.sh`, `video-production/tests/test-new-edit-retime.sh`.
 
 ## Riscos e pontos a validar
 

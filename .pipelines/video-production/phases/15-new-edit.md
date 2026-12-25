@@ -31,6 +31,7 @@ Fases 04 e 06 a 14 concluídas.
 | Fluxo do comando e relatório final | `.claude/specs/video-production.md:205-207` | 2026-12-22 |
 | Saídas de CT-22, CA-11 e CT-34 | `.claude/specs/video-production.md:392`, `:342-345`, `:404` | 2026-12-22 |
 | Formato de comando do repositório (frontmatter `description`, `argument-hint`, `allowed-tools`) | `fullstack-development/commands/pipeline-ptp.md:1-5` | 2026-12-22 |
+| `allowed-tools` só aprova antes, não restringe; `disable-model-invocation: true` tira a descrição do contexto | https://code.claude.com/docs/en/slash-commands | 2026-12-25 |
 
 ## Requisitos não funcionais
 
@@ -116,3 +117,4 @@ D7, D16 e D23 do `PLAN.md`.
 ## Emendas
 
 - 2026-12-23 — origem D43 (pedido do André, antes da fase 07) — *Método* e *Revisão*: `without_skill` só na iteração 1; uma rodada de revisão `high`, a segunda só com achado grave; uma ou duas fases por sessão; confirmação com 1 execução por caso depois das correções. *Escopo* e *Pronto quando* sem mudança.
+- 2026-12-25 — origem D60 e D61 — *Escopo*, só acréscimos: `tests/test-new-edit-retime.sh` (teste do script de tempos que o comando traz) e uma linha do `render_edl.py` da `cutting` (taxa do som). *Pronto quando* sem mudança.
