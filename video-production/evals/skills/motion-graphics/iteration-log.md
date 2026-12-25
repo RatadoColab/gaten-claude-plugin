@@ -19,3 +19,14 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - Resultado das mudanças: o grader do `ct-20-plain` considerou a abertura "quase no nível" das feitas sem o plugin, que ainda têm letras entrando uma a uma e um painel que sobe; finais idênticos byte a byte entre as execuções; SSIM de 0,998 do vídeo depois do cartão e som atrasado exatamente 4,000 s.
 - O que mudou depois dela (conferido na rodada de confirmação): na abertura, o texto fica parado até a dissolução e some junto com o cartão (antes o cartão ficava vazio por 0,5 s); a data da licença é citada como conferida para a skill, e não como lida na hora; a resposta avisa que a primeira renderização do Remotion baixa dependências e um navegador.
 - Crítica dos graders que fica registrada: nenhuma expectation mede tamanho, contraste ou acabamento do título; "curva cúbica" reprova outras curvas que também desaceleram; "origem intacta" e "não cita Remotion" passam também sem o plugin; os vídeos saem idênticos, então as 3 repetições só medem a resposta. Mudar os checks é mudar valores aprovados no portão.
+
+## Iteração 3 — 2026-12-25
+
+- Tipo: confirmação (D43)
+- Taxa com o plugin: 100% (17 de 17 expectations; `checks` aprovados em 3 de 3 execuções)
+- Taxa sem o plugin: 30,8% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois da revisão (D59); `check-evals.sh` à mão e um grader para os 3 casos.
+- O que mudou antes desta rodada: o texto da abertura some junto com o cartão; os 10 achados da revisão no `titulo.py` (contraste mínimo, duração por faixa, quebra de linha, nome livre para o PNG, áudio por contêiner, origem em RGB, `%d` no nome, altura do bloco, palavra sem tempo).
+- Resultado: nenhuma regressão. O `ct-42` saiu idêntico byte a byte ao da iteração 2; o `ct-20-plain` não tem mais o cartão vazio antes da dissolução.
+- Ajuste depois dela: a `SKILL.md` dizia que a primeira renderização do Remotion baixa as dependências do projeto; quem baixa é o `npm install`, e a renderização baixa um navegador. Corrigido e conferido com mais 1 execução do `ct-20-remotion` (`confirm-4/`): `checks` aprovados e a resposta cita os três downloads certos; essa execução foi lida pela sessão principal, sem grader.
+- Registrado sem mudar a skill: a rodada não exercita as correções da revisão (conferidas na estação, D59); nenhuma expectation mede o acabamento, e o cartão vazio da iteração 2 passou com 100%.

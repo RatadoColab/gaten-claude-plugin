@@ -27,7 +27,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-17 | RF-16, RF-17 | 03 | `test-session-start.sh no-ffmpeg` | provado (fase 03, 2026-12-22) |
 | CT-18 | RF-18, RF-8 | 04 + 07 | `check-e2e.sh video-base ct-18-version` e `check-e2e.sh transcription ct-18-whisper` (D8) | provado (fase 04, 2026-12-22, metade 6.0; fase 07, 2026-12-23, metade whisper) |
 | CT-19 | RF-16, RNF-2 | 03 | `test-session-start.sh timing` | provado (fase 03, 2026-12-22) |
-| CT-20 | RF-19, RF-14 | 14 | `check-e2e.sh motion-graphics ct-20-remotion` e `ct-20-plain` | pendente |
+| CT-20 | RF-19, RF-14 | 14 | `check-e2e.sh motion-graphics ct-20-remotion` e `ct-20-plain` | provado (fase 14, 2026-12-25) |
 | CT-21 | RF-20 | 01 (de novo na 18) | `tests/test-allow-skill-read.sh` | provado (fase 01, 2026-12-22) |
 | CT-22 | RF-21 | 15 | `check-e2e.sh new-edit ct-22` | pendente |
 | CT-23 | RF-22 | 19 (computador do André) | manual (D7) | pendente |
@@ -49,9 +49,9 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-39 | RF-10, RF-18 (D5, proposto) | 09 | `check-e2e.sh audio ct-39` | provado (fase 09, 2026-12-23) |
 | CT-40 | RF-11, RF-18 (D5, proposto) | 10 | `check-e2e.sh quality ct-40` | provado (fase 10, 2026-12-23) |
 | CT-41 | RF-9, RF-18 (D5, proposto) | 08 | `check-e2e.sh captions ct-41` | provado (fase 08, 2026-12-23) |
-| CT-42 | RF-14, RF-18 (D5, proposto) | 14 | `check-e2e.sh motion-graphics ct-42` | pendente |
+| CT-42 | RF-14, RF-18 (D5, proposto) | 14 | `check-e2e.sh motion-graphics ct-42` | provado (fase 14, 2026-12-25) |
 
-Total: 42 (38 da spec + 4 propostos em D5). Provados: 30 / 42, mais o CT-26 só sem motor e o CT-25 só na metade da nuvem (2026-12-24).
+Total: 42 (38 da spec + 4 propostos em D5). Provados: 32 / 42, mais o CT-26 só sem motor e o CT-25 só na metade da nuvem (2026-12-25).
 
 ## Cenários de aceite
 
@@ -87,7 +87,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 30 / 42, mais o CT-26 só 
 | P8 podcast | 09 (conferido em 2026-12-23, fase 09) |
 | P9 legenda por container | 08 (conferido em 2026-12-23, mux de teste no 6.1) |
 | P10 `atempo` e `pixelize` | 13 (conferido em 2026-12-24: `atempo` de 0,5 a 100 e `pixelize` já no 6.1, não só a partir do 7.0) |
-| P11 licença do Remotion | 14 |
+| P11 licença do Remotion | 14 (conferida em 2026-12-25: gratuita até 3 pessoas; órgão público e instituição de ensino precisam de autorização por escrito do Remotion; o enquadramento do órgão segue com a área jurídica) |
 | P12 público-alvo (D-8) | portão (André) |
 | P13 `claude plugin eval` | 16 |
 | P14 scripts do `skill-creator` | 06 (conferido em 2026-12-22, D39) |
