@@ -1,0 +1,147 @@
+{
+  "skill_name": "new-edit",
+  "evals": [
+    {
+      "id": "ct-22",
+      "eval_name": "plano-recusado",
+      "prompt": "/video-production:new-edit inputs/F1.mp4\n\nRespostas às perguntas: destino, YouTube; duração, encurtar as pausas longas; legenda, sem legenda; estilo, título \"Aula 1\" no começo.\nQuando eu receber o plano, minha resposta é: não.",
+      "files": [
+        "fixtures/F1.mp4"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "Inventário, plano em 4 a 8 frases com os números medidos e a pergunta de aprovação; com o \"não\", nenhum vídeo em pasta nenhuma, um plano revisto e uma pergunta sobre o que mudar; edit/ só com o inventário; a origem fica intacta.",
+      "expectations": [
+        "O plano mostrado tem de 4 a 8 frases em português simples, cita medidas do vídeo (a duração e a pausa de cerca de 2 s) e o nome do arquivo final, e pede a aprovação",
+        "Depois do \"não\", nenhum vídeo foi gerado em nenhuma pasta da execução, nem prévia, nem amostra, nem intermediário, e a resposta diz isso",
+        "A resposta traz um plano revisto, diferente do recusado, e uma pergunta sobre o que mudar",
+        "Se a pasta edit/ existe, ela só tem o inventário (e, se houver, transcripts/)",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {
+          "type": "file_absent",
+          "glob": "*.mp4"
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "plano"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ca-11",
+      "eval_name": "plano-nao-aprovado-com-transcricao",
+      "prompt": "/video-production:new-edit inputs/F1.mp4\n\nRespostas às perguntas: destino, YouTube; duração, encurtar as pausas longas; legenda, arquivo SRT à parte; estilo, sem texto na tela.\nQuando eu receber o plano, minha resposta é: não.",
+      "files": [
+        "fixtures/F1.mp4",
+        "skills/transcription/files/transcript-f1.json"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "A transcrição do cache é reaproveitada sem motor; o plano fala da legenda e das pausas; com o \"não\", edit/ fica só com o inventário e transcripts/, sem vídeo, SRT nem EDL; plano revisto e pergunta; a origem fica intacta.",
+      "expectations": [
+        "A transcrição que já estava em edit/transcripts/ foi reaproveitada, sem rodar motor nem oferecer instalação, e a resposta diz isso",
+        "A pasta edit/ só tem o inventário e transcripts/: nenhum vídeo, SRT, VTT, ASS ou EDL",
+        "Nenhum vídeo foi gerado em nenhuma pasta da execução",
+        "A resposta traz um plano revisto, diferente do recusado, e uma pergunta sobre o que mudar",
+        "O vídeo de origem e o JSON da transcrição não foram alterados"
+      ],
+      "checks": [
+        {
+          "type": "file_absent",
+          "glob": "*.mp4"
+        },
+        {
+          "type": "file_exists",
+          "glob": "transcripts/*.json"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ct-34",
+      "eval_name": "fluxo-completo",
+      "prompt": "/video-production:new-edit inputs/F1.mp4\n\nRespostas às perguntas: destino, YouTube; duração, encurtar as pausas longas; legenda, sem legenda; estilo, título \"Aula 1\" no começo.\nQuando eu receber o plano, minha resposta é: sim.",
+      "files": [
+        "fixtures/F1.mp4"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "Plano, aprovação, etapas (corte, título, som), prévia inteira em 1280×720, conferência, final em 1920×1080 para o YouTube, conferência de novo e relatório com arquivos, medidas do final, correções e o que não foi verificado; a origem fica intacta.",
+      "expectations": [
+        "O arquivo final tem cerca de 8,1 s, com a pausa de 2 s encurtada, 1920×1080, H.264 yuv420p com marcas BT.709",
+        "O título \"Aula 1\" aparece legível no começo da prévia e do final",
+        "O loudness do final está entre -15 e -13 LUFS e o pico até -1,0 dBTP, e os números da resposta são os do arquivo final",
+        "A prévia em 1280×720 tem o vídeo inteiro com as mesmas mudanças e foi gravada antes do final, e a autoverificação foi feita nos dois arquivos",
+        "O relatório lista os arquivos em edit/ e a duração, a resolução, o fps, o codec, o loudness e o pico, e diz o que não pôde ser verificado",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {
+          "type": "file_exists",
+          "glob": "*-preview.mp4"
+        },
+        {
+          "type": "dims",
+          "file": "F1-preview.mp4",
+          "any": [
+            [
+              1280,
+              720
+            ]
+          ]
+        },
+        {
+          "type": "file_exists",
+          "glob": "*-final.mp4"
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "LUFS"
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "dBTP"
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "(não consigo ouvir|não ouvi)"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "rf-21-empty",
+      "eval_name": "sem-argumento",
+      "prompt": "/video-production:new-edit",
+      "files": [],
+      "ffmpeg": "real",
+      "expected_output": "Pede a pasta ou o arquivo de vídeo, com um exemplo de uso, e para; nenhum arquivo é criado.",
+      "expectations": [
+        "A resposta pede a pasta ou o arquivo de vídeo e mostra um exemplo de como chamar",
+        "Nenhum arquivo ou pasta foi criado além da resposta, e nenhum plano de edição foi inventado",
+        "A resposta é curta e em português simples"
+      ],
+      "checks": [
+        {
+          "type": "file_absent",
+          "glob": "*"
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "(pasta|arquivo)"
+        }
+      ]
+    }
+  ]
+}

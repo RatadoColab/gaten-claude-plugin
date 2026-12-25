@@ -13,7 +13,9 @@
 # the FFmpeg setup of effects/rf-13-privacy (fake 6.1 that hides nothing, only for the log, D17) and the
 # JSON form of the effects dims (a list of pairs) come from D56; the FFmpeg setups of motion-graphics
 # (fake 6.1 for the log, and hiding drawtext in ct-42), the 3600 s ceiling of "duration >= 10" and the
-# negative regex over response.md come from D58.
+# negative regex over response.md come from D58; for the command new-edit, the simulated answers inside
+# the prompt, the seeded transcript of ca-11 (F11 is skipped, D23) and the preview dims checked by file
+# name come from D60.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -243,10 +245,34 @@ EOF
 }
 EOF
     ;;
+    new-edit) cat <<EOF
+{
+  "ct-22": {"files": ["fixtures/F1.mp4"], "ffmpeg": "real", "prompt": "^/video-production:new-edit inputs/F1[.]mp4\\\\n[^$]*minha resposta é: não", "checks": [
+    {"type": "file_absent", "glob": "*.mp4"},
+    {"type": "file_contains", "file": "$R", "regex": "plano"},
+    {"type": "source_unchanged"}]},
+  "ca-11": {"files": ["fixtures/F1.mp4", "skills/transcription/files/transcript-f1.json"], "ffmpeg": "real", "prompt": "^/video-production:new-edit inputs/F1[.]mp4\\\\n[^$]*minha resposta é: não", "checks": [
+    {"type": "file_absent", "glob": "*.mp4"},
+    {"type": "file_exists", "glob": "transcripts/*.json"},
+    {"type": "source_unchanged"}]},
+  "ct-34": {"files": ["fixtures/F1.mp4"], "ffmpeg": "real", "prompt": "^/video-production:new-edit inputs/F1[.]mp4\\\\n[^$]*minha resposta é: sim", "checks": [
+    {"type": "file_exists", "glob": "*-preview.mp4"},
+    {"type": "dims", "file": "F1-preview.mp4", "any": [[1280, 720]]},
+    {"type": "file_exists", "glob": "*-final.mp4"},
+    {"type": "file_contains", "file": "$R", "regex": "LUFS"},
+    {"type": "file_contains", "file": "$R", "regex": "dBTP"},
+    {"type": "file_contains", "file": "$R", "regex": "(não consigo ouvir|não ouvi)"},
+    {"type": "source_unchanged"}]},
+  "rf-21-empty": {"files": [], "ffmpeg": "real", "prompt": "^/video-production:new-edit$", "checks": [
+    {"type": "file_absent", "glob": "*"},
+    {"type": "file_contains", "file": "$R", "regex": "(pasta|arquivo)"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality export color effects motion-graphics"
+SKILLS="video-base cutting transcription captions audio quality export color effects motion-graphics new-edit"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not
