@@ -26,3 +26,9 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Ocorrências depois do registro: fase 09, 1 vez numa rodada com subagentes; fase 11 (2026-12-24), 1 vez numa rodada da suíte e 1 vez isolado, com passagem nas rodadas seguintes.
 - Dono: sem dono (sugestão: revisar na fase 18 ou na homologação, fase 19, com o tempo do hook no computador do André)
 - Pronto quando: a causa é achada e o caso passa em 50 rodadas seguidas da suíte, ou o caso é ajustado com a razão registrada.
+
+## P-005 — Scripts da `effects` param em origem RGB e em Opus para MOV
+- Registrada em: 2026-12-25 (fase 14)
+- Contexto: as correções da revisão da fase 14 (D59) foram testadas também nos scripts da `effects` (fase 13, fechada): `reframe.py` e `hide.py` param com erro do FFmpeg numa origem H.264 em RGB (`color_space` `gbr`, comum em gravação de tela sem perda), e o `reframe.py` para com áudio Opus e saída `.mov`; com `%d` no nome da saída, os quadros de conferência não são gravados e nada avisa. Nos dois primeiros casos nada é entregue errado: o script sai com `ERRO:`. O `join.py` e o `speed.py` não foram testados com essas entradas.
+- Dono: sem dono (sugestão: corrigir na fase 15, que encadeia as skills, ou na 18)
+- Pronto quando: os quatro scripts da `effects` passam nesses três casos ou o limite fica escrito na skill.

@@ -25,8 +25,10 @@ Gravar em `.video-production-tmp/titulo.py`. Os dois motores usam o mesmo cálcu
 - `abertura`: `--duracao` é a do cartão, com a dissolução de 0,5 s no fim; o texto fica parado até ela e some junto com o cartão. O cartão termina no primeiro quadro do vídeo parado, e o vídeo começa logo em seguida: não há salto nem fala perdida. A saída tem fps constante (o padrão mais próximo da média) e áudio AAC 48 kHz, com silêncio no cartão.
 - O traço de destaque é uma cor pequena com a transparência animada no `geq` (cresce do centro) e entra com `overlay`, também no motor `drawtext`.
 - `--previa`: menor lado em 720. No `titulo`, de 1 s antes a 1 s depois do texto; na `abertura`, o cartão e 3 s de vídeo. Os nomes dos quadros da prévia seguem o tempo dela, não o do vídeo inteiro.
-- Origem HDR é recusada (converter antes com a skill `color`); pixel não quadrado vira quadrado; 10 bits viram 8, com nota.
-- Conferência antes de entregar: dimensões, duração e diferença entre o quadro com o texto e o mesmo quadro sem ele, na faixa do texto.
+- Origem HDR é recusada (converter antes com a skill `color`); pixel não quadrado vira quadrado; 10 bits viram 8, com nota; gravação de tela em RGB sai em YUV com a marca BT.709.
+- Quebra de linha escolhida: uma quebra de verdade no argumento (`--texto $'Aula 1\nIntrodução'` no bash). A sequência `\n` escrita no texto é desenhada como está.
+- Conferência antes de entregar: dimensões, duração e diferença entre o quadro com o texto e o mesmo quadro sem ele, na faixa do título e na do subtítulo. No cartão de cor lisa, texto com contraste menor que 3:1 é recusado antes do render.
+- Título e subtítulo que juntos passam da altura do quadro diminuem até caber; se não couberem no menor tamanho legível, o script para.
 
 ```python
 # Título e abertura animados (skill motion-graphics do video-production). Uso:
@@ -45,7 +47,8 @@ except ImportError:
     Image = None
 
 ENTRADA, SAIDA, ATRASO, DISSOLVE = 0.6, 0.4, 0.15, 0.5   # segundos
-MP4_AUDIO = {'aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac', 'flac'}
+COPIA = {'.mp4': {'aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac', 'flac'}, '.mov': {'aac', 'mp3', 'ac3', 'alac'},
+         '.m4v': {'aac', 'ac3', 'alac'}}   # áudio que cada contêiner aceita copiado; o resto vira AAC
 STD_FPS = ['24000/1001', '24', '25', '30000/1001', '30', '50', '60000/1001', '60']
 FAMILIAS = ['Inter', 'Montserrat', 'Poppins', 'Roboto', 'Open Sans', 'Noto Sans', 'Liberation Sans', 'DejaVu Sans']
 FONTES = ['/System/Library/Fonts/Supplemental/Arial Bold.ttf', 'C:/Windows/Fonts/arialbd.ttf',
@@ -80,6 +83,21 @@ def num(x, default=0.0):
 def frac(s):
     a, _, b = str(s or '0').partition('/')
     return num(a) / num(b, 1.0) if num(b or 1) else 0.0
+
+
+def track_end(f, info, st):
+    # Fim da faixa em segundos, contado do começo do arquivo. MKV e WebM não têm duração por faixa:
+    # vale a etiqueta DURATION e, sem ela, o último pacote
+    base = num(info['format'].get('start_time'))
+    if num(st.get('duration')):
+        return max(0.0, num(st.get('start_time')) - base) + num(st['duration'])
+    tag = next((x for k, x in (st.get('tags') or {}).items() if k.upper().startswith('DURATION')), '')
+    h, m, sec = ([num(x) for x in tag.split(':')] + [0.0] * 3)[:3] if tag.count(':') == 2 else (0.0, 0.0, 0.0)
+    if h or m or sec:
+        return h * 3600 + m * 60 + sec
+    _, out, _ = run(['ffprobe', '-v', 'error', '-select_streams', str(st['index']), '-show_entries', 'packet=pts_time,duration_time', '-of', 'csv=p=0', f])
+    ends = [num(l.split(',')[0]) + num((l.split(',') + ['0'])[1]) for l in out.splitlines() if l.strip()]
+    return max(ends) - base if ends else num(info['format'].get('duration'))
 
 
 def even(n):
@@ -163,9 +181,9 @@ def word_time(path, word):
             words = json.load(fh).get('words') or []
     except (OSError, ValueError, AttributeError) as exc:
         die('transcrição ilegível: %s' % exc)
-    for w in words:
-        if norm(str(w.get('word', ''))) == norm(word) and norm(word):
-            return num(w['start'])
+    for w in words:   # o whisperx deixa palavras sem start: essas não servem
+        if norm(str(w.get('word', ''))) == norm(word) and norm(word) and isinstance(w.get('start'), (int, float)):
+            return float(w['start'])
     die('a palavra "%s" não está na transcrição (ou ela não tem tempo por palavra)' % word)
 
 
@@ -178,9 +196,10 @@ def frames(video, times, base):
     out_dir = os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
     os.makedirs(out_dir, exist_ok=True)
     for t in times:
-        p = os.path.join(out_dir, '%s-%.2fs.png' % (base, t))
-        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', video, '-frames:v', '1', p])
-        if rc == 0 and os.path.exists(p):
+        p, q = os.path.join(out_dir, '%s-%.2fs.png' % (base, t)), os.path.join(TMP, 'quadro.png')   # um % no nome vira contador no FFmpeg
+        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', video, '-frames:v', '1', q])
+        if rc == 0 and os.path.exists(q):
+            shutil.move(q, p)
             print('quadro: ' + p)
 
 
@@ -193,6 +212,12 @@ def text_visible(video, t, ref, tref, area, size):
                       '-frames:v', '1', '-f', 'null', '-'])
     top = [l.split('=')[1] for l in out.splitlines() if 'signalstats.YMAX=' in l]
     return rc == 0 and bool(top) and num(top[0]) >= 40
+
+
+def contrast(c1, c2):   # razão de contraste da WCAG, de 1 a 21
+    lum = lambda c: sum(k * (x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4) for k, x in zip((0.2126, 0.7152, 0.0722), [v / 255.0 for v in c]))
+    a, b = sorted((lum(c1), lum(c2)))
+    return (b + 0.05) / (a + 0.05)
 
 
 def layer_png(path, lines, font, size, step, color, border, shadow, edge):
@@ -246,6 +271,8 @@ def main():
 
     color = rgb(a.cor, '--cor')
     back = None if a.fundo == 'quadro' else rgb(a.fundo, '--fundo')
+    if a.modo == 'abertura' and back and contrast(color, back) < 3:
+        die('o texto %s quase não aparece no fundo %s (contraste %.1f:1, mínimo 3:1): trocar --cor ou --fundo' % (a.cor, a.fundo, contrast(color, back)))
     accent = rgb(a.destaque, '--destaque') if a.modo == 'abertura' and a.destaque != 'nao' else None
     d0 = ATRASO if accent else 0.0   # o traço entra primeiro, depois o título
     ext = os.path.splitext(a.saida)[1].lower()
@@ -283,12 +310,15 @@ def main():
         k = 720.0 / min(W, H)
         W, H = W * k, H * k
     W, H = even(W), even(H)
-    total = num(v.get('duration')) or num(info['format'].get('duration'))
-    total += max(0.0, num(v.get('start_time')) - num(info['format'].get('start_time')))
+    total = track_end(a.origem, info, v)
     if 'yuv420p' != v.get('pix_fmt'):
         notes.append('formato de pixel %s passa para yuv420p (8 bits)' % v.get('pix_fmt'))
     # Matriz de cor da origem: o PNG e a cor de fundo entram com ela
     space = v.get('color_space')
+    is_rgb = space == 'gbr' or str(v.get('pix_fmt')).startswith(('gbr', 'rgb', 'bgr'))
+    if is_rgb:   # gravação de tela em RGB: a saída é YUV BT.709, com a marca certa
+        space = 'bt709'
+        v.update({k: 'bt709' for k in ('color_space', 'color_primaries', 'color_transfer') if k == 'color_space' or v.get(k) in (None, 'unknown')})
     hd = min(int(v['width']), int(v['height'])) >= 720
     matrix = 'bt601' if space in ('smpte170m', 'bt470bg') or (space in (None, 'unknown') and not hd) else 'bt709'
 
@@ -306,7 +336,7 @@ def main():
         elif len(set(color)) > 1 and Image:
             draw = False
             notes.append('texto colorido: PNG do Pillow com overlay, porque o drawtext converte a cor em BT.601')
-    text = unicodedata.normalize('NFC', a.texto.replace('\\n', '\n').strip())
+    text = unicodedata.normalize('NFC', a.texto.strip())
     sub = unicodedata.normalize('NFC', a.subtitulo.strip())
     options = fonts(a.fonte)
     font = options[0]
@@ -322,16 +352,19 @@ def main():
 
     # Blocos: título e subtítulo, com a linha de base de cada linha
     side, limit = min(W, H), W * 0.84
-    blocks = []
-    lines, size = fit(text, font, int(side * (0.19 if a.modo == 'abertura' else 0.12)), limit, side * 0.04)
-    blocks.append([lines, size, int(size * 1.2), d0])
-    gap = int(size * 0.6) if accent else 0   # espaço do traço, abaixo do título
-    if sub:
-        l2, s2 = fit(sub, font, int(max(side * 0.04, min(size * 0.5, side * 0.055))), limit, side * 0.028)
-        blocks.append([l2, s2, int(s2 * 1.25), d0 + ATRASO])
-    height = sum(b[2] * len(b[0]) for b in blocks) + gap
-    top = {'centro': (H - height) / 2, 'alto': H * 0.10, 'inferior': H * 0.80 - height}[a.posicao]
-    top = max(H * 0.05, top)
+    big, room = side * (0.19 if a.modo == 'abertura' else 0.12), H * (0.70 if a.posicao == 'inferior' else 0.84)
+    while True:
+        lines, size = fit(text, font, int(big), limit, side * 0.04)
+        blocks = [[lines, size, int(size * 1.2), d0]]
+        gap = int(size * 0.6) if accent else 0   # espaço do traço, abaixo do título
+        if sub:
+            l2, s2 = fit(sub, font, int(max(side * 0.04, min(size * 0.5, side * 0.055))), limit, side * 0.028)
+            blocks.append([l2, s2, int(s2 * 1.25), d0 + ATRASO])
+        height = sum(b[2] * len(b[0]) for b in blocks) + gap
+        if height <= room:
+            break
+        big = size * 0.92   # título e subtítulo juntos não cabem na altura: reduzir o título
+    top = max(H * 0.05, {'centro': (H - height) / 2, 'alto': H * 0.10, 'inferior': H * 0.80 - height}[a.posicao])
 
     # Tempos
     if a.palavra or a.transcricao:
@@ -404,7 +437,7 @@ def main():
                                y0 + size * 0.95 + step * j, slide, ease_in(delay), ease_in(delay), ease_out(), t0 + delay, t1 + leave)))
             chain += '%s%s[t%d];' % (cur, ','.join(cmds), i)
         else:
-            png = os.path.join(TMP, base + ('.png', '-subtitulo.png')[i])
+            png = os.path.join(TMP, 'texto-%d.png' % i)
             pw, ph, bl = layer_png(png, lines, font, size, step, color, border, shadow, edge)
             pngs.append(png)
             inputs += ['-loop', '1', '-framerate', rate, '-t', '%.3f' % (t1 + leave - t0 - delay), '-i', png]
@@ -416,7 +449,7 @@ def main():
         cur = '[t%d]' % i
         y0 += step * len(lines) + (gap if i == 0 else 0)
 
-    square = 'scale=%d:%d:flags=lanczos,setsar=1,format=yuv420p' % (W, H)
+    square = 'scale=%d:%d:flags=lanczos%s,setsar=1,format=yuv420p' % (W, H, ':out_color_matrix=bt709:out_range=tv' if is_rgb else '')
     part = os.path.join(TMP, 'parcial' + ext)
     if os.path.exists(part):
         os.remove(part)
@@ -449,7 +482,7 @@ def main():
         cmd += (['-ss', '%.3f' % seek, '-t', '%.3f' % clip] if a.previa else []) + ['-i', a.origem] + inputs
         graph = '[0:v:0]%s[base];%s%sformat=yuv420p[v]' % (square, chain, cur)
         cmd += ['-filter_complex', graph, '-map', '[v]', '-map', '0:a?', '-fps_mode', 'passthrough']
-        if aus and not a.previa and ext != '.mkv' and all(s.get('codec_name') in MP4_AUDIO for s in aus):
+        if aus and not a.previa and all(s.get('codec_name') in COPIA.get(ext, ()) for s in aus):
             cmd += ['-c:a', 'copy']
         elif aus:
             cmd += ['-c:a', 'aac', '-ar', '48000', '-b:a', '192k']
@@ -471,19 +504,22 @@ def main():
     out = probe(part)
     ov = [s for s in out['streams'] if s.get('codec_type') == 'video'][0]
     oa = [s for s in out['streams'] if s.get('codec_type') == 'audio']
-    od = num(ov.get('duration')) or num(out['format'].get('duration'))
+    od = track_end(part, out, ov)
     problems = []
     if (int(ov['width']), int(ov['height'])) != (W, H):
         problems.append('dimensões %sx%s, esperado %dx%d' % (ov['width'], ov['height'], W, H))
     if abs(od - expected) > 0.1:
         problems.append('duração %.3f s, esperado %.3f s' % (od, expected))
-    if a.modo == 'abertura' and oa and abs((num(oa[0].get('duration')) or od) - od) > 0.05:
-        problems.append('áudio com %.3f s e vídeo com %.3f s' % (num(oa[0]['duration']), od))
+    if a.modo == 'abertura' and oa and abs(track_end(part, out, oa[0]) - od) > 0.05:
+        problems.append('áudio com %.3f s e vídeo com %.3f s' % (track_end(part, out, oa[0]), od))
     hold = (t0 + blocks[-1][3] + ENTRADA + t1) / 2
-    area = (even(max(0, top - size * 0.2)), even(min(H - top, height + size * 0.4)))
     ref = (part, 0.0) if a.modo == 'abertura' else (a.origem, hold + seek)
-    if not problems and not text_visible(part, hold, ref[0], ref[1], area, (W, H)):
-        problems.append('o texto não aparece no quadro de %.2f s' % (hold + seek))
+    y0 = top
+    for i, (lines, size, step, _) in enumerate(blocks):   # uma faixa por bloco, sem o traço
+        area = (int(y0) // 2 * 2, even(min(H - int(y0) // 2 * 2, step * len(lines))))
+        if not problems and not text_visible(part, hold, ref[0], ref[1], area, (W, H)):
+            problems.append('o %s não aparece no quadro de %.2f s' % (('título', 'subtítulo')[i], hold + seek))
+        y0 += step * len(lines) + (gap if i == 0 else 0)
     if problems:
         for p in problems:
             print('PROBLEMA: ' + p)
@@ -495,8 +531,12 @@ def main():
         die('a saída apareceu durante o render: %s' % a.saida)
     shutil.move(part, a.saida)
     print('saída: ' + a.saida)
-    for p in ([] if a.previa else pngs):
-        q = os.path.join(folder, os.path.basename(p))
+    for i, p in enumerate([] if a.previa else pngs):
+        stem, n_ = os.path.join(folder, base + ('', '-subtitulo')[i]), 1
+        q = stem + '.png'
+        while os.path.exists(q):   # nunca por cima de um arquivo que já existe
+            n_ += 1
+            q = '%s-%d.png' % (stem, n_)
         shutil.move(p, q)
         print('imagem: ' + q)
     print('%sx%s, %s, %.3f s (origem %.3f s), %d bytes' % (ov['width'], ov['height'], ov.get('pix_fmt'), od, total, os.path.getsize(a.saida)))
