@@ -93,7 +93,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 12 | concluída | 2026-12-24 | `dd81204`, `d2125ae` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D55); 2 iterações e 1 confirmação do skill-creator (D54) | sem gasto externo; cerca de 5,3 milhões de tokens em subagentes (30 executores, 7 graders e 1 analyzer; sem a revisão) |
 | 13 | concluída | 2026-12-24 | `10c0736`, `f3bfc62` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 9 achados corrigidos (D57); 2 iterações e 1 confirmação do skill-creator (D56) | sem gasto externo; cerca de 7,5 milhões de tokens em subagentes (40 executores, 9 graders e 1 analyzer; sem a revisão) |
 | 14 | concluída | 2026-12-25 | `81c76f1`, `0e0b07d` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D59); 2 iterações e 1 confirmação do skill-creator (D58) | sem gasto externo; cerca de 6,1 milhões de tokens em subagentes (31 executores e 7 graders; sem a revisão) |
-| 15 | concluída | 2026-12-25 | `66cc214`, o commit de correções e o de fechamento seguintes | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D61); 2 iterações e 1 confirmação do skill-creator (D60) | sem gasto externo; cerca de 7,8 milhões de tokens em subagentes (40 executores e 7 graders; sem a revisão) |
+| 15 | concluída | 2026-12-25 | `66cc214`, `6cf4768` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D61); 2 iterações e 1 confirmação do skill-creator (D60) | sem gasto externo; cerca de 7,8 milhões de tokens em subagentes (40 executores e 7 graders; sem a revisão) |
 | 16 | pendente | | | | |
 | 17 | pendente | | | | |
 | 18 | pendente | | | | |
