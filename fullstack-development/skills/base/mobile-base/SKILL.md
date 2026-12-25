@@ -16,10 +16,12 @@ Princípios de arquitetura e boas práticas gerais aplicáveis ao desenvolviment
 | Camada | Responsabilidade | Exemplos |
 |---|---|---|
 | **UI / Presentation** | Estado visual, interação do usuário | Composables, Widgets, ViewModels, BLoC/Cubit |
-| **Domain** | Regras de negócio puras, independente de plataforma | UseCases, entidades, interfaces de repositório |
-| **Data** | Acesso a dados externos (API, banco local, prefs) | Repositories, DAOs, DataSources, API clients |
+| **Domain** (opcional) | Regras de negócio puras, independente de plataforma | UseCases, entidades, interfaces de repositório |
+| **Data** | Acesso a dados externos (API, banco local, prefs) | Repositories, DAOs, DataSources/Services, API clients |
 
-- **Fluxo:** UI → ViewModel/BLoC → UseCase → Repository → DataSource
+> Os guias oficiais (Android e Flutter) tratam **UI** e **Data** como obrigatórias e **Domain** como opcional: criar UseCases só quando há lógica complexa, combinação de vários repositórios ou reuso entre ViewModels. Sem domain, o ViewModel chama o Repository direto.
+
+- **Fluxo:** UI → ViewModel/BLoC → (UseCase) → Repository → DataSource; estado desce, eventos sobem (unidirectional data flow)
 - **Dependência:** camadas externas dependem das internas; domain nunca importa data ou UI
 - **Testabilidade:** domain e data testáveis sem framework de UI
 
@@ -27,14 +29,15 @@ Princípios de arquitetura e boas práticas gerais aplicáveis ao desenvolviment
 
 | Stack | Padrão de apresentação | Gerência de estado |
 |---|---|---|
-| Android nativo | MVVM | ViewModel + StateFlow / SharedFlow |
-| Flutter | MVVM ou BLoC | Riverpod / BLoC+Cubit / Provider |
+| Android nativo | MVVM | ViewModel + StateFlow |
+| Flutter | MVVM (guia oficial) ou BLoC | Riverpod (default) / BLoC+Cubit; Provider só em legado |
 
 ## Gerenciamento de Estado
 
 - Estado **imutável** — nunca mutar a instância; emitir novo objeto
 - **Single source of truth:** ViewModel/BLoC como dono do estado; UI apenas observa e despacha eventos
-- Separar **UI state** (o que renderizar) de **UI events** (navegação, snackbars — consumir uma vez após exibir)
+- **Eventos vindos do ViewModel viram estado:** navegação após validação, snackbar e similares são campos do UI state (ex.: `userMessage: String?`); a UI exibe e avisa o ViewModel para limpar (`userMessageShown()`). Evitar `Channel`/`SharedFlow` para eventos one-off: se a UI não estiver coletando, o evento se perde
+- Ações iniciadas pelo usuário que só mexem na UI (ex.: botão "Ajuda" que navega) ficam na própria UI, via callback
 
 ## Tratamento de Estados Obrigatórios
 
@@ -47,26 +50,35 @@ Toda tela deve tratar explicitamente os quatro estados:
 | **Vazio** | Ilustração + call-to-action (nunca tela em branco) |
 | **Sucesso** | Conteúdo renderizado |
 
-Modelar com sealed class em Kotlin ou classe selada/union em Dart:
+Modelar com sealed class em Kotlin (`data object` para casos sem dados, Kotlin 1.9+) ou `sealed class` em Dart 3, com `switch` exaustivo:
 
 ```kotlin
-sealed class UiState<out T> {
-    object Loading : UiState<Nothing>()
-    data class Success<T>(val data: T) : UiState<T>()
-    data class Error(val message: String) : UiState<Nothing>()
+sealed interface UiState<out T> {
+    data object Loading : UiState<Nothing>
+    data object Empty : UiState<Nothing>
+    data class Success<T>(val data: T) : UiState<T>
+    data class Error(val message: String) : UiState<Nothing>
 }
+```
+
+```dart
+sealed class UiState<T> {}
+class Loading<T> extends UiState<T> {}
+class Empty<T> extends UiState<T> {}
+class Success<T> extends UiState<T> { Success(this.data); final T data; }
+class Failure<T> extends UiState<T> { Failure(this.message); final String message; }
 ```
 
 ## Ciclo de Vida
 
 **Android:**
-- Coletar Flows com `repeatOnLifecycle(Lifecycle.State.STARTED)` — evita coletas em background
-- Preferir `viewLifecycleOwner` a `this` em Fragments
-- Cancelar jobs filhos ao destruir o componente via `viewModelScope`
+- Compose: coletar Flows com `collectAsStateWithLifecycle()` (pausa a coleta em background); não iniciar/parar coleta manualmente por evento de ciclo de vida
+- Views/Fragments: `repeatOnLifecycle(Lifecycle.State.STARTED)` com `viewLifecycleOwner` (não `this`)
+- Lançar trabalho do ViewModel em `viewModelScope`: é cancelado automaticamente em `onCleared()`
 
 **Flutter:**
 - Chamar `dispose()` para cancelar `StreamSubscription`, `AnimationController` e `TextEditingController`
-- Nunca chamar `setState()` após `dispose()` — verificar `mounted` antes de atualizar estado assíncrono
+- Depois de um `await`, checar antes de usar o contexto: `mounted` para o `context` do próprio `State` (inclusive antes de `setState()`), `context.mounted` para um `BuildContext` recebido como argumento. O lint `use_build_context_synchronously` aponta os casos
 
 **Regra geral:** não vazar referências a contextos/atividades; toda operação I/O em coroutine ou async.
 
