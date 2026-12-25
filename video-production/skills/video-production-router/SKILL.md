@@ -25,6 +25,7 @@ Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relat
 - A `video-base` vale para todo pedido; as skills de domínio só acrescentam o que é próprio da tarefa.
 - Pedido de código de aplicação (player, upload, componente que exibe vídeo) não é edição de vídeo: este índice não se aplica.
 - Nada é instalado nem baixado sem aprovação do usuário.
+- Projeto Remotion (`remotion=sim` na linha do contexto, ou dependência `remotion` ou `@remotion/...` no `package.json` da pasta do projeto): a composição e a renderização de gráficos animados ficam com as skills oficiais do Remotion (`remotion-dev/skills`), com o aviso de licença da skill `motion-graphics`; as skills deste plugin continuam valendo para o pós-processamento com FFmpeg (cortar, juntar, som, cor, legenda, exportar). Pedido que não cria gráfico animado segue a tabela normalmente.
 
 ## Tabela de skills
 
@@ -39,3 +40,4 @@ Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relat
 | export | exportar ou converter o vídeo final para um destino (YouTube, Shorts, Reels, TikTok, WhatsApp, apresentação), MP4, WebM ou GIF, reduzir para caber num tamanho (MB), escolher codec (H.264, HEVC, AV1) ou encoder de hardware, arquivo mestre, proxies para editar, miniatura | domains/export/SKILL.md |
 | color | corrigir ou ajustar a cor, brilho, contraste, saturação ou balanço de branco, aplicar uma LUT (.cube), tom de pele, igualar a cor de vários clipes, converter BT.601 ou HDR para SDR (BT.709) | domains/color/SKILL.md |
 | effects | juntar vídeos com transição (fade, dissolve, wipe), picture-in-picture, logo ou vídeo por cima, fundo verde (chroma key), zoom e Ken Burns, acelerar ou câmera lenta, deixar vertical (9:16) para Reels, Shorts ou TikTok, esconder dados pessoais (placa, documento, rosto, tela), vinheta e granulação | domains/effects/SKILL.md |
+| motion-graphics | criar abertura (intro) ou vinheta animada, colocar título, nome ou texto animado no vídeo, cartão de texto, texto que entra junto com a palavra falada, Remotion, diagrama animado | domains/motion-graphics/SKILL.md |

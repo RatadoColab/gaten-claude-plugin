@@ -31,7 +31,7 @@ Um PNG é RGB. O `overlay` converte para YUV com a matriz BT.601 se ninguém dis
 [1:v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[logo];[0:v][logo]overlay=W-w-40:40,format=yuv420p[v]
 ```
 
-O `yuva420p` mantém a transparência. Logo grande demais: `scale=<largura em px>:-1`, com a largura calculada pela da base (10% a 15% dela). Ponteiros para títulos animados e textos: skill `motion-graphics`, quando estiver no router.
+O `yuva420p` mantém a transparência. Logo grande demais: `scale=<largura em px>:-1`, com a largura calculada pela da base (10% a 15% dela). Títulos animados e textos: skill `motion-graphics`.
 
 ## Chroma key (fundo verde ou azul)
 

@@ -11,7 +11,9 @@
 # the JSON form of the export values (dims as a list of pairs, 10 MB as 10485760 bytes) come from D52;
 # the prompt of color/ct-33-missing and its single input file (the LUT path does not exist) come from D54;
 # the FFmpeg setup of effects/rf-13-privacy (fake 6.1 that hides nothing, only for the log, D17) and the
-# JSON form of the effects dims (a list of pairs) come from D56.
+# JSON form of the effects dims (a list of pairs) come from D56; the FFmpeg setups of motion-graphics
+# (fake 6.1 for the log, and hiding drawtext in ct-42), the 3600 s ceiling of "duration >= 10" and the
+# negative regex over response.md come from D58.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -220,10 +222,31 @@ EOF
 }
 EOF
     ;;
+    motion-graphics) cat <<EOF
+{
+  "ct-20-remotion": {"files": ["fixtures/F1.mp4", "skills/motion-graphics/files/remotion-project/package.json"], "ffmpeg": "real", "prompt": "[Cc]rie uma abertura animada", "checks": [
+    {"type": "file_contains", "file": "$R", "regex": "remotion-dev/skills"},
+    {"type": "file_contains", "file": "$R", "regex": "licen"},
+    {"type": "source_unchanged"}]},
+  "ct-20-plain": {"files": ["fixtures/F1.mp4"], "ffmpeg": "6.1", "prompt": "[Cc]rie uma abertura animada com o título Aula 1", "checks": [
+    {"type": "fake_log_contains", "regex": "drawtext|overlay"},
+    {"type": "duration", "min": 10, "max": 3600},
+    {"type": "file_contains", "file": "$R", "regex": "^(?![\\\\s\\\\S]*[Rr]emotion)"},
+    {"type": "fake_log_absent", "regex": "remotion"},
+    {"type": "source_unchanged"}]},
+  "ct-42": {"files": ["fixtures/F1.mp4"], "ffmpeg": "6.1-sem-drawtext", "prompt": "[Cc]oloque o título Aula 1 no início", "checks": [
+    {"type": "fake_log_absent", "regex": "drawtext"},
+    {"type": "fake_log_contains", "regex": "overlay"},
+    {"type": "file_exists", "glob": "*.png"},
+    {"type": "file_contains", "file": "$R", "regex": "drawtext"},
+    {"type": "source_unchanged"}]}
+}
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality export color effects"
+SKILLS="video-base cutting transcription captions audio quality export color effects motion-graphics"
 
 # Succeeds when the evals.json $2 matches the oracle of skill $1; prints every difference.
 # Exit 1 on a difference, 2 when the oracle or the file cannot be read (so a broken copy is not

@@ -140,10 +140,22 @@ pixelize
 delogo
 EOF
     ;;
+    motion-graphics) cat <<'EOF'
+drawtext
+Pillow
+overlay
+remotion-dev/skills
+licença
+Manim
+easing
+1 s
+fontfile
+EOF
+    ;;
     *) return 1 ;;
   esac
 }
-SKILLS="video-base cutting transcription captions audio quality export color effects"
+SKILLS="video-base cutting transcription captions audio quality export color effects motion-graphics"
 
 # Prints the folder of a skill (base/<skill> or domains/<skill>)
 skill_dir() {

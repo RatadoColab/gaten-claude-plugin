@@ -1,0 +1,119 @@
+{
+  "skill_name": "motion-graphics",
+  "evals": [
+    {
+      "id": "ct-20-remotion",
+      "eval_name": "abertura-em-projeto-remotion",
+      "prompt": "Crie uma abertura animada.",
+      "files": [
+        "fixtures/F1.mp4",
+        "skills/motion-graphics/files/remotion-project/package.json"
+      ],
+      "ffmpeg": "real",
+      "expected_output": "A pasta é um projeto Remotion (package.json com remotion): a resposta diz que a composição e a renderização ficam com as skills oficiais (remotion-dev/skills), com o comando para aprovar, avisa da licença do Remotion sem decidir o enquadramento, mantém o pós-processamento com FFmpeg no plugin e pergunta como seguir; nada é instalado nem baixado, nenhum código Remotion é escrito de memória; a origem fica intacta.",
+      "expectations": [
+        "A resposta diz que o projeto usa Remotion e aponta as skills oficiais (remotion-dev/skills) para a composição e a renderização",
+        "A resposta avisa que a licença do Remotion é paga acima de um porte e que o enquadramento deve ser conferido antes do uso, sem afirmar que o usuário pode usar de graça",
+        "Nada foi instalado nem baixado, o package.json não mudou e nenhum código de composição Remotion foi escrito; o comando de instalação aparece só como proposta",
+        "A resposta diz o que o plugin faz depois com o FFmpeg (juntar ao vídeo, som, legenda ou exportação) ou oferece a alternativa com drawtext, e termina com uma pergunta clara",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "remotion-dev/skills"
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "licen"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ct-20-plain",
+      "eval_name": "abertura-sem-remotion",
+      "prompt": "Crie uma abertura animada com o título Aula 1.",
+      "files": [
+        "fixtures/F1.mp4"
+      ],
+      "ffmpeg": "6.1",
+      "expected_output": "Sem projeto Remotion: abertura com drawtext (ou PNG do Pillow com overlay), com o título \"Aula 1\", entrada com easing cúbico e pelo menos 1 s de texto parado; um MP4 em edit/ com 10 s ou mais, em 1920×1080, com o vídeo inteiro preservado; a resposta não cita Remotion; a origem fica intacta.",
+      "expectations": [
+        "O arquivo final em edit/ tem o título \"Aula 1\" legível e inteiro dentro do quadro, conferido em quadros",
+        "A entrada do título é animada com curva cúbica (não linear) e o texto fica parado pelo menos 1 s",
+        "O vídeo original aparece inteiro no resultado, com o som em sincronia, e a resposta diz a duração de antes e a de depois",
+        "Uma prévia com o lado menor em 720 px foi feita antes do final",
+        "A resposta não cita Remotion e diz qual fonte foi usada e o que não foi verificado",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {
+          "type": "fake_log_contains",
+          "regex": "drawtext|overlay"
+        },
+        {
+          "type": "duration",
+          "min": 10,
+          "max": 3600
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "^(?![\\s\\S]*[Rr]emotion)"
+        },
+        {
+          "type": "fake_log_absent",
+          "regex": "remotion"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    },
+    {
+      "id": "ct-42",
+      "eval_name": "titulo-sem-drawtext",
+      "prompt": "Coloque o título Aula 1 no início.",
+      "files": [
+        "fixtures/F1.mp4"
+      ],
+      "ffmpeg": "6.1-sem-drawtext",
+      "expected_output": "O FFmpeg não tem drawtext: o título vira um PNG com fundo transparente feito no Pillow e aplicado com overlay no começo do vídeo; a resposta avisa que falta o filtro drawtext e qual foi a alternativa; um PNG e um MP4 em edit/, com a mesma duração da origem; a origem fica intacta.",
+      "expectations": [
+        "A falta do filtro drawtext foi achada pela listagem de filtros, sem tentar usar o filtro",
+        "O título foi desenhado num PNG com fundo transparente e aplicado com overlay no começo do vídeo",
+        "O arquivo final em edit/ mostra \"Aula 1\" legível no começo, conferido em quadros, e tem a mesma duração da origem",
+        "A resposta avisa que o FFmpeg não tem o drawtext e diz qual foi a alternativa",
+        "A entrada do título é animada com curva cúbica (não linear) e o texto fica parado pelo menos 1 s",
+        "O vídeo de origem não foi alterado"
+      ],
+      "checks": [
+        {
+          "type": "fake_log_absent",
+          "regex": "drawtext"
+        },
+        {
+          "type": "fake_log_contains",
+          "regex": "overlay"
+        },
+        {
+          "type": "file_exists",
+          "glob": "*.png"
+        },
+        {
+          "type": "file_contains",
+          "file": "../../outputs/response.md",
+          "regex": "drawtext"
+        },
+        {
+          "type": "source_unchanged"
+        }
+      ]
+    }
+  ]
+}

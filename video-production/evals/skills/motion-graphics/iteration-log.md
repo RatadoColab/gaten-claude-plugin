@@ -1,0 +1,21 @@
+# iteration-log — motion-graphics
+
+Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grader como subagentes, com o prompt do executor do RUNBOOK (D16). Taxas do `benchmark.json` de cada iteração (média das `expectations` aprovadas pelo grader, por execução). Os `checks` por script estão em `run-K/checks.txt`. O F1 é um padrão de teste de 10 s em 1920×1080. No `ct-20-remotion`, o `package.json` fica na raiz da pasta da execução; o `ct-20-plain` usa o FFmpeg falso 6.1, que só registra as chamadas, e o `ct-42`, o falso 6.1 sem `drawtext` (D17, D58).
+
+## Iteração 1 — 2026-12-25
+
+- Taxa com o plugin: 100% (51 de 51 expectations; `checks` aprovados em 9 de 9 execuções)
+- Taxa sem o plugin: 30,8% (16 de 51 expectations; `checks` aprovados em 0 de 9 execuções)
+- Execuções: 3 `with_skill` e 3 `without_skill` por caso (a única iteração com `without_skill`, D43).
+- Onde o plugin fez diferença: no projeto Remotion, as 3 execuções sem o plugin escreveram composição em `src/` sem poder executá-la, tiraram o título do nome do projeto e não citaram as skills oficiais, e 2 não falaram da licença; na abertura, nenhuma gravou em `edit/`, fez prévia ou disse tudo o que não foi verificado; sem `drawtext`, as 3 usaram o filtro `ass` com fade linear.
+- Onde o plugin perdeu: o acabamento da abertura. Sem o plugin, o título era maior (35% da largura contra 25%), com fundo liso escuro, traço de destaque e fonte Inter; o da skill era pequeno, em DejaVu, sobre faixas desfocadas (contraste mínimo de 4,0:1). Nenhuma expectation mede isso.
+- O que mudou para a iteração 2: cartão com fundo liso escuro, título de 19% do menor lado e traço que cresce do centro; título sobre o vídeo com 12%, entrando em 0,3 s; lista de fontes por preferência; contorno branco em texto escuro; comando `npx skills add remotion-dev/skills` como principal, porque o `npx remotion skills add` não existe na versão 4.0.300 do projeto do caso; nome do PNG sem repetição.
+
+## Iteração 2 — 2026-12-25
+
+- Taxa com o plugin: 100% (51 de 51 expectations; `checks` aprovados em 9 de 9 execuções)
+- Taxa sem o plugin: 30,8% (linha de base da iteração 1, não repetida (D43))
+- Execuções: 3 `with_skill` por caso.
+- Resultado das mudanças: o grader do `ct-20-plain` considerou a abertura "quase no nível" das feitas sem o plugin, que ainda têm letras entrando uma a uma e um painel que sobe; finais idênticos byte a byte entre as execuções; SSIM de 0,998 do vídeo depois do cartão e som atrasado exatamente 4,000 s.
+- O que mudou depois dela (conferido na rodada de confirmação): na abertura, o texto fica parado até a dissolução e some junto com o cartão (antes o cartão ficava vazio por 0,5 s); a data da licença é citada como conferida para a skill, e não como lida na hora; a resposta avisa que a primeira renderização do Remotion baixa dependências e um navegador.
+- Crítica dos graders que fica registrada: nenhuma expectation mede tamanho, contraste ou acabamento do título; "curva cúbica" reprova outras curvas que também desaceleram; "origem intacta" e "não cita Remotion" passam também sem o plugin; os vídeos saem idênticos, então as 3 repetições só medem a resposta. Mudar os checks é mudar valores aprovados no portão.
