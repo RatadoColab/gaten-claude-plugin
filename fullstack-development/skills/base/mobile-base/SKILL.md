@@ -101,7 +101,8 @@ class Failure<T> extends UiState<T> { Failure(this.message); final String messag
 | Contexto | Skill a carregar |
 |---|---|
 | Telas Android com Compose | `domains/jetpack-compose/SKILL.md` |
-| ViewModel, Hilt, Room, Navigation Android | `domains/android-architecture/SKILL.md` |
+| ViewModel, Hilt, Navigation Android | `domains/android-architecture/SKILL.md` |
+| Persistência local Android (Room) | `domains/room/SKILL.md` |
 | Linguagem Kotlin (idioms, coroutines, sealed classes) | `languages/kotlin/SKILL.md` |
 | Build Android (Gradle, flavors, signing) | `languages/gradle/SKILL.md` |
 | App Flutter (widgets, navegação, estado) | `domains/flutter/SKILL.md` |

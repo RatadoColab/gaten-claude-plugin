@@ -19,7 +19,7 @@ Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relat
 
 - **PHP:** `composer.json` (`require.php`, `config.platform.php`) → `.php-version`/`php -v`/Dockerfile → sintaxe (property hooks ou `public private(set)` ⇒ ≥ 8.4; `|>` ou `#[\NoDiscard]` ⇒ ≥ 8.5) → perguntar ao usuário; sem padrão assumido.
 - **GLPI:** `setup.php` com `requirements.glpi.min` iniciando em "10.", "11." ou "12.", ou menção explícita do usuário. Indícios de 10: `include('../../../inc/includes.php')`, `$PLUGIN_HOOKS['csrf_compliant']`, `$DB->queryOrDie(`. Indícios de 11: diretório `public/`, `src/Controller/` com `#[Route]`, `$DB->doQuery(`, `csrf_token()`/`_glpi_csrf_token` em Twig. Indício de 12: `Glpi\Toolbox\HttpClient`; a ausência de `csrf_token()`/`_glpi_csrf_token` em formulários POST só corrobora e nunca decide sozinha. **Sem indício em nenhuma direção, perguntar a versão antes de gerar código — nunca assumir padrão.**
-- **Mobile:** `pubspec.yaml` ⇒ Flutter; `AndroidManifest.xml`/`build.gradle*` com `.kt` ⇒ Android nativo; `androidx.compose`/`@Composable` ⇒ somar `jetpack-compose`.
+- **Mobile:** `pubspec.yaml` ⇒ Flutter; `AndroidManifest.xml`/`build.gradle*` com `.kt` ⇒ Android nativo; `androidx.compose`/`@Composable` ⇒ somar `jetpack-compose`; `androidx.room`/`androidx.room3` ou `@Dao`/`@Entity` ⇒ somar `room`.
 - **Demais:** `package.json` (dependência `vue` ⇒ Vue; sem frontend ⇒ Node), `go.mod`, `pyproject.toml`/`requirements.txt` ⇒ Python, arquivos `.twig` ⇒ Twig, `Dockerfile`/`Containerfile`, `.github/workflows`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `*.tf`, manifests Kubernetes/OpenShift.
 
 ## Tabela de skills
@@ -51,7 +51,8 @@ Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relat
 | iac | Terraform, provisionamento, GitOps | domains/iac/SKILL.md |
 | observability | logs, métricas, traces, SLO, alertas | domains/observability/SKILL.md |
 | devsecops | scans no pipeline, SBOM, supply chain do pipeline | domains/devsecops/SKILL.md |
-| android-architecture | ViewModel, Hilt, Room, Navigation, Repository | domains/android-architecture/SKILL.md |
+| android-architecture | ViewModel, Hilt, Navigation, Repository | domains/android-architecture/SKILL.md |
+| room | Room no Android/KMP: entities, DAOs, migrações, Room 3 | domains/room/SKILL.md |
 | jetpack-compose | UI Android em Compose (exclusivo com flutter) | domains/jetpack-compose/SKILL.md |
 | flutter | widgets, estado, navegação Flutter (exclusivo com jetpack-compose) | domains/flutter/SKILL.md |
 | glpi-<v> | plugin GLPI: CommonDBTM, controllers, permissões, hooks | domains/glpi-<v>/SKILL.md |

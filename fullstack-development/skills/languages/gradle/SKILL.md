@@ -213,4 +213,5 @@ Padrão de módulos sugerido para projetos médios/grandes: `app`, `feature/*`, 
 ## Também consultar
 
 - `languages/kotlin/SKILL.md` — linguagem usada nos scripts Gradle (Kotlin DSL)
-- `domains/android-architecture/SKILL.md` — dependências Jetpack (Room, Hilt, Navigation) configuradas no Gradle
+- `domains/android-architecture/SKILL.md` — dependências Jetpack (Hilt, Navigation) configuradas no Gradle
+- `domains/room/SKILL.md` — Room: KSP e plugin Gradle de schemas

@@ -53,7 +53,8 @@ Carregadas conforme o contexto da tarefa:
 - `domains/iac` — infraestrutura como código e GitOps (Terraform, ArgoCD/Flux)
 - `domains/observability` — métricas, logs, traces, SLI/SLO e alerting
 - `domains/devsecops` — segurança no pipeline e na infraestrutura (SAST/SCA/DAST, SBOM, supply chain)
-- `domains/android-architecture` — ViewModel + StateFlow, Hilt, Room, Navigation Component, Repository pattern
+- `domains/android-architecture` — ViewModel + StateFlow, Hilt, Navigation (Navigation 3 e Compose), Repository pattern
+- `domains/room` — Room no Android/KMP: Room 3 × 2.x, entities, DAOs, migrações, converters, relações, testes
 - `domains/jetpack-compose` — composables, state hoisting, Modifier, listas lazy, Material3, performance
 - `domains/flutter` — widget tree, state management (Provider/Riverpod/BLoC), GoRouter, FutureBuilder/StreamBuilder
 
