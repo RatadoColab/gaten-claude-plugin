@@ -25,8 +25,8 @@ class DetailViewModel @Inject constructor(
     private val repository: ProductRepository
 ) : ViewModel() {
 
-    // Lido do backstack entry (Navigation)
-    private val productId: Int = checkNotNull(savedStateHandle["productId"])
+    // Route args (Navigation Compose 2.8+, type-safe) — Nav3 passes the key instead (see di-hilt.md)
+    private val productId: Int = savedStateHandle.toRoute<ProductDetailRoute>().productId
 
     // Persistido automaticamente
     val searchQuery = savedStateHandle.getStateFlow("query", "")
@@ -40,7 +40,7 @@ class DetailViewModel @Inject constructor(
 ## DataStore (substituto do SharedPreferences)
 
 ```kotlin
-// Arquivo: di/DataStoreModule.kt
+// Arquivo: di/DataStoreModule.kt — uma única instância por arquivo no processo
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 @Module @InstallIn(SingletonComponent::class)
@@ -54,7 +54,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     private val THEME_KEY = stringPreferencesKey("theme")
 
     val themeFlow: Flow<String> = dataStore.data
-        .catch { emit(emptyPreferences()) }
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
         .map { it[THEME_KEY] ?: "system" }
 
     suspend fun setTheme(theme: String) {
@@ -67,15 +67,31 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 
 ## WorkManager
 
-Para tarefas em background que devem sobreviver a morte do processo:
+Para tarefas em background que devem sobreviver a morte do processo. Com Hilt, usar `@HiltWorker` (artefato `androidx.hilt:hilt-work` + `ksp("androidx.hilt:hilt-compiler")`):
 
 ```kotlin
-// Worker
-class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        runCatching { syncRepository.sync() }
-            .fold(onSuccess = { Result.success() }, onFailure = { Result.retry() })
+// Worker — Context and WorkerParameters are @Assisted; only @Singleton or unscoped bindings
+@HiltWorker
+class SyncWorker @AssistedInject constructor(
+    @Assisted ctx: Context,
+    @Assisted params: WorkerParameters,
+    private val syncRepository: SyncRepository
+) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result = try {
+        syncRepository.sync()  // main-safe suspend function — no withContext needed
+        Result.success()
+    } catch (e: IOException) {
+        Result.retry()
     }
+}
+
+// Application — provide HiltWorkerFactory and remove the default WorkManager initializer from the manifest
+@HiltAndroidApp
+class App : Application(), Configuration.Provider {
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 }
 
 // Enfileirar
@@ -99,14 +115,18 @@ WorkManager.getInstance(context).enqueueUniquePeriodicWork(
 class ProductPagingSource(private val api: ProductApi) : PagingSource<Int, Product>() {
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Product> {
         val page = params.key ?: 1
-        return runCatching {
+        return try {
             val response = api.getProducts(page = page, size = params.loadSize)
             LoadResult.Page(
                 data = response.items,
                 prevKey = if (page == 1) null else page - 1,
                 nextKey = if (response.items.isEmpty()) null else page + 1
             )
-        }.getOrElse { LoadResult.Error(it) }
+        } catch (e: IOException) {
+            LoadResult.Error(e)
+        } catch (e: HttpException) {
+            LoadResult.Error(e)
+        }  // runCatching would also swallow CancellationException
     }
 
     override fun getRefreshKey(state: PagingState<Int, Product>) =
@@ -118,7 +138,14 @@ val products: Flow<PagingData<Product>> = Pager(PagingConfig(pageSize = 20)) {
     ProductPagingSource(api)
 }.flow.cachedIn(viewModelScope)
 
-// Composable
+// Composable — stable keys via itemKey; null means the item is still loading
 val items = products.collectAsLazyPagingItems()
-LazyColumn { items(items) { product -> ProductCard(product ?: return@items) } }
+LazyColumn {
+    items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
+        val product = items[index]
+        if (product != null) ProductCard(product) else ProductPlaceholder()
+    }
+}
 ```
+
+> Com Room como fonte (`PagingSource` vindo do DAO), o Room 3 exige registrar `PagingSourceDaoReturnTypeConverter` (artefato `androidx.room3:room3-paging`) — ver `room.md`.
