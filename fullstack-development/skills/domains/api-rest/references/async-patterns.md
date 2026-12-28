@@ -30,22 +30,30 @@ O cliente faz polling em `/jobs/{id}` até o status ser `completed` ou `failed`.
 
 ---
 
-## Webhooks com HMAC-SHA256
+## Webhooks com HMAC-SHA256 (Standard Webhooks)
 
 **Quando usar:** notificação push de eventos para evitar polling contínuo pelo consumidor.
 
 ```http
 POST https://cliente.com/webhook HTTP/1.1
-X-Webhook-Signature: sha256=abc123...
+webhook-id: msg_2KWPBgLlAfxdpx2AI54pPJ85f4W
+webhook-timestamp: 1798761600
+webhook-signature: v1,<hmac-sha256-em-base64>
 Content-Type: application/json
 
-{ "event": "order.completed", "data": { "id": "42", "status": "paid" } }
+{ "type": "order.completed", "timestamp": "2026-12-31T00:00:00Z", "data": { "id": "42", "status": "paid" } }
 ```
 
+A assinatura é o HMAC-SHA256 de `webhook-id.webhook-timestamp.corpo`, em base64.
+
+**Contrato do produtor:**
+- Considerar sucesso qualquer `2xx`; timeout de 15 a 30 segundos
+- Retry com exponential backoff e jitter, espalhado por horas ou dias, respeitando `Retry-After`; `410` desativa o endpoint
+
 **Contrato do consumidor:**
-- Responder `200` imediatamente e processar de forma assíncrona
-- Aguardar resposta `2xx` em até 5 segundos; marcar como falha caso contrário
-- Retry com exponential backoff (máx. 3 tentativas em 24h)
+- Verificar a assinatura sobre o corpo bruto, em tempo constante, e rejeitar timestamp fora da tolerância
+- Descartar duplicatas pelo `webhook-id`
+- Responder `2xx` rápido e processar de forma assíncrona
 
 ---
 
@@ -90,7 +98,7 @@ Content-Type: application/json
 {
   "results": [
     { "index": 0, "status": 201, "data": { "id": "1" } },
-    { "index": 1, "status": 422, "error": { "field": "email", "code": "INVALID_FORMAT" } }
+    { "index": 1, "status": 400, "error": { "field": "email", "code": "INVALID_FORMAT" } }
   ]
 }
 ```
