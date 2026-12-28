@@ -37,7 +37,7 @@ O cliente faz polling em `/jobs/{id}` até o status ser `completed` ou `failed`.
 ```http
 POST https://cliente.com/webhook HTTP/1.1
 webhook-id: msg_2KWPBgLlAfxdpx2AI54pPJ85f4W
-webhook-timestamp: 1798761600
+webhook-timestamp: 1798675200
 webhook-signature: v1,<hmac-sha256-em-base64>
 Content-Type: application/json
 
