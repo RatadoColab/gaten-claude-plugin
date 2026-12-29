@@ -13,7 +13,9 @@ apenas os conceitos próprios da plataforma. Os princípios gerais (fail fast, b
 gates de qualidade) vêm de `ci-cd`.
 
 > Preferir **pipelines YAML** aos *classic pipelines* (editor visual): YAML é pipeline-como-código,
-> revisável e versionado.
+> revisável e versionado. A organização pode desligar a criação de classic pipelines (Organization
+> settings → Pipelines → Settings); a Microsoft anunciou essa opção ligada por padrão nas
+> organizações criadas depois de mar/2023.
 
 ---
 
@@ -26,6 +28,8 @@ gates de qualidade) vêm de `ci-cd`.
   puro no YAML
 - **Menor privilégio nas service connections:** a credencial só pode fazer o que o deploy exige
 - **Gates antes de produção:** environments com approvals/checks bloqueiam deploys não aprovados
+- **Recursos protegidos autorizados por pipeline:** service connections, environments, agent pools,
+  variable groups e secure files liberados só para os pipelines que precisam — nunca *Open access*
 
 ---
 
@@ -38,11 +42,18 @@ Hierarquia de cima para baixo:
 | **stage**   | Fase macro do fluxo (Build, Test, Deploy); roda em sequência ou paralelo |
 | **job**     | Unidade que roda em um agente; jobs de um stage rodam em paralelo por padrão |
 | **step**    | Ação individual: `task:` (tarefa pronta) ou `script:`/`bash:` (comando) |
-| **pool**    | Agente que executa o job: Microsoft-hosted ou self-hosted      |
+| **pool**    | Agente que executa o job: Microsoft-hosted, Managed DevOps Pool ou self-hosted |
 
 - **Triggers:** `trigger` (CI por push em branches) e `pr` (validação de pull request)
-- **Agent pools:** *Microsoft-hosted* (efêmero, sem manutenção) vs *self-hosted* (controle de rede,
-  acesso a recursos internos como um cluster OpenShift on-prem)
+- **`pr:` só vale para GitHub e Bitbucket Cloud:** em **Azure Repos Git** o bloco é ignorado; a validação
+  de PR vem de uma *branch policy* de **build validation** na branch alvo, que aponta para o pipeline
+- **Agent pools:**
+  - *Microsoft-hosted:* efêmero, sem manutenção; o rótulo `ubuntu-latest` troca de versão do SO com o
+    tempo, então fixar `ubuntu-24.04` quando o build depender dela
+  - *Managed DevOps Pools:* agentes gerenciados pela Microsoft que podem entrar na rede privada da
+    empresa (GA desde nov/2024; substituto recomendado dos pools de VM Scale Set)
+  - *Self-hosted:* controle total, com manutenção e patch por conta do time — útil para alcançar
+    recursos on-prem como um cluster OpenShift sem rota a partir da nuvem
 
 ---
 
@@ -50,9 +61,13 @@ Hierarquia de cima para baixo:
 
 - **Variable groups:** agrupam variáveis reutilizáveis entre pipelines (Library → Variable groups)
 - **Azure Key Vault:** ligar um variable group ao Key Vault para injetar secrets em runtime — nunca
-  colocar segredos em texto puro no YAML
-- **Secret variables:** marcar variáveis sensíveis como `secret`; não são exibidas em logs
-- Referenciar variáveis com `$(nome)`; secrets só são expostos a steps que os declaram
+  colocar segredos em texto puro no YAML. Só os nomes dos secrets ficam no grupo e o valor é lido a
+  cada run; um secret novo no vault precisa ser adicionado ao grupo manualmente. A service connection
+  precisa de *Get* e *List* nos secrets do vault
+- **Secret variables:** marcar variáveis sensíveis como `secret`; o valor é mascarado nos logs, mas
+  pedaços dele e valores estruturados (JSON) podem escapar — nunca dar `echo` em segredo
+- Referenciar variáveis com `$(nome)`. Um secret **não** vira variável de ambiente sozinho: mapear no
+  step com `env:` (ex.: `env: { DB_PASS: $(dbPassword) }`) e nunca passá-lo na linha de comando
 
 ```yaml
 variables:
@@ -68,8 +83,15 @@ variables:
 ## Service Connections
 
 - Autenticam o pipeline a recursos externos: container registries, clouds, clusters Kubernetes/OpenShift
-- Para OpenShift, usar uma service connection do tipo Kubernetes apontando para a API do cluster com
-  um **ServiceAccount token** dedicado (menor privilégio, escopo no Project alvo)
+- **Azure (Resource Manager, Key Vault, ACR):** usar **workload identity federation** (OIDC) com app
+  registration ou managed identity — sem segredo para guardar nem expirar. A conexão *Docker Registry*
+  para ACR também oferece essa opção. Converter conexões antigas com client secret
+- **OpenShift:** as tasks `oc-*` da extensão "Red Hat OpenShift" usam uma service connection do tipo
+  **OpenShift** (da própria extensão), com *Token Authentication* de um **ServiceAccount** dedicado,
+  com papel só no Project alvo. Desde o OpenShift 4.16 o cluster não gera mais o secret de token
+  longo da ServiceAccount: criar o secret `kubernetes.io/service-account-token` à mão (exemplo na
+  reference). Com tasks genéricas (`Kubernetes@1`, `KubernetesManifest@1`), a conexão é do tipo
+  Kubernetes, com o mesmo token
 - Aplicar menor privilégio: a credencial só deve poder fazer o que o deploy exige
 
 ---
@@ -77,16 +99,22 @@ variables:
 ## Environments, Approvals e Gates
 
 - **Environment:** alvo lógico de deploy (ex.: `staging`, `production`) com histórico e rastreabilidade
-- **Approvals & checks:** exigir aprovação manual, janela de tempo ou gate automático antes de
-  implantar em produção
+- **Approvals & checks:** configurados no recurso (environment, service connection, pool...) pela
+  interface web, **não no YAML** — quem edita o pipeline não consegue pular o gate. Checks principais:
+  *Approvals*, *Branch control* (só branches autorizadas), *Business hours*, *Exclusive lock* (um run
+  por vez; `lockBehavior: sequential | runLatest` no stage), *Required template*, *Query Azure Monitor
+  alerts* e *Invoke REST API / Azure Function* como gate automático
 - **Deployment job:** job especial (`deployment:`) que registra o deploy no environment e suporta
   estratégias com hooks de ciclo de vida
 
 | Estratégia  | Comportamento                                          | Quando usar              |
 |-------------|--------------------------------------------------------|--------------------------|
 | **runOnce** | Executa `preDeploy`/`deploy`/`routeTraffic`/`postRouteTraffic`/`on:` uma vez | Padrão            |
-| **rolling** | Substitui instâncias em lotes                          | Reduzir downtime         |
-| **canary**  | Implanta em incrementos com validação entre eles       | Alto risco               |
+| **rolling** | Substitui instâncias em lotes                          | Só para recursos de **VM** do environment |
+| **canary**  | Implanta em incrementos (`increments: [10, 20]`) com validação entre eles | Alto risco; exemplo oficial em Kubernetes (AKS) |
+
+Para OpenShift, usar `runOnce` e deixar a troca gradual com o próprio `Deployment` (`RollingUpdate`),
+acompanhada por `oc rollout status`; a estratégia `rolling` do Azure Pipelines não se aplica a cluster.
 
 ---
 
@@ -94,13 +122,17 @@ variables:
 
 - Extrair etapas comuns para arquivos de template e reutilizá-las com `extends` ou `- template:` —
   padroniza pipelines entre projetos e centraliza gates de segurança
-- Templates aceitam `parameters` tipados para customização controlada
+- **Preferir `extends` para segurança:** o template define a estrutura e só abre pontos de
+  customização; `- template:` (include) apenas cola o conteúdo. Exigir o template com o check
+  **Required template** na service connection ou no environment de produção
+- Templates aceitam `parameters` tipados para customização controlada (`stepList` para steps do
+  usuário, `string` com `values` para restringir opções como o pool, `boolean`)
 
 ---
 
 ## Exemplo — `azure-pipelines.yml` (build → scan → deploy no OpenShift)
 
-Pipeline completo em **`references/azure-pipelines-openshift.md`**. Estrutura: 2 stages (Build com lint/test/SCA + `Docker@2` buildAndPush via service connection; DeployProd com `deployment:` job em `environment: production` exigindo approval), variable group ligado ao Key Vault, tag imutável `$(Build.SourceVersion)` e task `oc-setup@2` (requer a extensão "Red Hat OpenShift" na organização).
+Pipeline completo em **`references/azure-pipelines-openshift.md`**. Estrutura: 2 stages (Build com `UseNode@1` lendo o `.nvmrc`, lint/test/SCA + `Docker@2` buildAndPush no ACR via service connection; DeployProd com `deployment:` job em `environment: production` exigindo approval), variable group ligado ao Key Vault, tag imutável `$(Build.SourceVersion)` e task `oc-setup@2` (requer a extensão "Red Hat OpenShift" na organização) apontando o `Deployment` para a imagem do ACR. A reference também traz o secret de token da ServiceAccount e o pull secret do ACR no cluster.
 
 ---
 
@@ -113,3 +145,6 @@ Pipeline completo em **`references/azure-pipelines-openshift.md`**. Estrutura: 2
 - Ver `domains/devsecops/SKILL.md` para SAST/SCA/DAST e gestão de secrets no pipeline
 - [Azure Pipelines — YAML schema](https://learn.microsoft.com/azure/devops/pipelines/yaml-schema/)
 - [Azure Pipelines — Deployment jobs](https://learn.microsoft.com/azure/devops/pipelines/process/deployment-jobs)
+- [Azure Pipelines — Approvals and checks](https://learn.microsoft.com/azure/devops/pipelines/process/approvals)
+- [Azure Pipelines — Template security](https://learn.microsoft.com/azure/devops/pipelines/security/templates)
+- [Red Hat OpenShift extension para Azure DevOps](https://github.com/redhat-developer/openshift-vsts)
