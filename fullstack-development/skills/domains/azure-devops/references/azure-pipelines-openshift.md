@@ -14,6 +14,8 @@ variables:
     value: $(Build.SourceVersion)
   - name: acrLoginServer
     value: myregistry.azurecr.io         # login server do ACR da service connection
+  - name: ocpProject
+    value: minha-app                     # Project alvo (o oc-setup não garante o namespace ativo)
 
 stages:
   - stage: Build
@@ -38,6 +40,8 @@ stages:
 
   - stage: DeployProd
     dependsOn: Build
+    # só a main chega a produção; push na develop e validação de PR param no Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     jobs:
       - deployment: deploy
         environment: production                         # exige approval configurado
@@ -49,9 +53,9 @@ stages:
                 - task: oc-setup@2                       # requer a extensão "Red Hat OpenShift" na org
                   inputs: { openshiftService: 'ocp-connection' }   # conexão do tipo OpenShift
                 - script: |
-                    oc set image deployment/api \
+                    oc set image deployment/api -n $(ocpProject) \
                       api=$(acrLoginServer)/api:$(imageTag)   # mesma imagem do Build
-                    oc rollout status deployment/api --timeout=5m
+                    oc rollout status deployment/api -n $(ocpProject) --timeout=5m
 ```
 
 ## Preparação no cluster
@@ -73,4 +77,4 @@ type: kubernetes.io/service-account-token
 Dar à ServiceAccount só o papel necessário no Project (ex.: `oc adm policy add-role-to-user edit -z
 azdo-deployer -n minha-app`) e guardar o token só na service connection. Para o cluster puxar a
 imagem do ACR, criar um pull secret com credencial de leitura do registry e ligá-lo à ServiceAccount
-que roda o pod: `oc secrets link default acr-pull --for=pull`.
+que roda o pod: `oc secrets link default acr-pull --for=pull -n minha-app`.

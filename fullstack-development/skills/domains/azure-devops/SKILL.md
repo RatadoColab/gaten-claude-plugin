@@ -104,6 +104,9 @@ variables:
   *Approvals*, *Branch control* (só branches autorizadas), *Business hours*, *Exclusive lock* (um run
   por vez; `lockBehavior: sequential | runLatest` no stage), *Required template*, *Query Azure Monitor
   alerts* e *Invoke REST API / Azure Function* como gate automático
+- **Stage de produção só na branch de release:** com `trigger`/`pr` em mais de uma branch, pôr
+  `condition` no stage de deploy (o approval não deve ser o único filtro). Uma `condition` substitui
+  a condição padrão, então manter `succeeded()` junto
 - **Deployment job:** job especial (`deployment:`) que registra o deploy no environment e suporta
   estratégias com hooks de ciclo de vida
 
@@ -132,7 +135,7 @@ acompanhada por `oc rollout status`; a estratégia `rolling` do Azure Pipelines 
 
 ## Exemplo — `azure-pipelines.yml` (build → scan → deploy no OpenShift)
 
-Pipeline completo em **`references/azure-pipelines-openshift.md`**. Estrutura: 2 stages (Build com `UseNode@1` lendo o `.nvmrc`, lint/test/SCA + `Docker@2` buildAndPush no ACR via service connection; DeployProd com `deployment:` job em `environment: production` exigindo approval), variable group ligado ao Key Vault, tag imutável `$(Build.SourceVersion)` e task `oc-setup@2` (requer a extensão "Red Hat OpenShift" na organização) apontando o `Deployment` para a imagem do ACR. A reference também traz o secret de token da ServiceAccount e o pull secret do ACR no cluster.
+Pipeline completo em **`references/azure-pipelines-openshift.md`**. Estrutura: 2 stages (Build com `UseNode@1` lendo o `.nvmrc`, lint/test/SCA + `Docker@2` buildAndPush no ACR via service connection; DeployProd restrito à `main` por `condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))`, com `deployment:` job em `environment: production` exigindo approval), variable group ligado ao Key Vault, tag imutável `$(Build.SourceVersion)` e task `oc-setup@2` (requer a extensão "Red Hat OpenShift" na organização) apontando o `Deployment` para a imagem do ACR, com `-n` explícito nos comandos `oc`. A reference também traz o secret de token da ServiceAccount e o pull secret do ACR no cluster.
 
 ---
 
