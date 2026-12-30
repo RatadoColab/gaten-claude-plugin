@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests the pipeline tools check-e2e.sh (2 of 3 rule, skipped case, missing iteration, numeric
-# order of iterations, checks.txt read after the media are deleted) and check-skill-evidence.sh.
-# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence ...]
+# order of iterations, checks.txt read after the media are deleted), check-skill-evidence.sh and
+# check-router-eval.sh (simulated results).
+# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence|router ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/video-production/tests/lib.sh"
 
@@ -159,4 +160,35 @@ case_evidence() {
   assert "uso sem argumento sai 2" fails_with 2 ev
 }
 
-run_cases "e2e evidence" "$@"
+# Writes a simulated eval result: router_result <positives that fire> <negatives that fire>
+router_result() {
+  python3 -I -c '
+import json, sys
+pos, neg = int(sys.argv[1]), int(sys.argv[2])
+def case(name, grader, passed):
+    return {"name": name, "arms": {"with": [{"error": None, "graders": [{"name": grader, "passed": passed}]}]}}
+cases = [case("router-s%d" % i, "criteria", i < pos) for i in range(9)]
+cases += [case("router-neg-%d" % i, "not-fired", i >= neg) for i in range(3)]
+json.dump({"cases": cases, "startedAt": "2026-01-01", "claudeVersion": "x", "partial": False}, sys.stdout)
+' "$1" "$2" > "$T_TMP/result.json"
+}
+
+router() { bash "$tools/check-router-eval.sh" "$@"; }
+
+case_router() {
+  local sum="$T_TMP/summary.json"
+  router_result 9 0
+  assert "9 de 9 positivos e nenhum negativo saem 0" router --from "$T_TMP/result.json" "$sum"
+  assert "o resumo gravado é relido com 0" router --read "$sum"
+  router_result 8 0
+  assert "8 de 9 positivos saem 0" router --from "$T_TMP/result.json" "$sum"
+  router_result 7 0
+  assert "7 de 9 positivos saem 1" fails_with 1 router --from "$T_TMP/result.json" "$sum"
+  router_result 9 1
+  assert "negativo disparado sai 1" fails_with 1 router --from "$T_TMP/result.json" "$sum"
+  assert "resumo ausente sai 2" fails_with 2 router --read "$T_TMP/nao-existe.json"
+  printf '{"cases":[]}\n' > "$sum"
+  assert "resumo sem casos sai 2" fails_with 2 router --read "$sum"
+}
+
+run_cases "e2e evidence router" "$@"

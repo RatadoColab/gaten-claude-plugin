@@ -1,0 +1,82 @@
+[
+  {
+    "query": "tira os silêncios e os 'ééé' do aula-03.mp4 que gravei da tela, tá muito arrastado",
+    "should_trigger": true
+  },
+  {
+    "query": "gravei uma entrevista no celular (~/Downloads/joana.mov) e preciso do texto do que ela falou com os tempos pra matéria",
+    "should_trigger": true
+  },
+  {
+    "query": "quero postar esse video-receita.mp4 no reels, deixa ele em pé e com aquelas legendas que vão acendendo palavra por palavra",
+    "should_trigger": true
+  },
+  {
+    "query": "o áudio do webinar.mkv ficou baixinho e com um zumbido do ar condicionado, consegue limpar?",
+    "should_trigger": true
+  },
+  {
+    "query": "meu filho tocando na escola, filmei de longe e ficou tremendo muito. tem como estabilizar o recital.mp4?",
+    "should_trigger": true
+  },
+  {
+    "query": "o arquivo demo-final.mp4 deu 1,2 GB e o limite do portal é 100 MB",
+    "should_trigger": true
+  },
+  {
+    "query": "preciso juntar os três clipes da obra (dia1, dia2, dia3 .mp4) num só, com um fade entre eles",
+    "should_trigger": true
+  },
+  {
+    "query": "coloca o logo.png no canto do institucional.mp4 o vídeo inteiro",
+    "should_trigger": true
+  },
+  {
+    "query": "a filmagem do casamento tá com um tom azulado horrível, dá pra esquentar as cores?",
+    "should_trigger": true
+  },
+  {
+    "query": "apareceu a placa do meu carro no vlog.mp4 aos 2min, precisa borrar antes de eu publicar",
+    "should_trigger": true
+  },
+  {
+    "query": "crie o pipeline de CI",
+    "should_trigger": false
+  },
+  {
+    "query": "escreva um componente Vue de player de vídeo com controle de velocidade e legendas",
+    "should_trigger": false
+  },
+  {
+    "query": "explique a história do cinema",
+    "should_trigger": false
+  },
+  {
+    "query": "cria um endpoint em Go que recebe upload de mp4 e salva no S3",
+    "should_trigger": false
+  },
+  {
+    "query": "meu app Flutter trava ao abrir a câmera pra gravar vídeo, o stacktrace fala em CameraException",
+    "should_trigger": false
+  },
+  {
+    "query": "me ajuda a escrever o roteiro de um vídeo de 5 minutos sobre finanças pessoais pro youtube",
+    "should_trigger": false
+  },
+  {
+    "query": "escreva o Dockerfile de um serviço Node que usa ffmpeg para gerar miniaturas dos uploads dos usuários",
+    "should_trigger": false
+  },
+  {
+    "query": "qual câmera até 4 mil reais é boa pra começar a gravar vídeos?",
+    "should_trigger": false
+  },
+  {
+    "query": "redimensiona todas as fotos .jpg dessa pasta pra 1200px de largura",
+    "should_trigger": false
+  },
+  {
+    "query": "revise a função PHP que valida a URL do vídeo do YouTube antes de salvar no banco",
+    "should_trigger": false
+  }
+]

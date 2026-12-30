@@ -11,6 +11,8 @@ video-production/tests/test-evals-values.sh 13 0
 video-production/tests/test-fake-ffmpeg.sh 53 0
 video-production/tests/test-fixtures.sh 56 0
 video-production/tests/test-lib.sh 22 0
+video-production/tests/test-new-edit-frontmatter.sh 17 0
+video-production/tests/test-new-edit-retime.sh 20 0
 video-production/tests/test-packaging.sh 27 0
 video-production/tests/test-session-start.sh 65 0
 video-production/tests/test-skill-content.sh 10 0

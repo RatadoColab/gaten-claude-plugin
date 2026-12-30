@@ -39,3 +39,9 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Contexto: a transcrição tem os tempos do vídeo original, e nenhuma skill explica como reajustá-los depois de cortar, acelerar ou pôr abertura. O comando `new-edit` traz um script para isso (`retime.py`, D60). Quem pede em linguagem natural ("tire os silêncios e coloque legenda"), sem o comando, passa pelo router e não vê esse script: a legenda pode sair fora do tempo, ou o Claude pode transcrever o vídeo editado de novo.
 - Dono: sem dono (sugestão: mover o script para `references/` da `transcription` ou da `captions`, com o comando apontando para lá, antes da homologação da fase 19)
 - Pronto quando: as skills `cutting` e `captions` apontam para o reajuste dos tempos, ou o limite fica escrito nelas.
+
+## P-007 — FFmpeg 7.1 ignora `-color_primaries` e `-color_trc` como opções de saída
+- Registrada em: 2026-12-30 (fase 16)
+- Contexto: no FFmpeg 7.1.6 (RPM Fusion), essas opções não marcam o arquivo (só `-colorspace` fica); o filtro `setparams` marca as três. Os comandos da `video-base`, `export`, `color`, `effects` e do `new-edit` usam as opções. Provados no 6.1. Faz falhar "color_tags bt709 passa" em `tests/test-check-evals.sh` (o fixture do teste usa as mesmas opções).
+- Dono: André (decidir onde corrigir; alterar oráculo não está autorizado no `PLAN.md`)
+- Pronto quando: skills e teste marcam as três etiquetas no 6.1 e no 7.1, com a suíte verde.

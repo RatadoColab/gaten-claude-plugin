@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-30",
+  "claude_version": "2.1.358",
+  "description_sha256": "af4cd6d6130a78ce45ed301d34d06ed8784d8319c94a045cd9c10aba70febcba",
+  "cases": [
+    {
+      "name": "router-audio",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    },
+    {
+      "name": "router-captions",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    },
+    {
+      "name": "router-color",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    },
+    {
+      "name": "router-cutting",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    },
+    {
+      "name": "router-effects",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    },
+    {
+      "name": "router-export",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    },
+    {
+      "name": "router-motion-graphics",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    },
+    {
+      "name": "router-neg-ci",
+      "kind": "negative",
+      "fired": 0,
+      "runs": 3
+    },
+    {
+      "name": "router-neg-cinema",
+      "kind": "negative",
+      "fired": 0,
+      "runs": 3
+    },
+    {
+      "name": "router-neg-vue-player",
+      "kind": "negative",
+      "fired": 0,
+      "runs": 3
+    },
+    {
+      "name": "router-quality",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    },
+    {
+      "name": "router-transcription",
+      "kind": "positive",
+      "fired": 3,
+      "runs": 3
+    }
+  ]
+}
