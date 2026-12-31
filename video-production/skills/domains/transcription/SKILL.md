@@ -83,7 +83,7 @@ Antes de baixar, mostrar ao usuário o nome do modelo, o tamanho aproximado (o `
 - **VAD ligado:** `vad_filter=True` no `faster-whisper`; no filtro, `vad_model` com um modelo Silero (outro download, a aprovar). Sem o modelo de VAD do filtro, avisar que o texto em trechos de silêncio fica mais sujeito a erro.
 - **Áudio:** extrair a primeira faixa para `.video-production-tmp/` como WAV mono 16 kHz antes do motor (comando em `references/engines.md`). Vídeo sem faixa de áudio: não há o que transcrever; dizer isso e parar.
 
-O JSON tem `words` (cada um com `word`, `start`, `end` em segundos) e `segments` (cada um com `start`, `end` e `text`), além de motor, modelo, idioma e o SHA-256 do vídeo. É o formato que a `cutting` lê para cortar por palavra. Esquema completo, conversor de SRT e exemplo: `references/json-format.md`. Vídeo cortado, acelerado ou com abertura depois da transcrição: não transcrever de novo, refazer os tempos com `references/retime.md`.
+O JSON tem `words` (cada um com `word`, `start`, `end` em segundos) e `segments` (cada um com `start`, `end` e `text`), além de motor, modelo, idioma e o SHA-256 do vídeo. É o formato que a `cutting` lê para cortar por palavra. Esquema completo, conversor de SRT e exemplo: `references/json-format.md`. Vídeo cortado, juntado, inteiro acelerado ou com abertura depois da transcrição: refazer os tempos com `references/retime.md`, que diz também quando é preciso transcrever de novo.
 
 **Só tempo por segmento** (filtro `whisper`, SRT do usuário): `words` fica vazio e `word_timestamps` fica `false`. Avisar o usuário de que dá para cortar frases inteiras, não palavras no meio da frase.
 

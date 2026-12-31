@@ -63,7 +63,7 @@ O comando grava em `.video-production-tmp/effects/`; conferido com `ffprobe`, mo
 python3 -I .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-4x.mp4" 4
 ```
 
-O script de `references/speed.md` monta a cadeia, aceita um trecho (`--inicio 2 --fim 6`, o resto fica igual) e confere a duração: 10 s a 4× dá 2,5 s. Dizer na resposta a cadeia de `atempo` usada. Câmera lenta repete quadros; para suavizar, `minterpolate` (skill `quality`). Legenda depois de mudar a velocidade ou juntar vídeos: refazer os tempos da transcrição (`${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/retime.md`).
+O script de `references/speed.md` monta a cadeia, aceita um trecho (`--inicio 2 --fim 6`, o resto fica igual) e confere a duração: 10 s a 4× dá 2,5 s. Dizer na resposta a cadeia de `atempo` usada. Câmera lenta repete quadros; para suavizar, `minterpolate` (skill `quality`). Legenda depois de mudar a velocidade do vídeo inteiro ou juntar vídeos: refazer os tempos da transcrição (`${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/retime.md`); só um trecho acelerado: transcrever o resultado.
 
 ## 6. Reenquadrar para vertical (9:16)
 

@@ -83,14 +83,22 @@ probe() {
 # Prints the lines that arrive on fd $1 until it ends or the read deadline passes. The probes end by
 # themselves before that deadline, so their answers are already waiting when an earlier fd was slow.
 drain() {
-  local fd="$1" line left
-  # In the second of the deadline, what already waits in the pipe is still read (it was answered in
-  # time), with 0.1 s per fd; bash 3.2 (macOS) only takes whole seconds
-  while [ "$SECONDS" -le "$read_deadline" ]; do
+  local fd="$1" line left late=0
+  # Past the deadline, what already waits in the pipe is still read (it was answered in time): 0.1 s
+  # per fd, and at most 20 lines. The clock of $SECONDS is in whole seconds and may turn just before
+  # this check, so it cannot decide alone. bash 3.2 (macOS) only waits whole seconds: it reads late
+  # only within the second of the deadline, to stay inside the 5 s of the hook.
+  while :; do
     left=$((read_deadline - SECONDS))
     if [ "$left" -lt 1 ]; then
-      left=0.1
-      [ "${BASH_VERSINFO[0]}" -ge 4 ] || left=1
+      late=$((late + 1))
+      [ "$late" -le 20 ] || break
+      if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then
+        left=0.1
+      else
+        [ "$left" -eq 0 ] || break
+        left=1
+      fi
     fi
     line=""
     if IFS= read -t "$left" -r -u "$fd" line; then

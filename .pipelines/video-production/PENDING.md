@@ -18,7 +18,7 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Registrada em 2026-12-22. Resolvida em 2026-12-30 (fase 17, D63): o André escolheu `video-production--v0.1.0`; D-20 e CT-29 da spec emendados.
 
 ## P-004 — Caso do hook com lista de filtros cortada falhava às vezes (resolvida)
-- Registrada em 2026-12-22 (fase 06). Resolvida em 2026-12-31 (fase 18, D65): o hook conta o prazo em segundos inteiros e, se o relógio virava antes de o vigia parar a lista de filtros, saía sem ler os encoders já respondidos. No momento ruim do relógio, 9 de 32 rodadas falhavam e agora nenhuma de 32; `test-session-start.sh detection` tem um caso que reproduz a falha sempre.
+- Registrada em 2026-12-22 (fase 06). Resolvida em 2026-12-31 (fase 18, D65): o hook conta o prazo em segundos inteiros e, se o relógio virava antes de o vigia parar a lista de filtros, saía sem ler os encoders já respondidos. No momento ruim do relógio, 9 de 32 rodadas falhavam; depois do segundo acerto (D68), nenhuma de 40. No bash 3.2 do macOS resta uma janela pequena; `test-session-start.sh detection` tem um caso que reproduz a falha sempre.
 
 ## P-005 — Scripts da `effects` paravam em origem RGB e em Opus para MOV (resolvida)
 - Registrada em 2026-12-25 (fase 14). Resolvida em 2026-12-31 (fase 18, D65): `hide.py`, `reframe.py`, `speed.py` e `join.py` aceitam origem RGB (convertida e marcada em BT.709), Opus com saída `.mov` vira AAC, e `%` no nome não estraga os quadros de conferência (`test-security.sh sources` e `names`).

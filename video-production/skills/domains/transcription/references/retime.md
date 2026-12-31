@@ -1,18 +1,19 @@
 # Tempos da transcrição depois de editar
 
-A transcrição tem os tempos do vídeo original. Depois de cortar, juntar, acelerar ou pôr uma abertura, esses tempos não servem mais: a legenda sai adiantada ou atrasada. O script desta página refaz a conta, sem transcrever de novo, e grava um JSON novo com o SHA-256 do vídeo editado. O JSON do cache não muda e continua valendo para o original.
+A transcrição tem os tempos do vídeo original. Depois de cortar, juntar, acelerar ou pôr uma abertura, esses tempos não servem mais: a legenda sai adiantada ou atrasada. O script desta página refaz a conta, sem transcrever de novo, e grava um JSON novo com o SHA-256 do vídeo editado. Aceita o JSON do cache e os que o usuário traz (lista de palavras, `{"words": [...]}` ou `{"segments": [{"words": [...]}]}`). O JSON do cache não muda e continua valendo para o original.
 
 ## Quando usar
 
 | O que foi feito no vídeo | O que passar |
 |---|---|
 | corte, silêncios, palavras tiradas | `--edl` com a EDL usada no corte |
-| corte simples de um trecho, sem EDL | gravar uma EDL com o trecho mantido, em segundos do original: `{"sources": {"v": "aula.mp4"}, "ranges": [{"source": "v", "start": 12.0, "end": 95.5}]}` |
+| corte simples de um trecho, recodificado, sem EDL | gravar uma EDL com o trecho mantido, em segundos do original: `{"sources": {"v": "aula.mp4"}, "ranges": [{"source": "v", "start": 12.0, "end": 95.5}]}` |
 | vídeo inteiro acelerado ou em câmera lenta | `--velocidade` com o fator do `speed.py` (4 = 4 vezes mais rápido) |
 | abertura antes do vídeo | `--atraso` com os segundos do cartão |
 | vários vídeos numa junção simples | uma vez para cada um, com `--edl`, `--fonte <nome na EDL>` e, a partir do segundo, `--juntar` com o JSON anterior |
 | junção com transição | uma vez para cada um, com `--clipe` (começo do clipe no vídeo juntado: `0` no primeiro; nos outros, os tempos da linha `transições:` do `join.py`) e, a partir do segundo, `--juntar` |
-| só um trecho acelerado | não serve: transcrever o vídeo editado |
+| vídeos inteiros juntados sem EDL (concat) | uma vez para cada um, com `--clipe` (soma das durações dos vídeos de antes; `0` no primeiro) e, a partir do segundo, `--juntar` |
+| só um trecho acelerado; corte com `-c copy` (começa no keyframe anterior, não no tempo pedido); corte feito pelo `auto-editor`; J-cut ou L-cut | não serve, e a conta sairia errada sem aviso: transcrever o vídeo editado |
 
 Imagem, cor, som, título por cima e formato (vertical, resolução) não mudam os tempos: nesses casos, usar o JSON do cache.
 
@@ -44,6 +45,18 @@ a = ap.parse_args()
 if a.velocidade <= 0: sys.exit('ERRO: --velocidade precisa ser maior que 0')
 if os.path.abspath(a.saida) in (os.path.abspath(a.entrada), os.path.abspath(a.video)): sys.exit('ERRO: a saída não pode ser uma das entradas')
 data = json.load(open(a.entrada, encoding='utf-8'))
+def frases(ws):   # JSON só de palavras: uma frase termina na pontuação ou numa pausa de 0,6 s
+    out = []
+    for w in ws:
+        if not timed(w): continue
+        if not out or w['start'] - out[-1]['end'] >= 0.6 or out[-1]['text'].endswith(('.', '!', '?', '…')): out.append({'start': w['start'], 'end': w['end'], 'text': w['word']})
+        else: out[-1].update(end=w['end'], text=out[-1]['text'] + ' ' + w['word'])
+    return out
+def timed(x): return isinstance(x.get('start'), (int, float)) and isinstance(x.get('end'), (int, float))
+data = {'words': data} if isinstance(data, list) else data
+data['words'] = [dict(w, word=str(w.get('word', w.get('text', ''))).strip()) for w in data.get('words') or [w for s in data.get('segments') or [] for w in s.get('words') or []]]
+data['segments'] = data.get('segments') or frases(data['words']); data['word_timestamps'] = bool(data['words'])
+if not data['segments']: sys.exit('ERRO: a transcrição não tem palavras nem frases com tempo')
 unit = 'words' if data.get('words') else 'segments'; total = len(data[unit])
 ranges = [{'source': None, 'start': 0.0, 'end': float('inf')}]
 if a.edl:
@@ -65,7 +78,6 @@ def convert(items):
             else: out.append([k, st, en])
         base += e - s
     return out
-def timed(x): return isinstance(x.get('start'), (int, float)) and isinstance(x.get('end'), (int, float))
 fala = data.get('words') or []
 sem = [k for k, w in enumerate(fala) if not timed(w)]   # o whisperx deixa números e símbolos sem tempo
 if sem and len(sem) == len(fala): sys.exit('ERRO: nenhuma palavra da transcrição tem tempo')

@@ -5,7 +5,7 @@ description: Índice das skills do plugin video-production para editar arquivos 
 
 # Índice de skills — video-production
 
-Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relativos a ela. Ler com `Read`.
+Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relativos a ela. Ler com `Read`. Nas skills lidas, a variável `CLAUDE_PLUGIN_ROOT` no começo de um caminho é a pasta que contém essa raiz.
 
 ## Como carregar
 

@@ -90,18 +90,18 @@ claude plugin validate video-production
 
 ## Baselines
 
-Taxa de `expectations` aprovadas pelo grader, com o plugin (última iteração completa) e sem ele (última medição), no FFmpeg 6.1.1. Palavras medidas com `wc -w` no arquivo inteiro.
+Taxa de `expectations` aprovadas pelo grader, com o plugin (última iteração completa) e sem ele (última medição), no FFmpeg 6.1.1. Palavras medidas com `wc -w` no arquivo inteiro. As taxas são da data da linha: os textos mudaram em 2026-12-30 e 2026-12-31 (D62, D65 a D67 do pipeline) sem nova medição, que fica para a homologação (fase 20).
 
 | Skill ou comando | Com o plugin | Sem o plugin | Data | Palavras |
 |---|---|---|---|---|
-| `video-base` | 100% | 58,5% | 2026-12-22 | 1.926 |
-| `cutting` | 100% | 55,0% | 2026-12-22 | 1.770 |
-| `transcription` | 100% | 73,9% | 2026-12-23 | 1.451 |
-| `captions` | 100% | 60,0% | 2026-12-23 | 1.511 |
+| `video-base` | 100% | 58,5% | 2026-12-22 | 1.931 |
+| `cutting` | 100% | 55,0% | 2026-12-22 | 1.785 |
+| `transcription` | 100% | 73,9% | 2026-12-23 | 1.458 |
+| `captions` | 100% | 60,0% | 2026-12-23 | 1.530 |
 | `audio` | 100% | 40,0% | 2026-12-23 | 1.046 |
 | `quality` | 100% | 48,4% | 2026-12-23 | 1.366 |
 | `color` | 100% | 80,0% | 2026-12-24 | 1.408 |
-| `effects` | 100% | 52,5% | 2026-12-24 | 1.798 |
+| `effects` | 100% | 52,5% | 2026-12-24 | 1.808 |
 | `motion-graphics` | 100% | 30,8% | 2026-12-25 | 1.432 |
 | `export` | 100% | 50,0% | 2026-12-24 | 1.661 |
 | `new-edit` | 100% | 42,5% | 2026-12-25 | 2.041 |

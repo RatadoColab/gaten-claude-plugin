@@ -29,7 +29,7 @@ ffmpeg -hide_banner -encoders | awk '$2=="libx265"'
 - macOS: `brew install ffmpeg-full` e, uma vez, a linha do `PATH` em `references/ffmpeg-capabilities.md`. O `ffmpeg` comum do Homebrew vem sem legenda queimada, título, estabilização e conversão de cor
 - Windows: `winget install -e --id Gyan.FFmpeg`
 
-O FFmpeg do `apt` de distribuições mais antigas é anterior a 6.1 (Ubuntu 22.04 traz 4.4, Debian 12 traz 5.1): nelas, oferecer a compilação estática (`references/ffmpeg-capabilities.md`), sem baixar. Outros sistemas: mesma referência. Explicar que, depois de instalar, é só repetir o pedido. No Windows, o `winget` só atualiza o `PATH` de programas abertos depois: se a nova conferência ainda não achar o FFmpeg logo após a instalação, pedir para abrir um terminal novo (ou reiniciar o Claude Code) antes de repetir.
+O FFmpeg do `apt` de distribuições mais antigas é anterior a 6.1 (Ubuntu 22.04 traz 4.4, Debian 12 traz 5.1): nelas, oferecer a compilação estática (`references/ffmpeg-capabilities.md`), sem baixar. Outros sistemas: mesma referência. Explicar que, depois de instalar, é só repetir o pedido. O `winget`, no Windows, e a linha do `PATH`, no macOS, só valem em programas abertos depois: se a nova conferência ainda não achar o FFmpeg logo após a instalação, pedir para abrir um terminal novo (ou reiniciar o Claude Code) antes de repetir.
 
 **Python no Windows.** O instalador cria `python`, e o `python3` pode ser só o atalho da Microsoft Store. Se `python3 --version` não responder com a versão, usar `python` no lugar de `python3` nos comandos das skills, com os mesmos argumentos.
 

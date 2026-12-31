@@ -702,3 +702,12 @@ Pontos a validar com o André no portão:
 - Conferido na nuvem (FFmpeg 6.1.1): F1 com o silêncio encurtado, acelerado 2 vezes e com abertura de 4 s; 19 de 19 palavras com o tempo certo ("Depois", de 6,200 s na origem para 6,167 s no editado, igual à conta).
 - Não feito: rodada de confirmação do `skill-creator`; o Claude lendo as skills novas é exercitado nas fases 19 e 20. A `description` do router não mudou, então o resultado de disparo da fase 16 continua válido até a 19 medir de novo.
 - Arquivos afetados: `.claude/specs/video-production.md`, `commands/new-edit.md`, `transcription`, `captions`, `cutting`, `effects`, `motion-graphics`, `video-base`, `README.md`, `CLAUDE.md`, `CHANGELOG.md`, `tests/test-new-edit-frontmatter.sh`, `tests/test-new-edit-retime.sh`, `tests/test-docs.sh`, `tests/test-security.sh`.
+
+## D68 — Achados da revisão dos ajustes (D67)
+- Data: 2026-12-31
+- Origem: code-review
+- Descrição: a revisão `high` de `8255b28` trouxe 9 achados, 4 importantes e 5 menores, nenhum crítico ou alto. Importantes: no Mac, a linha do `PATH` só vale num terminal novo, e a skill só dizia isso para o Windows; o `retime.py` parava com JSON trazido pelo usuário, que a `cutting` aceita; num corte com `-c copy` a conta sairia adiantada sem aviso; `auto-editor`, concat e J/L-cut não deixam EDL. Menores: aviso falso de "outro vídeo" quando a edição não muda o tempo; ponteiro que contradizia a página no trecho acelerado; a variável da raiz não é expandida nas skills lidas por caminho; comando do Pillow no Windows diferente do README; baselines sem aviso de que os textos mudaram.
+- Decisão: corrigir todos. O router diz a que pasta a variável corresponde (a `description` não mudou). Sem segunda rodada: nenhum achado crítico ou alto (D43).
+- Também corrigido: a causa da P-004 ainda aparecia (1 falha em 40 rodadas no pior momento do relógio, e 1 na suíte), porque o corte da leitura tardia dependia do mesmo relógio em segundos inteiros. O limite agora é por número de leituras: 0 em 40, pior tempo 4,1 s. No bash 3.2 do macOS, que não espera menos de 1 s, resta uma janela pequena, em que a linha sai com `?` nos encoders.
+- achado → teste: formatos de JSON → `test-new-edit-retime.sh formats`; Pillow → `test-docs.sh installs`; os demais são texto de skill, por leitura, e a fase 19 exercita o pedido "tire os silêncios e coloque legenda".
+- Arquivos afetados: `references/retime.md`, `transcription`, `cutting`, `captions`, `effects`, `video-base`, router, `README.md`, `CLAUDE.md`, `tests/test-new-edit-retime.sh`, `tests/test-docs.sh`.

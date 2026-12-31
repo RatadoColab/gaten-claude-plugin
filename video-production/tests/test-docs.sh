@@ -235,8 +235,9 @@ for f, t in text.items():
         problems.append('%s: brew install ffmpeg sem -full' % f)
     if re.search(r'python3 -m pip install Pillow', t):
         problems.append('%s: pip do sistema para o Pillow (recusado no Ubuntu, no Debian e no Homebrew)' % f)
+pillow = re.search(r'[^`|]*pip install Pillow', re.search(r'(?m)^\| `motion-graphics` \|.*$', readme).group(0)).group(0)
 path = re.search(r'(?m)^echo "export PATH=.*ffmpeg-full.*$', readme).group(0)
-for want in ('brew install ffmpeg-full', path, 'sudo apt install ffmpeg', 'winget install -e --id Gyan.FFmpeg', 'python3-pil', 'brew install pillow'):
+for want in ('brew install ffmpeg-full', path, 'sudo apt install ffmpeg', 'winget install -e --id Gyan.FFmpeg', 'python3-pil', 'brew install pillow', pillow):
     if want not in everything:
         problems.append('nenhuma skill mostra: %s' % want)
 print('\n'.join(problems))

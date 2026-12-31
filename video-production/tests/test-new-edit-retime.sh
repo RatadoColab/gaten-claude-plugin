@@ -70,6 +70,28 @@ case_join() {
   assert "junção com clipe só de frases: resultado sem tempo por palavra" grep -q '"word_timestamps": false' "$T_TMP/mixed.json"
 }
 
+# Formats a user may bring, the same ones the cutting skill reads: the cut word leaves the phrase too
+case_formats() {
+  python3 -I - "$T_TMP" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+w = json.load(open(os.path.join(d, 't.json')))['words']
+for name, obj in (('list', w), ('words', {'words': w}), ('nested', {'segments': [{'start': 0, 'end': 4, 'text': 'um dois ja tres', 'words': w}]}),
+                  ('text', [{'text': x['word'], 'start': x['start'], 'end': x['end']} for x in w])):
+    json.dump(obj, open(os.path.join(d, 'f-%s.json' % name), 'w'))
+json.dump([{'word': 'a'}], open(os.path.join(d, 'f-none.json'), 'w'))
+PY
+  local f
+  retime t.json f-want.json --edl "$T_TMP/cut.edl.json" >/dev/null
+  for f in list words nested text; do
+    assert "formato $f: roda" retime "f-$f.json" "f-$f-out.json" --edl "$T_TMP/cut.edl.json"
+    assert "formato $f: mesmas palavras do JSON do cache" equals "$(words "f-$f-out.json")" "$(words f-want.json)"
+    assert "formato $f: a palavra cortada sai também da frase" equals "$(jq -r '[.segments[].text] | join(" ")' "$T_TMP/f-$f-out.json")" "um ja tres"
+    assert "formato $f: continua com tempo por palavra" equals "$(jq -r .word_timestamps "$T_TMP/f-$f-out.json")" true
+  done
+  assert "nenhum tempo: recusado com ERRO" contains "$(retime f-none.json x.json 2>&1)" "ERRO:"
+}
+
 case_refuse() {
   assert "fala depois do fim do vídeo é recusada" fails_with 1 retime t.json late.json --atraso 40
   assert "e nada é gravado" test ! -e "$T_TMP/late.json"
@@ -92,4 +114,4 @@ case_pointers() {
 }
 
 setup
-run_cases "cut order untimed join refuse pointers" "$@"
+run_cases "cut order untimed join formats refuse pointers" "$@"
