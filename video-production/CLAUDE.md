@@ -30,7 +30,7 @@ Skills de domínio: `cutting`, `transcription`, `captions`, `audio`, `quality`, 
 3. **`video-base`** e depois só as linhas da tabela que casam com o pedido, com `Read`. `references/*.md`, só quando a `SKILL.md` aponta.
 4. **`PreToolUse/Read`** (`hooks/allow-skill-read.sh`): aprova só `.md` dentro de `skills/` deste plugin. Qualquer outra leitura segue o fluxo normal de permissão.
 
-O comando `new-edit` tem `disable-model-invocation: true` e lê o router por caminho. `ffprobe`, `ffmpeg` e `python3` ficam fora de `allowed-tools` e pedem permissão, de propósito (D-17): o `ffprobe` também grava arquivo e acessa a rede.
+O comando `new-edit` tem `disable-model-invocation: true` e lê o router por caminho. `ffprobe`, `ffmpeg`, `python3`, `Write` e `Edit` ficam fora de `allowed-tools` e seguem o modo de permissão do usuário, de propósito (D-17): o `ffprobe` também grava arquivo e acessa a rede.
 
 Os scripts Python moram dentro dos `references/*.md`; o Claude grava o que vai usar em `.video-production-tmp/` e roda de lá.
 

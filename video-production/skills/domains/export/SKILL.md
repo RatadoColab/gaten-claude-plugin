@@ -78,7 +78,7 @@ H.264 (`libx264`) é o padrão: toca em tudo. CRF menor = mais qualidade e arqui
 - `libx265` (HEVC): CRF padrão 28, cerca de 30–50% menor que o H.264 na mesma qualidade, com `-tag:v hvc1` para tocar no Apple; nem todo navegador toca.
 - `libsvtav1` (AV1): CRF ~25–35, o menor arquivo e a codificação mais lenta; o YouTube aceita, aparelhos antigos não tocam.
 
-Encoders de hardware (`h264_nvenc`, `h264_videotoolbox`, `h264_qsv`, `h264_vaapi`) são bem mais rápidos e fazem arquivo maior na mesma qualidade. Usar só se o usuário pedir rapidez, e só depois de um teste de 1 quadro: aparecer em `ffmpeg -encoders` não quer dizer que funciona (sem placa, o `h264_nvenc` aparece e falha). O script testa com `--hw` e volta para o `libx264` quando nenhum funciona, avisando. Detalhes e parâmetros: `references/codecs.md`.
+Encoders de hardware (`h264_nvenc`, `h264_videotoolbox`, `h264_qsv`, `h264_vaapi`) são bem mais rápidos e fazem arquivo maior na mesma qualidade. Usar só se o usuário pedir rapidez, e só depois de um teste de 1 quadro: aparecer em `ffmpeg -encoders` não quer dizer que funciona (sem placa, o `h264_nvenc` aparece e falha). `--hw` vale só para H.264 em MP4. O script testa e volta para o `libx264` quando nenhum funciona, avisando. Detalhes e parâmetros: `references/codecs.md`.
 
 ## 6. Tamanho-alvo
 

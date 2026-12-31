@@ -217,6 +217,10 @@ def main():
     fps_cab = fps
     if a.fps:   # taxa medida quadro a quadro no inventário: vale mais que o cabeçalho
         fps, vfr = parse_fps(a.fps), True
+    if any(s.get('codec_type') not in ('video', 'audio') for s in info['streams']):
+        fim = last_packet(src)   # legenda ou dados que passam do fim não contam na duração
+        if fim and dur > fim + 0.1:
+            dur = fim
     full = dur
     if a.previa and full and a.inicio >= full:
         die('--inicio %.3f está depois do fim do vídeo (%.3f s)' % (a.inicio, full))
@@ -365,8 +369,9 @@ def main():
             # RGB sources are converted with the BT.709 matrix, matching the tag set below
             vf.append('scale=out_color_matrix=bt709:out_range=tv')
         late = max(0.0, float(v.get('start_time') or 0) - float(info['format'].get('start_time') or 0))
-        if a.destino == 'youtube' and late > 0.02 and not a.previa:   # sem lista de edição, o atraso da imagem sumiria
-            vf += ['setpts=PTS-STARTPTS', 'tpad=start_duration=%.6f:start_mode=clone' % late]
+        if a.destino == 'youtube' and late - (a.inicio if a.previa else 0) > 0.04:   # sem lista de edição, o atraso da imagem sumiria
+            rate = FPS_EXATO.get(fps, '%g' % fps) if vfr else v.get('avg_frame_rate')
+            vf.append('fps=%s:start_time=0' % (rate if frac(rate) else '%g' % fps))
         chain = vf + ['format=' + pix]
         if tag709:  # FFmpeg 7.1 ignores -color_primaries and -color_trc: the frames carry the tags
             chain.append('setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709')
@@ -379,6 +384,8 @@ def main():
         if to_cfr:   # tela parada no fim: o último quadro se repete até o fim do som
             chain += ['fps=' + FPS_EXATO.get(fps, '%g' % fps), 'tpad=stop=-1:stop_mode=clone']
         vmap = ['-map', '0:v:0', '-vf', ','.join(chain)] + vcodec
+        if a.previa and not to_cfr:   # os quadros repetidos no começo passariam dos 5 s
+            vmap += ['-t', '%.3f' % dur]
         if to_cfr:
             vmap += ['-fps_mode', 'cfr', '-r', FPS_EXATO.get(fps, '%g' % fps), '-t', '%.3f' % dur]
             notes.append('VFR convertido para CFR a %g fps%s' % (fps, ' (taxa medida no inventário)' if a.fps else ''))
@@ -467,9 +474,9 @@ def main():
                           '[1:v:0]%s,scale=%d:%d:flags=lanczos,format=yuv420p[r];[0:v:0]format=yuv420p[o];[o][r]ssim' % (
                               ','.join(vf + (['fps=' + FPS_EXATO.get(fps, '%g' % fps)] if vfr else [])) or 'null', ow, oh),
                           '-f', 'null', '-'])
-        m = re.search(r'SSIM .*All:([0-9.]+)', err)
+        m = re.findall(r'SSIM .*All:([0-9.]+)', err)   # a última: as etiquetas do vídeo vêm antes no log
         if m:
-            notes.append('SSIM %.3f contra a origem na mesma resolução (1 = igual; abaixo de 0,95 a perda costuma aparecer)' % float(m.group(1)))
+            notes.append('SSIM %.3f contra a origem na mesma resolução (1 = igual; abaixo de 0,95 a perda costuma aparecer)' % float(m[-1]))
     if abr and oa is not None and oa.get('bit_rate'):
         notes.append('áudio medido: %d kbps (pedido %d kbps; um tom ou silêncio gasta menos que o pedido)' % (int(oa['bit_rate']) // 1000, abr))
     print('saída: %s' % a.saida)

@@ -17,8 +17,22 @@ O filtro escreve no log (saída de erro), uma linha por evento:
 - Uma pausa de exatamente 0,50 s é detectada com `d=0.5`; uma de 0,49 s não aparece.
 - Zumbido grave constante (60 Hz da rede elétrica) acima de −35 dB esconde todas as pausas. Quando não acha nenhuma, o script mede de novo com dois `highpass=f=120` e, se ainda não achar, com dois `highpass=f=200` (zumbido de 120 Hz), só na detecção: o som do vídeo não muda. Ele avisa na última linha e grava na EDL a frequência usada (`medida_sem_graves`: 120 ou 200; 0 é o som inteiro). Zumbido agudo (180 Hz ou mais forte que o normal) e chiado continuam escondendo as pausas.
 - O script não distingue zumbido de **música**: um trecho só com baixo ou bumbo também passa por pausa, e cortar ali faz a música pular. Com o aviso, dizer no plano os tempos das pausas e que o som grave pode ser zumbido ou música; com música no vídeo, só cortar se o usuário confirmar esses tempos.
-- **Ruído de fundo alto** (ventilador, sala cheia): o ruído fica acima de −35 dB e nenhuma pausa aparece, ou só algumas. Medir o nível das pausas e o da fala (RMS por janela de 0,5 s, seção "Há fala?" de `engines.md`, na `transcription`) e passar ao script um limiar no meio dos dois (`silence_edl.py aula.mp4 saída.edl.json -24dB`). Menos de 6 dB entre fala e ruído: não dá para separar pelo nível; oferecer a limpeza da `audio` numa cópia só para medir, ou cortar pela transcrição. Dizer no plano o limiar usado e que o respiro pode passar de 0,15 s, porque o ruído esconde onde a fala acaba.
+- **Ruído de fundo alto** (ventilador, sala cheia): o ruído passa de −35 dB e nenhuma pausa aparece, ou só algumas. O `silencedetect` compara cada amostra, então o limiar vem do **pico** das pausas, não do nível médio (seção "Ruído de fundo alto", abaixo).
 - O nível é medido na faixa de áudio escolhida (`-map 0:a:0`); com mais de uma faixa, perguntar qual é a da fala.
+
+## Ruído de fundo alto
+
+Medir o pico de cada meio segundo (24.000 amostras a 48 kHz), sem reamostrar, porque isso muda o pico:
+
+```bash
+ffmpeg -hide_banner -nostdin -v error -i "./aula.mp4" -map 0:a:0 -af \
+  "asetnsamples=n=24000,astats=metadata=1:reset=1,ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:file=-" \
+  -f null - | grep -o 'Peak_level=[-0-9.inf]*'
+```
+
+- As janelas de pausa formam um grupo de picos baixos e parecidos; as de fala ficam acima. O limiar é o maior pico do grupo das pausas mais 2 dB, passado ao script: `silence_edl.py aula.mp4 saída.edl.json -18dB`.
+- Pico da fala a menos de 6 dB do limiar: não dá para separar pelo nível. Oferecer a limpeza da `audio` numa cópia só para medir, ou cortar pela transcrição.
+- Dizer no plano o limiar usado e que o respiro pode passar de 0,15 s, porque o ruído esconde onde a fala acaba. Conferir 2 ou 3 pausas achadas antes de propor o corte.
 
 ## Script: pausas → EDL
 
@@ -83,10 +97,10 @@ if dur - t > 0.001:
     ranges.append({'source': 'v', 'start': round(t, 6), 'end': round(dur, 6), 'reason': 'fala'})
 total = round(sum(r['end'] - r['start'] for r in ranges), 3)
 if total < 0.5:
-    pico = re.search(r'max_volume: (\S+ dB)', subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-i', src, '-map', '0:a:0',
+    pico = re.findall(r'max_volume: (\S+ dB)', subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-i', src, '-map', '0:a:0',
                      '-af', (filtro if graves else '') + 'atrim=start=0.3,volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr)
     sys.exit('%s (pico%s de %s): sobrariam %.3f s de som; nenhuma EDL gravada' % (
-        'só som grave contínuo' if graves else 'só silêncio', ' sem os graves' if graves else '', pico.group(1) if pico else '?', total))
+        'só som grave contínuo' if graves else 'só silêncio', ' sem os graves' if graves else '', pico[-1] if pico else '?', total))
 with open(out, 'w', encoding='utf-8') as fh:
     json.dump({'sources': {'v': os.path.abspath(src)}, 'ranges': ranges, 'total_duration_s': total,
                'pausas_encurtadas': len(cortes), 'medida_sem_graves': graves, 'fps': round(fps, 3)}, fh, ensure_ascii=False, indent=1)

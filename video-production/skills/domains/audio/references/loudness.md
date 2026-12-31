@@ -30,7 +30,7 @@ O `loudnorm` trabalha a 192 kHz e entrega 192 kHz (conferido no FFmpeg 6.1 em 20
 
 ## Saltos no tempo do áudio
 
-No FFmpeg 6.1, a saída do `loudnorm` codificada em AAC num MP4 ganhou um salto de 0,116 s no tempo do áudio (de 7,104 s para 7,220 s num vídeo de 10 s): o áudio fica 0,1 s mais longo que o vídeo e sai de sincronia depois do salto (conferido em 2026-12-23; em WAV e em PCM no MOV o salto não aparece). `aresample=48000,asetpts=N/SR/TB+STARTPTS` logo depois do `loudnorm` refaz os tempos pela contagem de amostras e tira o salto. O script faz isso e confere, no arquivo final, o maior salto entre pacotes de áudio (até 0,005 s) e a duração do áudio contra a do vídeo (até 0,05 s).
+No FFmpeg 6.1, a saída do `loudnorm` codificada em AAC num MP4 ganhou um salto de 0,116 s no tempo do áudio (de 7,104 s para 7,220 s num vídeo de 10 s): o áudio fica 0,1 s mais longo que o vídeo e sai de sincronia depois do salto (conferido em 2026-12-23; em WAV e em PCM no MOV o salto não aparece). `aresample=48000,asetpts=N/SR/TB+STARTPTS` logo depois do `loudnorm` refaz os tempos pela contagem de amostras e tira o salto. O script faz isso e confere, no arquivo final, o maior salto entre pacotes de áudio (até 0,005 s) e o começo e o fim do áudio em relação à imagem, que têm de ser os da origem (até 0,05 s).
 
 ## Script: normalização em duas passadas
 
@@ -64,22 +64,24 @@ def run(cmd):
     return p.returncode, p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
 def probe(f, sel, entries):
     return run(['ffprobe', '-v', 'error', '-select_streams', sel, '-show_entries', entries, '-of', 'csv=p=0', f])[1].split()
-n_audio = len(probe(src_a, 'a', 'stream=index'))
+def streams(f, sel):  # em JSON: no MPEG-TS, a saída em csv repete cada faixa
+    return json.loads(run(['ffprobe', '-v', 'error', '-select_streams', sel, '-show_entries', 'stream=codec_name,duration', '-of', 'json', f])[1] or '{}').get('streams', [])
+n_audio = len(streams(src_a, 'a'))
 if n_audio == 0: sys.exit('ERRO: o vídeo não tem faixa de áudio; nada a normalizar')
 if track >= n_audio: sys.exit('ERRO: --faixa %d não existe (o vídeo tem %d faixa(s) de áudio)' % (track, n_audio))
 if n_audio > 1: print('AVISO: o vídeo tem %d faixas de áudio; só a faixa %d entra na saída (dizer isso ao usuário)' % (n_audio, track))
-def ends(f, sel):  # começo e fim da faixa pelos pacotes; None sem tempos
+def ends(f, sel):  # começo e fim da faixa pelos pacotes; None se faltar tempo em algum (AVI)
     rows = [r.split(',') for r in probe(f, sel, 'packet=pts_time,duration_time')]
     ts = [(float(r[0]), float(r[1]) if len(r) > 1 and r[1] not in ('', 'N/A') else 0.0) for r in rows if r[0] not in ('', 'N/A')]
-    return (min(t for t, _ in ts), max(t + d for t, d in ts)) if ts else None
+    return (min(t for t, _ in ts), max(t + d for t, d in ts)) if ts and len(ts) == len(rows) else None
 def offsets(f, a):  # quanto o som começa e termina depois da imagem
     v, s = ends(f, 'v:0'), ends(f, a)
     return (s[0] - v[0], s[1] - v[1]) if v and s else None
 # Legenda: o MP4 só aceita texto como mov_text; legenda em imagem (PGS, DVD) fica de fora
-subs, sub_maps, sub_codec = probe(src_a, 's', 'stream=codec_name'), [], 'copy'
+subs, sub_maps, sub_codec = [s.get('codec_name') for s in streams(src_a, 's')], [], 'copy'
 if os.path.splitext(out)[1].lower() in ('.mp4', '.mov', '.m4v'):
     sub_codec = 'mov_text'
-    keep = [n for n, c in enumerate(subs) if c.strip(',') in ('mov_text', 'subrip', 'ass', 'ssa', 'webvtt', 'text')]
+    keep = [n for n, c in enumerate(subs) if c in ('mov_text', 'subrip', 'ass', 'ssa', 'webvtt', 'text')]
     if len(keep) < len(subs): print('AVISO: %d faixa(s) de legenda em imagem ficam de fora: o MP4 não aceita (dizer ao usuário)' % (len(subs) - len(keep)))
 else: keep = range(len(subs))
 for n in keep: sub_maps += ['-map', '0:s:%d' % n]
@@ -132,7 +134,12 @@ gap = max((b[0] - a[0] - a[1] for a, b in zip(rows, rows[1:])), default=0.0)
 rate = (probe(tmp, 'a:0', 'stream=sample_rate') or ['0'])[0]
 da, dv = (probe(tmp, 'a:0', 'stream=duration') or ['N/A'])[0], (probe(tmp, 'v:0', 'stream=duration') or ['N/A'])[0]
 o0, o1 = offsets(src_a, 'a:%d' % track), offsets(tmp, 'a:0')   # a origem pode já ter som mais curto ou atrasado: só não pode mudar
-sync = gap <= 0.005 and (not o0 or not o1 or all(abs(x - y) <= 0.05 for x, y in zip(o0, o1)))
+if o0 and o1: sync = all(abs(x - y) <= 0.05 for x, y in zip(o0, o1))
+else:   # sem tempo em todo pacote: vale a duração de cada faixa, igual entre si ou com a diferença da origem
+    s0 = [(streams(src_a, x) or [{}])[0].get('duration') for x in ('a:%d' % track, 'v:0')]
+    d0 = float(s0[0]) - float(s0[1]) if all(s0) else 0.0
+    sync = 'N/A' in (da, dv) or min(abs(float(da) - float(dv)), abs(float(da) - float(dv) - d0)) <= 0.05
+sync = sync and gap <= 0.005
 if o0 and abs(o0[1]) > 0.1: print('AVISO: na origem o som termina %.2f s %s da imagem; ficou assim (dizer ao usuário)' % (abs(o0[1]), 'antes' if o0[1] < 0 else 'depois'))
 ok = abs(i - target) <= 1.0 and tp <= -1.0 and rate == '48000' and sync
 print('sincronia: maior salto no áudio %.3f s; áudio %s s, vídeo %s s' % (gap, da, dv))

@@ -76,7 +76,7 @@ Música do usuário sob a fala, com `sidechaincompress`: a fala abaixa a música
 ## 7. Autoverificação e resposta
 
 - Medir o arquivo final com `ebur128=peak=true`: loudness integrado, pico verdadeiro e LRA, e conferir 48000 Hz no `ffprobe`.
-- Conferir a sincronia: duração do áudio igual à do vídeo (até 0,05 s) e nenhum salto entre pacotes de áudio (`ffprobe -select_streams a:0 -show_entries packet=pts_time`). Todo comando que usa `loudnorm` fora do script leva `aresample=48000,asetpts=N/SR/TB+STARTPTS` depois dele.
+- Conferir a sincronia: som e imagem começam e terminam com a mesma diferença da origem (até 0,05 s) e nenhum salto entre pacotes de áudio (`ffprobe -select_streams a:0 -show_entries packet=pts_time`). Todo comando que usa `loudnorm` fora do script leva `aresample=48000,asetpts=N/SR/TB+STARTPTS` depois dele.
 - Dizer na resposta: destino e alvo, número antes e depois, pico, taxa, e cada recurso que ficou de fora (por exemplo, `arnndn` sem modelo).
 - Dizer o que não foi verificado: a avaliação de ouvido (voz natural, sem artefato do redutor de ruído, música no volume certo) fica com o usuário.
 - O arquivo de origem nunca muda; tudo vai para `edit/`.

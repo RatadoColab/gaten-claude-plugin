@@ -818,3 +818,11 @@ Pontos a validar com o André no portão:
 - Decisão: converter as medidas em número antes de usar e ler a última do log. Varredura: `silence_edl.py` aceitava pausas forjadas (corrigido); `diagnose.py` e `export.py` só usam números e não os levam a filtro.
 - achado → teste: `tests/test-security.sh metadata`, que falhava antes da correção.
 - Arquivos afetados: `audio/references/loudness.md`, `cutting/references/silence.md`, `tests/test-security.sh`, `video-production/CLAUDE.md`.
+
+## D82 — Segunda rodada de revisão e `release-review`
+- Data: 2026-12-31
+- Origem: revisão (N1 a N10, L1 a L3)
+- Descrição: a segunda rodada, só sobre os commits de correção, achou 10 problemas; 6 vieram das próprias correções da D80. O `release-review` achou textos defasados.
+- Decisão: corrigir todos, menos a tabela "Baselines", refeita depois da iteração `homolog`. Atraso da imagem até 40 ms fica como está: o AAC em MKV já dá cerca de 20 ms em qualquer arquivo. Sem terceira rodada de revisão: a prova é a suíte no 8.1.4 e os testes de vídeo no 7.1.6.
+- achado → teste: `tests/test-sources.sh` e `tests/test-security.sh metadata`, com os casos novos falhando antes da correção.
+- Arquivos afetados: `video-base`, `cutting`, `export`, `audio`, `effects`, `captions`, `quality`, `new-edit`, README e `CLAUDE.md` do plugin.

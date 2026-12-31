@@ -68,7 +68,7 @@ Aprovado, gravar `.video-production-tmp/new-edit/<base>/estado.md` com o plano, 
 Rodar só as etapas do plano, **nesta ordem**, com os scripts das skills. Cada uma lê a saída da anterior e grava em `.video-production-tmp/new-edit/<base>/<n>-<etapa>.mp4`, sem `--previa`:
 
 1. **Imagem** (`quality`): estabilizar, tirar ruído, tudo numa codificação só. Antes do corte, porque o pulo de um corte parece tremido.
-2. **Corte e junção**: `cutting`; junção com transição, `effects` (`join.py`). VFR vira CFR antes.
+2. **Corte e junção**: `cutting`; junção com transição, `effects` (`join.py`).
 3. **Efeitos** (`effects`): esconder dados pessoais, depois velocidade, depois reenquadrar para vertical.
 4. **Cor** (`color`).
 5. **Título ou abertura** (`motion-graphics`).
@@ -78,7 +78,7 @@ Rodar só as etapas do plano, **nesta ordem**, com os scripts das skills. Cada u
 
 Origem HDR (`color_transfer` `smpte2084` ou `arib-std-b67`): antes da etapa 1, a conversão para SDR da skill `color`; os outros scripts recusam HDR.
 
-Origem VFR: a primeira etapa que deixa o fps constante (passada antes do corte ou da junção, ou a abertura) usa o fps de destino do inventário; sem nenhuma delas no plano, a exportação leva `--fps`.
+Origem VFR: com estabilização, corte, junção, velocidade ou zoom no plano, a passada para CFR da `video-base` (com o último quadro repetido, se a tela termina parada) vem antes da primeira dessas etapas, com o fps de destino do inventário. Sem nenhuma delas, a abertura ou, sem abertura, a exportação leva `--fps`.
 
 Etapa que para com `PROBLEMA:` (resultado reprovado): corrigir pela skill dela, e isso conta como correção. Com `ERRO:`, ler o motivo; argumento ou caminho errado não conta. Origem H.264 em RGB (`pix_fmt` `gbrp`): antes da etapa 1, uma cópia em `yuv420p` com a matriz BT.709 (`scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`).
 

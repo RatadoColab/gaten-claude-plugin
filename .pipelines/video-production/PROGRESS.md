@@ -4,7 +4,7 @@
 
 - Etapa: 2 — Execução. Fases 01 a 19 concluídas (a 19 em 2026-12-31, com CT-23 e CT-32 não exercitados, D76).
 - Fase em andamento: 20 (assistida), aberta em 2026-12-31. Pré-voo e decisões do André feitos (D77, D78).
-- Próximo passo exato: `release-review` (escopo `origin/develop..HEAD`), com os achados novos acrescentados a `notes/release-review-20.md`; segunda rodada de revisão só no commit das correções (D80); depois a iteração `homolog` com 2 execuções por caso (D78). FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`. Vídeos reais em `/tmp/video-edit`.
+- Próximo passo exato: iteração `homolog`, 41 casos com 2 execuções cada (D78), em lotes por skill; depois `homolog-repeat` do `export ct-12`, CT-26 com motor, dados adversariais, vídeos reais de `/tmp/video-edit` (com o André) e a tabela "Baselines" do `CLAUDE.md` do plugin. Revisões encerradas (`notes/release-review-20.md`). FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 20 | `release-review` (pronta com ressalvas) e segunda rodada do `/code-review` (10 achados, 6 das próprias correções), corrigidos (D82) | suíte verde no 8.1.4; testes de vídeo verdes no 7.1.6 | Iteração `homolog` |
 | 2026-12-31 | 20 | `/security-review`: 1 alto (etiqueta do vídeo injetava filtros no `loudnorm`), reproduzido e corrigido, com varredura (D81) | suíte verde | `release-review` (confirmar o escopo com o André) |
 | 2026-12-31 | 20 | R1 a R19, S1 a S8, P-014, P-016 e P-017 corrigidos (D79, D80); `test-sources.sh` novo, que falha em `065bc2c` | 20 suítes verdes no 8.1.4; `test-sources.sh` também no 7.1.6 | `/security-review` e `release-review` |
 | 2026-12-31 | 20 | `/code-review xhigh` (19 achados) e `security-reviewer` (3 médios, 5 baixos) recebidos; André escolheu tirar `Write` e `Edit` do comando e incluir P-014, P-016 e P-017 | nenhum crítico ou alto; nada corrigido ainda | Correções com teste |

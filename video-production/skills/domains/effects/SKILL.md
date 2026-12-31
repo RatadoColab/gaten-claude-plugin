@@ -14,11 +14,11 @@ Regras que nunca mudam:
 - **Legenda queimada é sempre a última coisa desenhada**: efeitos, overlays e reenquadramento vêm antes, e a skill `captions` recebe a largura e a altura do quadro final (num vídeo reenquadrado para o Reels, 1080×1920).
 - **Nada é instalado nem baixado sem aprovação**, nem fundo, música ou imagem "de exemplo".
 
-Todos os scripts ficam nas referências: gravar em `.video-production-tmp/<nome>.py` e rodar com `python3`. Os caminhos entram como argumentos, nunca dentro do filtergraph, então espaço, acento, apóstrofo e dois-pontos no nome funcionam. Cada script imprime `saída:`, as medidas, linhas `nota:`, linhas `quadro:` (PNG de conferência que ele mesmo grava em `edit/verificacao/`, com nomes fixos) e `OK`; com problema, `PROBLEMA:` ou `ERRO:` e código diferente de 0, e nada vai para `edit/`.
+Todos os scripts ficam nas referências: gravar em `.video-production-tmp/<nome>.py` e rodar com `python3 -I`. Os caminhos entram como argumentos, nunca dentro do filtergraph, então espaço, acento, apóstrofo e dois-pontos no nome funcionam. Cada script imprime `saída:`, as medidas, linhas `nota:`, linhas `quadro:` (PNG de conferência que ele mesmo grava em `edit/verificacao/`, com nomes fixos) e `OK`; com problema, `PROBLEMA:` ou `ERRO:` e código diferente de 0, e nada vai para `edit/`.
 
 ## 1. Transições entre clipes
 
-`xfade` (vídeo) e `acrossfade` (áudio) exigem entradas iguais: mesma resolução, formato de pixel, fps e timebase. Diferente, o FFmpeg para com `First input link main parameters (size 1920x1080) do not match the corresponding second input link xfade parameters (size 1080x1920)`. Antes do `xfade`, cada entrada passa por `setpts=PTS-STARTPTS`, depois `fps=<um fps só>` (nesta ordem), `scale` + `pad` (ou corte, ou fundo desfocado) até a resolução de destino, `setsar=1`, `format=yuv420p` e `settb=AVTB`.
+`xfade` (vídeo) e `acrossfade` (áudio) exigem entradas iguais: mesma resolução, formato de pixel, fps e timebase. Diferente, o FFmpeg para com `First input link main parameters (size 1920x1080) do not match the corresponding second input link xfade parameters (size 1080x1920)`. Antes do `xfade`, cada entrada passa por `fps=<um fps só>:start_time=0` (sem `setpts`, que apagaria o atraso entre som e imagem), `scale` + `pad` (ou corte, ou fundo desfocado) até a resolução de destino, `setsar=1`, `format=yuv420p` e `settb=AVTB`.
 
 O `offset` de cada transição é o tempo, na saída, em que ela começa: **soma das durações anteriores − transições anteriores − duração desta**. Dois clipes de 10 s com 1 s de transição: `offset=9`, e o resultado tem 10 + 10 − 1 = 19 s. Três clipes de 10 s: 9 e 18, total 28 s. O `acrossfade` sobrepõe o mesmo segundo no áudio, então som e imagem terminam juntos.
 

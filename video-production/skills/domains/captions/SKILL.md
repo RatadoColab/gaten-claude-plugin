@@ -59,7 +59,7 @@ python3 -I .video-production-tmp/srt_from_json.py "transcricao.json" "edit/aula.
   --fps 30 --duracao 62.4 --vtt "edit/aula.vtt" --ass "edit/aula.ass" --largura 1920 --altura 1080
 ```
 
-O script quebra a linha só acima de 42 caracteres, estende o tempo (ou junta eventos) quando a velocidade passa do limite e confere tudo no fim. O `--ass` grava o ASS que se queima. Saída 1 com `PROBLEMA:` quer dizer que algum evento não coube, e o arquivo vai para `.video-production-tmp/<nome>.rejeitado`, nunca para `edit/`: condensar o texto ou dividir de outro jeito, mostrando a troca ao usuário. Nunca entregar sem dizer qual evento falhou.
+O script quebra a linha só acima de 42 caracteres (28 com `--ass` em vídeo vertical ou quadrado), estende o tempo (ou junta eventos) quando a velocidade passa do limite e confere tudo no fim. O `--ass` grava o ASS que se queima. Saída 1 com `PROBLEMA:` quer dizer que algum evento não coube, e o arquivo vai para `.video-production-tmp/<nome>.rejeitado`, nunca para `edit/`: condensar o texto ou dividir de outro jeito, mostrando a troca ao usuário. Nunca entregar sem dizer qual evento falhou.
 
 ## 4. Regime dinâmico (redes)
 

@@ -23,7 +23,7 @@ for pair in hide:effects/references/privacy reframe:effects/references/reframe s
   loudnorm:audio/references/loudness stabilize:quality/references/stabilization \
   diagnose:quality/references/diagnosis titulo:motion-graphics/references/drawtext \
   render_edl:cutting/references/many-cuts srt_from_json:captions/references/traditional \
-  retime:transcription/references/retime transcribe_fw:transcription/references/engines; do
+  retime:transcription/references/retime silence_edl:cutting/references/silence transcribe_fw:transcription/references/engines; do
   block "$skills/${pair#*:}.md" > "$S/${pair%%:*}.py"
 done
 mk -f lavfi -i "testsrc=s=320x240:r=10:d=4" -f lavfi -i "sine=f=440:d=4:r=48000" \
@@ -59,6 +59,18 @@ sys.exit(abs(got - want) > 0.08)
 PY
 }
 
+# Succeeds when the white flash and the beep of file $1 are both at 2 s (0.12 s of tolerance)
+together() {
+  python3 -I - "$P/$1" <<'PY'
+import re, subprocess, sys
+log = subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-i', sys.argv[1], '-vf', 'negate,blackdetect=d=0.1:pix_th=0.3', '-af',
+                      'silencedetect=noise=-30dB:d=0.3', '-f', 'null', '-'], stderr=subprocess.PIPE, text=True).stderr
+flash, beep = re.search(r'black_start:([0-9.]+)', log), re.search(r'silence_end: ([0-9.]+)', log)
+print('clarão', flash and flash.group(1), 'bipe', beep and beep.group(1))
+sys.exit(not (flash and beep and abs(float(flash.group(1)) - 2) < 0.12 and abs(float(beep.group(1)) - 2) < 0.12))
+PY
+}
+
 # Writes an EDL with one range that keeps the whole file $1
 edl() {
   mkdir -p "$P/edit"
@@ -84,6 +96,17 @@ case_delay() {
   py join edit/d-joinv.mp4 latev.mkv v.mp4 --duracao 0.5 > "$T_TMP/log" 2>&1
   assert "join: imagem atrasada não encurta o vídeo" python3 -I -c \
     'import sys; d = float(sys.argv[1]); print(d); sys.exit(abs(d - 8) > 0.11)' "$(video edit/d-joinv.mp4 duration)"
+  # The flash of the picture and the beep are both at 2 s in the source
+  mk -f lavfi -i "color=c=black:s=320x240:r=10:d=6,geq=lum='if(between(T,1.45,1.95),235,16)':cb=128:cr=128" \
+    -f lavfi -i "sine=f=440:d=6.5:r=48000,volume='if(between(t,2,2.5),1,0)':eval=frame" -c:v libx264 -pix_fmt yuv420p -c:a aac "$P/f.mp4"
+  mk -itsoffset 0.5 -i "$P/f.mp4" -i "$P/f.mp4" -map 0:v -map 1:a -c copy "$P/flash.mkv"
+  edl flash.mkv 6
+  py render_edl edit/flash.mkv.edl.json edit/l-edl.mp4 > "$T_TMP/log" 2>&1
+  assert "render_edl: imagem atrasada continua junto do som" together edit/l-edl.mp4
+  py export flash.mkv edit/l-yt.mp4 --destino youtube > "$T_TMP/log" 2>&1
+  assert "export para o YouTube: imagem atrasada continua junto do som" together edit/l-yt.mp4
+  py export flash.mkv edit/l-pre.mp4 --destino youtube --previa > "$T_TMP/log" 2>&1
+  assert "prévia do YouTube: imagem atrasada continua junto do som" together edit/l-pre.mp4
   (cd "$P" && mk -i late.mp4 -map 0:a:0 -af "aresample=16000:async=1:first_pts=0" -ac 1 -ar 16000 -c:a pcm_s16le late.wav)
   assert "o WAV da transcrição guarda o atraso (4 s, e não 3)" python3 -I -c \
     'import sys, wave; w = wave.open(sys.argv[1]); d = w.getnframes() / 16000; print(d); sys.exit(abs(d - 4) > 0.08)' "$P/late.wav"
@@ -170,6 +193,21 @@ case_audio() {
   assert "loudnorm: MKV com SRT vira MP4" py loudnorm sub.mkv edit/a-sub.mp4 --alvo -20
   assert "loudnorm: a legenda sai em mov_text" equals \
     "$(ffprobe -v error -select_streams s -show_entries stream=codec_name -of csv=p=0 "$P/edit/a-sub.mp4")" mov_text
+  # AVI has no pts in part of the packets; MPEG-TS lists each stream twice in ffprobe
+  mk -f lavfi -i "testsrc2=s=320x240:r=25:d=6" -f lavfi -i "sine=d=6:r=48000" -c:v mpeg4 -bf 2 -c:a libmp3lame "$P/b.avi"
+  assert "loudnorm aceita AVI com quadros B" py loudnorm b.avi edit/a-avi.mp4 --alvo -20
+  mk -f lavfi -i "testsrc2=s=320x240:r=25:d=6" -f lavfi -i "sine=d=6:r=48000" -i "$P/l.srt" -c:v libx264 -c:a aac -c:s dvbsub -s:s 320x240 "$P/cam.ts" 2>/dev/null \
+    || mk -f lavfi -i "testsrc2=s=320x240:r=25:d=6" -f lavfi -i "sine=d=6:r=48000" -c:v libx264 -c:a aac "$P/cam.ts"
+  assert "loudnorm: MPEG-TS com uma faixa de som não é lido como duas" must_fail contains "$(py loudnorm cam.ts edit/a-ts.mkv --alvo -20 2>&1)" "faixas de áudio"
+  assert "loudnorm: MPEG-TS vira MKV" test -s "$P/edit/a-ts.mkv"
+  # Loud background noise: the limit comes from the peak of the pauses, as silence.md tells
+  mk -f lavfi -i "anoisesrc=d=12:c=white:a=0.06:r=48000:seed=1" -f lavfi -i "sine=f=300:d=12:r=48000,volume='if(lt(mod(t,4),2.5),4,0)':eval=frame" \
+    -f lavfi -i "color=c=gray:s=320x240:r=25:d=12" -filter_complex "[0][1]amix=inputs=2:normalize=0[a]" -map 2:v -map "[a]" -c:v libx264 -c:a pcm_s16le "$P/noise.mov"
+  cmd=$(awk '/^## Ruído de fundo alto/ { on = 1 } on && /^```$/ { exit } on && (/^ffmpeg/ || /^  /)' "$skills/cutting/references/silence.md")
+  cmd=${cmd//aula.mp4/noise.mov}
+  cmd=$(cd "$P" && bash -c "$cmd" 2>/dev/null | sed 's/.*=//' | sort -g | head -n 3 | tail -n 1)
+  assert "silence.md: o limiar pelo pico das pausas acha as pausas no ruído" contains \
+    "$(py silence_edl noise.mov noise.edl.json "$(python3 -I -c 'import sys; print("%.0fdB" % (float(sys.argv[1] or 0) + 2))' "$cmd")" 2>&1)" "3 pausas"
   assert "denoise.md não copia legenda para o MP4" grep -q -- '-c:v copy -c:s mov_text' "$skills/audio/references/denoise.md"
 }
 
@@ -268,6 +306,10 @@ PY
   assert "controle: o cabeçalho diz 100 s" contains "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$P/false.mkv")" "100.0"
   assert "abertura recusa duração falsa" contains "$(timeout 60 bash -c "cd '$P' && python3 -I '$S/titulo.py' false.mkv edit/x1.mp4 --modo abertura --texto Oi --fps 25" 2>&1)" "o cabeçalho diz 100.0 s"
   assert "export recusa duração falsa" contains "$(timeout 60 bash -c "cd '$P' && python3 -I '$S/export.py' false.mkv edit/x2.mp4 --destino mp4 --fps 30" 2>&1)" "o cabeçalho diz 100.0 s"
+  printf '1\n00:00:01,000 --> 00:00:08,000\noi\n' > "$P/long.srt"
+  mk -i "$P/v.mp4" -i "$P/long.srt" -c copy -c:s srt "$P/long.mkv"
+  assert "export aceita legenda que termina depois do vídeo" py export long.mkv edit/f-long.mp4 --destino mp4 --fps 30
+  assert "a saída tem a duração da imagem e do som" python3 -I -c 'import sys; print(sys.argv[1]); sys.exit(abs(float(sys.argv[1]) - 4) > 0.1)' "$(video edit/f-long.mp4 duration)"
   for s in h265 av1; do
     assert "--hw com $s é recusado" contains "$(py export v.mp4 edit/x3.mp4 --destino mp4 --codec "$s" --hw 2>&1)" "--hw só com H.264"
   done
@@ -304,6 +346,10 @@ case_texts() {
   assert "video-base: CFR antes de velocidade, zoom e estabilização" grep -q 'VFR para CFR antes de .*velocidade, zoom e estabilização' "$VP_DIR/skills/base/video-base/SKILL.md"
   assert "cutting: outro corte pede novo sim" grep -q 'nenhuma segunda versão sem um novo sim' "$skills/cutting/SKILL.md"
   assert "cutting: ruído de fundo alto tem limiar medido" grep -q 'Ruído de fundo alto' "$skills/cutting/references/silence.md"
+  assert "video-base: o inventário pede color_transfer" grep -q '^  format=duration:stream=.*color_transfer' "$VP_DIR/skills/base/video-base/SKILL.md"
+  assert "new-edit: passada CFR também antes de velocidade e estabilização" grep -q 'Origem VFR.*estabiliza.*velocidade' "$VP_DIR/commands/new-edit.md"
+  assert "effects não ensina o setpts que apaga o atraso" must_fail grep -q 'passa por `setpts=PTS-STARTPTS`' "$skills/effects/SKILL.md"
+  assert "MagicYUV é conferido sem decodificar" grep -q -- '-nofind_stream_info' "$VP_DIR/skills/base/video-base/references/ffmpeg-capabilities.md"
   assert "aviso da falha do MagicYUV" grep -q 'CVE-2026-8461' "$VP_DIR/skills/base/video-base/references/ffmpeg-capabilities.md"
   assert "VAD com SHA-256 e revisão fixa" grep -qE 'whisper-vad/resolve/[0-9a-f]{40}/' "$skills/transcription/references/models.md"
   assert "README: pip sempre fora da pasta do projeto" must_fail grep -nE '`python3 -m pip' "$VP_DIR/README.md"

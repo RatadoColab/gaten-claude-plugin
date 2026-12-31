@@ -30,7 +30,7 @@ Ele mede, sem gravar nada em `edit/`:
 - **compressão** em bits por pixel (indício: imagem simples, como gravação de tela, também fica baixa);
 - **tremido** com `vidstabdetect` numa cópia pequena, só se o filtro existir;
 
-e grava 3 quadros PNG em `.video-production-tmp/quality/`. Ler os quadros como imagem antes de concluir: o número é indício, o quadro confirma. A última linha diz `RESULTADO: SEM DEFEITO`, `A CONFERIR NOS QUADROS: ...` ou `DEFEITOS: ...`. Limites e como ler cada medida: `references/diagnosis.md`.
+e grava 3 quadros PNG em `.video-production-tmp/quality/`. Ler os quadros como imagem antes de concluir: o número é indício, o quadro confirma. A última linha diz `RESULTADO: SEM DEFEITO`, `A CONFERIR NOS QUADROS: ...` `INCONCLUSIVO` ou `DEFEITOS: ...`; com `não medido`, dizer qual medida faltou, nunca que está sem defeito. Limites e como ler cada medida: `references/diagnosis.md`.
 
 Pedido genérico ("melhore a qualidade"): corrigir só o que o diagnóstico achou. Pedido específico ("estabilize", "tire o ruído"): o diagnóstico confirma e dá o número de antes; se ele não achar o defeito pedido, dizer isso e perguntar antes de aplicar. Se a medida não existe nesta máquina (sem `vidstabdetect`, o tremido não é medido), seguir pelo pedido e pelos quadros, e dizer que não foi medido.
 

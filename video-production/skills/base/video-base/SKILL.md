@@ -47,7 +47,7 @@ Antes de planejar, inventariar cada vídeo de entrada:
 
 ```bash
 ffprobe -v error -of json -show_entries \
-  format=duration:stream=index,codec_type,codec_name,width,height,pix_fmt,r_frame_rate,avg_frame_rate,sample_rate,channels:stream_side_data=rotation \
+  format=duration:stream=index,codec_type,codec_name,width,height,pix_fmt,color_transfer,r_frame_rate,avg_frame_rate,sample_rate,channels:stream_side_data=rotation \
   "entrada.mp4"
 ```
 
@@ -56,6 +56,7 @@ Informar ao usuário, em linguagem simples: codec, resolução, fps, CFR ou VFR,
 - **Rotação:** o `ffprobe` informa largura e altura **sem** aplicar a rotação. A rotação vem do side data `Display Matrix` (o displaymatrix), campo `rotation`. Com 90, 270 ou −90, o vídeo aparece de pé: informar as dimensões exibidas já rotacionadas (gravado 1280×720 com rotação de −90° → exibido **720×1280**, vertical). Conferir num quadro extraído se a imagem fica de pé com a rotação aplicada; se texto ou horizonte ficarem de lado, a marca provavelmente está errada: avisar e oferecer corrigir só a marca.
 - **Quadros do inventário e da análise** vão para `.video-production-tmp/` na pasta de trabalho (fora de `edit/`, apagada depois de ler os quadros), nunca para `edit/`: antes da aprovação, `edit/` só recebe o inventário e `edit/transcripts/` (uma EDL de corte também espera em `.video-production-tmp/`). Criar a pasta, extrair e imprimir o caminho no mesmo comando (variáveis não passam de um comando para o outro).
 - **VFR:** medir sempre, em todo vídeo, com o comando da seção "VFR × CFR" de `references/inventory.md`: ele lê o tempo de todos os quadros e diz CFR ou VFR, o fps medido e o de destino. `r_frame_rate` igual a `avg_frame_rate` **não prova** taxa constante: gravação de tela em MKV pode declarar 60 nos dois e entregar 28, com trechos parados. Escrever "VFR (taxa de quadros variável)" no inventário, com o fps declarado e o medido (por exemplo, "declara 60 fps, medida de 28,4").
+- **HDR** (`color_transfer` `smpte2084` ou `arib-std-b67`): converter para SDR (`color`) antes de tudo.
 - Sem faixa de áudio, ou sem vídeo: dizer isso antes de planejar.
 
 Comandos de cada medida, confirmação de VFR e modelo de relatório: `references/inventory.md`.

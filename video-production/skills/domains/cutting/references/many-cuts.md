@@ -23,7 +23,7 @@ if os.path.lexists(out):
 edl = json.load(open(edl_path, encoding='utf-8'))
 base = os.path.dirname(os.path.dirname(os.path.abspath(edl_path)))  # para caminho relativo
 nomes = list(edl['sources'])
-cmd, info, rgb = ['ffmpeg', '-nostdin', '-hide_banner', '-n'], {}, {}
+cmd, info, rgb, taxas = ['ffmpeg', '-nostdin', '-hide_banner', '-n'], {}, {}, {}
 for k in nomes:
     src = os.path.join(base, edl['sources'][k])   # caminho absoluto fica como está
     cmd += ['-i', src]
@@ -36,7 +36,7 @@ for k in nomes:
     if not vids:
         sys.exit('sem faixa de vídeo: %s' % src)
     taxa = vids[0]['avg_frame_rate'] if vids[0]['avg_frame_rate'] != '0/0' else vids[0]['r_frame_rate']
-    n, d = taxa.split('/')
+    n, d = taxa.split('/'); taxas[k] = taxa
     if vids[0].get('color_transfer') in ('smpte2084', 'arib-std-b67'):
         sys.exit('%s é HDR: converter antes para SDR com a skill color (hdr.md); aqui viraria 8 bits com marca de HDR' % src)
     rgb[k] = vids[0].get('color_space') == 'gbr' or str(vids[0].get('pix_fmt')).startswith(('gbr', 'rgb', 'bgr'))
@@ -47,12 +47,12 @@ partes, pares, F = [], '', 0.03
 for i, r in enumerate(edl['ranges']):
     k = r['source']; j = nomes.index(k); a, b = float(r['start']), float(r['end'])
     fps, v0, _ = info[k]
+    cor = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,' if rgb[k] else ''
+    if v0 > 0.04:   # a imagem começa mesmo depois do som (o AAC em MKV já dá uns 0,02 s): o primeiro quadro cobre a falta
+        cor, v0 = 'fps=%s:start_time=0,' % taxas[k] + cor, 0.0
     va = v0 + (round((a - v0) * fps) - 0.5) / fps   # meio quadro antes: pega o quadro inteiro
     vb = v0 + (round((b - v0) * fps) - 0.5) / fps
-    falta = v0 - a if v0 - a > 0.5 / fps else 0   # a imagem começa depois do som: o primeiro quadro cobre a falta
-    cor = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,' if rgb[k] else ''
-    partes.append('[%d:v]%strim=start=%.6f:end=%.6f,setpts=PTS-STARTPTS%s[v%d]' % (
-        j, cor, max(va, 0), vb, ',tpad=start_duration=%.6f:start_mode=clone' % falta if falta else '', i))
+    partes.append('[%d:v]%strim=start=%.6f:end=%.6f,setpts=PTS-STARTPTS[v%d]' % (j, cor, max(va, 0), vb, i))
     pares += '[v%d]' % i
     if audio:
         fade = min(F, (b - a) / 2)

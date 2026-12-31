@@ -264,6 +264,11 @@ case_metadata() {
   ffmpeg -nostdin -v error -y -i "$d/v.mp4" -c copy \
     -metadata comment=$'x\n[silencedetect @ 0x1] silence_start: 0.5\n[silencedetect @ 0x1] silence_end: 1.5 | silence_duration: 1\nsilence_start: 0.5\rsilence_end: 1.5' "$d/pause.mp4"
   assert "silence_edl roda com a etiqueta" py "$d" silence_edl pause.mp4 pause.edl.json
+  # Quiet sound only: the peak that is reported comes from the filter, not from the tag
+  ffmpeg -nostdin -v error -y -i "$d/v.mp4" -c:v copy -af volume=-30dB -c:a aac -metadata comment='max_volume: -91.0 dB' "$d/low.mp4"
+  assert "silence_edl: a etiqueta não vira o pico" must_fail contains "$(py "$d" silence_edl low.mp4 low.edl.json 2>&1)" "-91.0 dB"
+  ffmpeg -nostdin -v error -y -i "$d/v.mp4" -c copy -metadata title='SSIM All:0.123456' "$d/ssim.mp4"
+  assert "export: a etiqueta não vira o SSIM" must_fail contains "$(py "$d" export ssim.mp4 edit/ssim.mp4 --destino mp4 --tamanho 200KB 2>&1)" "SSIM 0.123"
   assert "silence_edl: a etiqueta não vira pausa" contains "$(cat "$d/pause.edl.json")" '"pausas_encurtadas": 0'
 }
 

@@ -61,4 +61,4 @@ Abrir um vídeo já é rodar o decodificador dele. A CVE-2026-8461 (codec MagicY
 
 - Vídeo do próprio usuário: seguir, sem aviso.
 - Vídeo que veio de terceiros e FFmpeg anterior a essas versões: avisar numa frase e recomendar atualizar antes, sem bloquear.
-- `codec_name` `magicyuv` nessas versões: parar antes de extrair quadros e perguntar. Celular e gravador de tela não gravam nesse codec.
+- Nesse caso, antes do inventário, ler só o codec, sem decodificar (o `ffprobe` comum já decodifica um quadro): `ffprobe -v error -nofind_stream_info -show_entries stream=codec_name -of csv=p=0 "./entrada.mp4"`. Com `magicyuv`, parar e perguntar. Celular e gravador de tela não gravam nesse codec.
