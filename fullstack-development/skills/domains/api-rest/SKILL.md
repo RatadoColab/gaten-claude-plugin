@@ -1,6 +1,6 @@
 ---
 name: api-rest
-description: This skill should be used when designing or implementing REST APIs. Typical triggers include "design a REST API", "which HTTP status code should I return?", "how do I paginate this endpoint?", "structure this API error response", "version this API", "write the OpenAPI spec for this". Covers HTTP verbs, status codes, URL patterns, versioning, request/response contracts, error handling (RFC 9457), pagination strategies, caching, idempotency, security, OpenAPI 3.1, and REST best practices.
+description: This skill should be used when designing or implementing REST APIs. Typical triggers include "design a REST API", "which HTTP status code should I return?", "how do I paginate this endpoint?", "structure this API error response", "version this API", "write the OpenAPI spec for this". Covers HTTP verbs, status codes, URL patterns, versioning, request/response contracts, error handling (RFC 9457), pagination strategies, caching, idempotency, security, OpenAPI 3.1/3.2, and REST best practices.
 ---
 
 # API REST — Padrões e Boas Práticas
@@ -32,8 +32,11 @@ Diretrizes para design e implementação de APIs REST consistentes, previsíveis
 | DELETE  | Remoção de recurso            | Sim         | Não    |
 | HEAD    | Metadados sem corpo           | Sim         | Sim    |
 | OPTIONS | Capacidades do endpoint       | Sim         | Sim    |
+| QUERY   | Consulta com corpo (RFC 10008) | Sim        | Sim    |
 
-> *Ver a seção **Idempotência** abaixo.
+> *Ver a seção **Idempotência** abaixo. Corpo do PATCH em formato declarado: JSON Merge Patch (`application/merge-patch+json`, RFC 7396) ou JSON Patch (`application/json-patch+json`, RFC 6902).
+>
+> `QUERY` (RFC 10008, jun/2026) é a alternativa ao `POST /resources/search` quando o filtro não cabe na query string. Detalhes e cuidados de adoção em [`references/http-patterns.md`](references/http-patterns.md).
 
 ---
 
@@ -59,14 +62,14 @@ Prefixar a URL com versão principal: `/api/v1/resources`
 | Estratégia          | Exemplo                              | Prós                              | Contras                       |
 |---------------------|--------------------------------------|-----------------------------------|-------------------------------|
 | URL path (preferida) | `/api/v2/users`                     | Visível, cacheável, testável      | URL muda entre versões        |
-| Query string        | `/users?version=2`                   | Simples de implementar            | Pode ser ignorada por caches  |
-| Header customizado  | `API-Version: 2`                     | URL estável                       | Menos visível, menos testável |
-| Content negotiation | `Accept: application/vnd.api.v2+json` | Padrão HTTP                      | Complexo para clientes        |
+| Query string        | `/users?version=2`                   | Simples de implementar            | Mistura versão com filtros; proxies antigos podem não cachear |
+| Header customizado  | `API-Version: 2`                     | URL estável                       | Menos visível; cache exige `Vary` |
+| Content negotiation | `Accept: application/vnd.api.v2+json` | Padrão HTTP                      | Complexo para clientes; cache exige `Vary` |
 
 **Regras de evolução:**
 - Nunca faça breaking changes em uma versão publicada
 - Adicionar campos é não-breaking; remover ou renomear é breaking
-- Anuncie deprecação com header `Deprecation` e `Sunset` antes de remover versões
+- Anuncie deprecação com `Deprecation` (RFC 9745, data em structured field: `Deprecation: @1814399999`) e a remoção com `Sunset` (RFC 8594), nunca anterior à data de `Deprecation`; `Link: <...>; rel="deprecation"` aponta a documentação da migração
 - Mantenha ao menos 2 versões ativas simultaneamente durante a migração
 
 > Ver exemplo completo em [`references/http-patterns.md`](references/http-patterns.md).
@@ -80,8 +83,8 @@ Use o código mais específico disponível — nunca retorne `200 OK` com um err
 | Classe | Mais usados |
 |--------|-------------|
 | 2xx | `200` OK · `201` criado (+`Location`) · `202` aceito (assíncrono) · `204` sem corpo |
-| 3xx | `301` movido · `304` not modified (cache) |
-| 4xx | `400` malformado · `401` não autenticado · `403` sem permissão · `404` inexistente · `409` conflito · `422` falha de regra · `429` rate limit |
+| 3xx | `301` movido · `304` not modified (cache) · `307`/`308` redirect que preserva método e corpo |
+| 4xx | `400` malformado · `401` não autenticado (+`WWW-Authenticate`) · `403` sem permissão · `404` inexistente · `405` método (+`Allow`) · `409` conflito · `412`/`428` pré-condição · `422` falha de regra · `429` rate limit |
 | 5xx | `500` erro interno · `502` bad gateway · `503` indisponível · `504` timeout |
 
 > Catálogo completo por classe em [`references/status-codes.md`](references/status-codes.md).
@@ -92,7 +95,7 @@ Use o código mais específico disponível — nunca retorne `200 OK` com um err
 
 Use o padrão **RFC 9457 (Problem Details for HTTP APIs)** com `Content-Type: application/problem+json`.
 
-Campos: `type` (URI do tipo, único obrigatório pelo RFC), `title`, `status`, `detail` (obrigatórios por convenção do projeto); `instance` e `errors[]` (opcionais, validação campo a campo).
+Campos: `type` (URI do tipo), `title`, `status`, `detail` (obrigatórios por convenção do projeto; o RFC não exige nenhum e, sem `type`, assume `about:blank`); `instance` e `errors[]` (opcionais; `errors[]` é extensão para validação campo a campo, e clientes devem ignorar extensões que não conhecem).
 
 > Tabelas de campos e exemplos completos (validação 400, not found 404) em [`references/error-handling.md`](references/error-handling.md).
 
@@ -143,8 +146,8 @@ If-None-Match: "abc123def456"   →   HTTP/1.1 304 Not Modified
 
 **Regras:**
 - GET de recursos individuais: use `ETag` + `Cache-Control`
-- PUT/PATCH: use `If-Match` para evitar conflitos de atualização concorrente
-- Recursos privados: `Cache-Control: private, no-store`
+- PUT/PATCH: use `If-Match` para evitar conflitos de atualização concorrente; `412` quando a ETag não confere, `428` quando o endpoint exige a condição e ela não veio
+- Respostas por usuário: `Cache-Control: private` (só o cliente guarda); dados sensíveis: `no-store` (ninguém guarda)
 - Evite cachear erros por padrão, exceto quando explicitamente controlado (ex.: 404, 410, 429) com headers apropriados.
 
 ---
@@ -153,10 +156,9 @@ If-None-Match: "abc123def456"   →   HTTP/1.1 304 Not Modified
 
 Garanta que operações possam ser repetidas com segurança em caso de falha de rede:
 
-- GET, PUT, DELETE são idempotentes por definição
-- POST e PATCH **não** são idempotentes nativamente — use `Idempotency-Key` (UUID no header); janela de retenção mínima de 24h, retornando o resultado armazenado em reenvios. A chave garante segurança contra reenvio, mas não altera a semântica HTTP do método
-
-> Comportamento completo e exemplo em [`references/advanced-endpoints.md`](references/advanced-endpoints.md).
+- GET, PUT, DELETE e QUERY são idempotentes por definição
+- POST e PATCH **não** são idempotentes nativamente — use `Idempotency-Key` (UUID ou valor aleatório equivalente, nunca previsível), retornando o resultado armazenado em reenvios. A chave garante segurança contra reenvio, mas não altera a semântica HTTP do método
+- Publique a janela de retenção das chaves (24h é o piso deste projeto); códigos de erro do draft IETF (`400`/`409`/`422`) em [`references/advanced-endpoints.md`](references/advanced-endpoints.md)
 
 ---
 
@@ -164,7 +166,7 @@ Garanta que operações possam ser repetidas com segurança em caso de falha de 
 
 Mais usados:
 - **Requisição:** `Authorization` (Bearer), `Content-Type`, `Accept`, `Idempotency-Key`, `If-None-Match`/`If-Match` (condicionais), `X-Request-ID`
-- **Resposta:** `Location` (201), `ETag`, `Cache-Control`, `Retry-After` (429/503), `RateLimit`/`RateLimit-Policy`, `Deprecation`/`Sunset`
+- **Resposta:** `Location` (201), `ETag`, `Cache-Control`, `Retry-After` (429/503), `WWW-Authenticate` (401), `Allow` (405), `RateLimit`/`RateLimit-Policy`, `Deprecation`/`Sunset`
 
 > Catálogo completo de headers (requisição e resposta) em [`references/http-patterns.md`](references/http-patterns.md).
 
@@ -172,7 +174,7 @@ Mais usados:
 
 ## Rate Limiting
 
-Contrato HTTP: retorne `429 Too Many Requests` com `RateLimit`/`RateLimit-Policy` (structured fields do draft IETF `draft-ietf-httpapi-ratelimit-headers`) + `Retry-After` e body RFC 9457; documente os limites por endpoint ou tier no OpenAPI. O formato antigo `RateLimit-Limit`/`RateLimit-Remaining`/`RateLimit-Reset` permanece comum em APIs existentes. Políticas de limite (critérios por usuário/IP/device, backoff): ver `domains/security/SKILL.md` (§Rate Limiting) — fonte autoritativa.
+Contrato HTTP: retorne `429 Too Many Requests` com `RateLimit`/`RateLimit-Policy` (structured fields do draft IETF `draft-ietf-httpapi-ratelimit-headers`, ainda I-D; a versão -12 usa `a` para a quota disponível e `w` para a janela, no lugar dos antigos `r`/`t`) + `Retry-After` (prevalece sobre `RateLimit` quando os dois vêm) e body RFC 9457; documente os limites por endpoint ou tier no OpenAPI. O formato antigo `RateLimit-Limit`/`RateLimit-Remaining`/`RateLimit-Reset` permanece comum em APIs existentes. Políticas de limite (critérios por usuário/IP/device, backoff): ver `domains/security/SKILL.md` (§Rate Limiting) — fonte autoritativa.
 
 > Ver exemplo completo em [`references/http-patterns.md`](references/http-patterns.md).
 
@@ -184,6 +186,7 @@ Específico de API (autenticação/autorização completas em `domains/security/
 
 - **Autenticação:** OAuth 2.0 + OIDC; JWT Bearer (access token de 15 min + refresh token — parâmetros em `domains/security/SKILL.md`); API Keys só server-to-server; não pôr dados sensíveis no payload do JWT
 - **Transporte:** TLS 1.3 preferencial (1.2 como piso mínimo) e HSTS em todos os endpoints
+- **Autorização por objeto:** checar em toda requisição que o usuário pode acessar o recurso do `{id}` (API1:2023 Broken Object Level Authorization, primeiro risco do OWASP API Security Top 10); ID não sequencial não substitui essa checagem
 - **Input:** validar/sanitizar contra schema (JSON Schema / OpenAPI); nunca expor stack traces em produção
 - **CORS:** allowlist explícita de origens — nunca `*` em APIs autenticadas
 
@@ -223,9 +226,9 @@ Links disponíveis variam conforme o estado do recurso — um pedido já confirm
 
 ---
 
-## OpenAPI 3.1
+## OpenAPI 3.1 / 3.2
 
-Toda API deve ter especificação OpenAPI 3.1 mantida como fonte de verdade.
+Toda API deve ter especificação OpenAPI mantida como fonte de verdade. A 3.2 (set/2025, patch atual 3.2.1) não quebra a 3.1 e acrescenta `QUERY`, `additionalOperations`, parâmetro `querystring`, streaming (`itemSchema`, SSE) e tags aninhadas. Use 3.2 quando todo o toolchain (lint, mock, gerador) a suportar; senão, 3.1.x (o Prism, por exemplo, ainda não suporta 3.2).
 
 > Ver modelo completo em [`references/openapi-example.yaml`](references/openapi-example.yaml).
 
@@ -241,8 +244,8 @@ Toda API deve ter especificação OpenAPI 3.1 mantida como fonte de verdade.
 
 ## Datas e Formatos
 
-- **Datas/horários:** sempre ISO 8601 com timezone UTC: `2025-05-27T10:00:00Z`
-- **IDs:** strings UUID v4 ou ULID (evitar inteiros sequenciais expostos por segurança)
+- **Datas/horários:** RFC 3339 (perfil da ISO 8601 usado pelo `format: date-time` do OpenAPI) em UTC: `2025-05-27T10:00:00Z`
+- **IDs:** strings UUID (RFC 9562: v4 aleatório, ou v7 ordenado por tempo, melhor para índice) ou ULID; evitar inteiros sequenciais expostos. O RFC 9562 avisa que UUID não deve ser tratado como difícil de adivinhar nem como credencial
 - **Moeda:** usar centavos como inteiro **ou** string decimal com precisão definida — documente a escolha
 - **Booleanos:** `true`/`false` JSON nativo, nunca `"yes"`/`"no"` ou `1`/`0`
 - **Enumerações:** strings em `SCREAMING_SNAKE_CASE` ou `snake_case` — seja consistente
@@ -254,9 +257,9 @@ Toda API deve ter especificação OpenAPI 3.1 mantida como fonte de verdade.
 Padrões detalhados (com exemplos) em [`references/advanced-endpoints.md`](references/advanced-endpoints.md):
 
 - **Processamento assíncrono:** `202 Accepted` + `Location` do job; cliente faz polling em `/jobs/{id}`
-- **Webhooks:** `POST` à URL do consumidor, payload assinado com HMAC-SHA256, retry com backoff
+- **Webhooks:** `POST` à URL do consumidor no formato Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature` HMAC-SHA256), proteção contra replay, retry com backoff e jitter
 - **Health check:** `GET /health` (liveness) e `/health/ready` (readiness), sem autenticação, sem detalhes internos
-- **Operações em lote:** `POST /resources/batch`, `207 Multi-Status` para resultados parciais
+- **Operações em lote:** `POST /resources/batch`, `207 Multi-Status` (vem do WebDAV, RFC 4918) para resultados parciais
 - **Soft delete:** marcar `deleted_at`, filtrar por padrão, restaurar via `actions/restore`
 
 ---
@@ -266,6 +269,7 @@ Padrões detalhados (com exemplos) em [`references/advanced-endpoints.md`](refer
 - Ver `domains/security/SKILL.md` para autenticação e autorização em APIs
 - [`references/http-client.md`](references/http-client.md) — checklist de robustez de quem **consome** uma API (timeouts, redirects, retry, download atômico, paginação)
 - [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html)
-- [OpenAPI Specification 3.1](https://spec.openapis.org/oas/v3.1.0)
-- [Microsoft Azure REST API Guidelines](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
-- [OWASP REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)
+- [OpenAPI Specification (versão atual)](https://spec.openapis.org/oas/latest) · [guia de upgrade 3.1 → 3.2](https://learn.openapis.org/upgrading/v3.1-to-v3.2.html)
+- [RFC 9745 — Deprecation header](https://www.rfc-editor.org/rfc/rfc9745.html) · [RFC 10008 — método QUERY](https://datatracker.ietf.org/doc/html/rfc10008.html)
+- [Microsoft — Web API design best practices (Azure Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design) · [Azure REST API Guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md)
+- [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) · [OWASP REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)

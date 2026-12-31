@@ -77,7 +77,8 @@ Content-Type: application/json
   "data": {
     "id": "42",
     "status": "pending",
-    "amount": 150.00
+    "amount": "150.00",
+    "currency": "BRL"
   },
   "links": {
     "self":    { "href": "/api/v1/orders/42", "method": "GET" },
