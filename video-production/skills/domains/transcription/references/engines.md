@@ -6,7 +6,7 @@ Escolha pela **presença** na máquina, nunca pela versão do FFmpeg. A ordem e 
 
 ```bash
 ffmpeg -hide_banner -filters | awk '$2=="whisper"'
-python3 -c "import importlib.util as u; print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
+python3 -I -c "import site, sys, importlib.util as u; sys.path.append(site.getusersitepackages()); print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
 command -v nvidia-smi && nvidia-smi -L
 ```
 
@@ -44,10 +44,10 @@ ffmpeg -hide_banner -nostdin -v error -i "./aula.mp4" -map 0:a:0 -af \
 
 ## faster-whisper
 
-Tempo por palavra com `word_timestamps=True`, VAD com `vad_filter=True` (o modelo de VAD Silero vem dentro do pacote; não é download à parte). Gravar em `.video-production-tmp/transcribe_fw.py` e rodar com `python3 .video-production-tmp/transcribe_fw.py "aula.mp4" ".video-production-tmp/aula-16k.wav" pt small cpu`. O script grava no nome do cache (`cache.md`, nesta pasta), recusa sobrescrever um JSON que já existe (`--substituir` para trocar um corrompido) e só grava ao terminar sem erro. Ele escolhe a pasta antes de carregar o modelo: `edit/transcripts/` ao lado do vídeo ou, se ali não dá para escrever, `./edit/transcripts/` da pasta do projeto (avisar o usuário). Sem nenhuma fala achada, não grava nada e diz `SEM FALA`.
+Tempo por palavra com `word_timestamps=True`, VAD com `vad_filter=True` (o modelo de VAD Silero vem dentro do pacote; não é download à parte). Gravar em `.video-production-tmp/transcribe_fw.py` e rodar com `python3 -I .video-production-tmp/transcribe_fw.py "aula.mp4" ".video-production-tmp/aula-16k.wav" pt small cpu`. O script grava no nome do cache (`cache.md`, nesta pasta), recusa sobrescrever um JSON que já existe (`--substituir` para trocar um corrompido) e só grava ao terminar sem erro. Ele escolhe a pasta antes de carregar o modelo: `edit/transcripts/` ao lado do vídeo ou, se ali não dá para escrever, `./edit/transcripts/` da pasta do projeto (avisar o usuário). Sem nenhuma fala achada, não grava nada e diz `SEM FALA`.
 
 ```python
-# Uso: python3 transcribe_fw.py <vídeo> <áudio.wav> <idioma> <modelo> <cpu|cuda> [--faixa N] [--substituir]
+# Uso: python3 -I transcribe_fw.py <vídeo> <áudio.wav> <idioma> <modelo> <cpu|cuda> [--faixa N] [--substituir]
 import hashlib, json, os, sys, tempfile
 args, replace, track, argv = [], False, 0, sys.argv[1:]
 while argv:
@@ -88,6 +88,7 @@ if out_dir is None:
     sys.exit('ERRO: nenhuma pasta edit/transcripts/ aceita escrita')
 if out_dir != dirs[0]:
     print('AVISO: sem escrita ao lado do vídeo; o JSON vai para %s' % out_dir)
+import site; sys.path.append(site.getusersitepackages())   # o -I esconde o que o usuário instalou com pip --user
 from faster_whisper import WhisperModel
 m = WhisperModel(model, device=device, compute_type='int8' if device == 'cpu' else 'float16')
 segs_it, info = m.transcribe(wav, language=lang, vad_filter=True, word_timestamps=True)

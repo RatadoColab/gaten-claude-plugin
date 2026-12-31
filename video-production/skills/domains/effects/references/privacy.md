@@ -25,32 +25,32 @@ O dado se move (rosto andando, câmera em movimento): a área fixa não acompanh
 
 Depois do final, extrair quadros no começo, no meio e no fim de cada trecho escondido, recortados e ampliados na área (`crop` e `scale=iw*3:-1:flags=neighbor`), e ler como imagem: nada legível, nem um pedaço do dado na margem. Conferir também um quadro logo antes e logo depois do trecho quando `--inicio`/`--fim` foram usados.
 
-O que esta skill não esconde, e a resposta diz: o áudio (nome ou número falado), os metadados do arquivo (data, GPS: `-map_metadata -1` tira, se o usuário quiser), outras aparições do dado fora dos quadros olhados e reflexos (vidro, óculos).
+O script não copia os metadados nem os capítulos da origem (data, GPS, autor, comentários). O que esta skill não esconde, e a resposta diz: o áudio (nome ou número falado), outras aparições do dado fora dos quadros olhados e reflexos (vidro, óculos).
 
 ## Script `hide.py`
 
 Gravar em `.video-production-tmp/hide.py`. Uso:
 
 ```bash
-python3 .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-oculto-previa.mp4" --area 0,0,140,60 --previa
-python3 .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-oculto.mp4" --area 0,0,140,60
-python3 .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-rosto.mp4" --area 800,200,240,300 --modo pixel --inicio 4 --fim 9
+python3 -I .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-oculto-previa.mp4" --area 0,0,140,60 --previa
+python3 -I .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-oculto.mp4" --area 0,0,140,60
+python3 -I .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-rosto.mp4" --area 800,200,240,300 --modo pixel --inicio 4 --fim 9
 ```
 
-`--area X,Y,L,A` em pixels ou em % (`0,0,25%,15%`), uma ou mais vezes. `--modo caixa` (padrão) usa `drawbox=t=fill` na cor `--cor` (preto); `--modo pixel` usa `pixelize` só dentro da área, com blocos de `--bloco` px (padrão: lado menor da área ÷ 5, no mínimo 16; o script recusa `--bloco` abaixo de 16). `--previa`: 5 s a partir de `--inicio`, com o lado menor em 720, e a área ligada nos mesmos instantes do final (o tempo do filtro na prévia começa em `--inicio`). Saída em MP4, MOV ou MKV. O áudio é copiado quando o contêiner aceita. Saída: `saída:`, duração e bytes, uma linha `área:` por área (com a margem já somada e cortada na borda da imagem: dizer essa área ao usuário), linhas `quadro:` com os PNG de conferência que o script grava em `edit/verificacao/` (a área recortada e ampliada 3× no começo, no meio e no fim do trecho, um quadro inteiro no meio e, com `--inicio`/`--fim`, um logo antes e um logo depois), notas e `OK`. Ler esses PNG como imagem antes de responder.
+`--area X,Y,L,A` em pixels ou em % (`0,0,25%,15%`), uma ou mais vezes. `--modo caixa` (padrão) usa `drawbox=t=fill` na cor `--cor` (preto); `--modo pixel` usa `pixelize` só dentro da área, com blocos de `--bloco` px (padrão: lado menor da área ÷ 5, no mínimo 16; o script recusa um `--bloco` menor que esse padrão, uma `--cor` transparente ou `invert` e uma `--margem` negativa, porque o dado continuaria visível). `--previa`: 5 s a partir de `--inicio`, com o lado menor em 720, e a área ligada nos mesmos instantes do final (o tempo do filtro na prévia começa em `--inicio`). Saída em MP4, MOV ou MKV. O áudio é copiado quando o contêiner aceita. Saída: `saída:`, duração e bytes, uma linha `área:` por área (com a margem já somada e cortada na borda da imagem: dizer essa área ao usuário), linhas `quadro:` com os PNG de conferência que o script grava em `edit/verificacao/` (a área recortada e ampliada 3× no começo, no meio e no fim do trecho, e um quadro inteiro no meio), notas e `OK`. Com `--inicio`/`--fim`, um quadro logo antes e um logo depois ficam em `.video-production-tmp/effects/`, porque neles o dado pode aparecer: olhar e apagar. Ler esses PNG como imagem antes de responder.
 
 Conferido em 2026-12-24 (FFmpeg 6.1.1) no F1: tarja no relógio do canto superior esquerdo (área 0,0,104,40 com a margem de 12 px → 116×52, a margem cortada na borda da imagem) e pixelização em duas áreas entre 2 e 8 s, as duas ilegíveis nos quadros ampliados.
 
 ```python
 # Ocultação de dados pessoais (skill effects do video-production). Uso:
-#   python3 hide.py ORIGEM SAIDA --area X,Y,L,A [--area ...] [--modo caixa|pixel] [--bloco N]
+#   python3 -I hide.py ORIGEM SAIDA --area X,Y,L,A [--area ...] [--modo caixa|pixel] [--bloco N]
 #                   [--inicio S --fim S] [--margem 12] [--cor black] [--previa]
 # --area em pixels da imagem exibida ou em % (X e L da largura, Y e A da altura): "0,0,25%,15%".
 # caixa: drawbox=t=fill (cobre por inteiro; o melhor para texto, números, placas e documentos).
 # pixel: pixelize só dentro da área, com blocos grandes (padrão: o lado menor da área ÷ 5, nunca
-# menos de 16 px); sem o filtro pixelize, reduz e amplia com flags=neighbor (mesmo efeito).
+# menos que isso nem que 16 px); sem o filtro pixelize, reduz e amplia com flags=neighbor (mesmo efeito).
 # Nunca delogo nem desfoque leve: os dois deixam o conteúdo reconstruível ou legível.
-import argparse, json, math, os, shutil, subprocess, sys
+import argparse, json, math, os, re, shutil, subprocess, sys
 
 
 def die(msg, code=2):
@@ -69,17 +69,46 @@ def probe(f):
         die('ffprobe falhou em %s: %s' % (f, err.strip()[-300:]))
     return json.loads(out)
 
-def frames(video, times, base, crop=None):
-    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/, nomes fixos; devolve os caminhos
-    out_dir = os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
+
+RGB709 = ('scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,'
+          'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709,')
+COPIA = {'.mp4': {'aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac', 'flac'}, '.mov': {'aac', 'mp3', 'ac3', 'alac'},
+         '.m4v': {'aac', 'ac3', 'alac'}}   # áudio que cada contêiner aceita copiado; o resto vira AAC
+
+
+def rgb_prefix(v):
+    # Origem em RGB (gravação de tela sem perda): entra convertida em YUV BT.709, com a marca certa
+    if v.get('color_space') != 'gbr' and not re.match('gbr|rgb|bgr|[a0]rgb|[a0]bgr|pal8', str(v.get('pix_fmt'))):
+        return ''
+    v.update(color_space='bt709', color_primaries='bt709', color_transfer='bt709')
+    return RGB709
+
+
+def workdir():
+    # Pasta de trabalho; um link posto no projeto levaria a gravação para fora dele
+    d = os.path.join('.video-production-tmp', 'effects')
+    for p in (os.path.dirname(d), d):
+        if os.path.islink(p):
+            die('%s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def frames(video, times, base, crop=None, out_dir=None):
+    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/ (ou out_dir), nomes fixos; devolve os caminhos
+    out_dir = out_dir or os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for t in times:
         p = os.path.join(out_dir, '%s-%.2fs%s.png' % (base, t, '-area' if crop else ''))
         vf = ['-vf', 'crop=%d:%d:%d:%d,scale=iw*3:-1:flags=neighbor' % crop] if crop else []
-        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', video]
-                       + vf + ['-frames:v', '1', p])
-        if rc == 0 and os.path.exists(p):
+        q = os.path.join(workdir(), 'quadro-%d.png' % os.getpid())  # um % no nome final viraria contador no FFmpeg
+        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', os.path.abspath(video)]
+                       + vf + ['-frames:v', '1', q])
+        if rc == 0 and os.path.exists(q):
+            if os.path.lexists(p):   # um link com esse nome levaria a gravação para outro arquivo
+                os.remove(p)
+            shutil.move(q, p)
             paths.append(p)
     return paths
 
@@ -110,12 +139,18 @@ def main():
     ap.add_argument('--cor', default='black')
     ap.add_argument('--previa', action='store_true')
     a = ap.parse_args()
+    # opções que deixariam o dado à vista com a mensagem de OK
+    if not re.fullmatch(r'(#|0x)?[0-9A-Fa-f]{6}|[A-Za-z]+', a.cor) or a.cor.lower() == 'invert':
+        die('--cor %s: só cor opaca, pelo nome em inglês ou "#RRGGBB" (transparência e invert deixam o dado visível)' % a.cor)
+    if a.margem < 0:
+        die('--margem não pode ser negativa: a área ficaria menor que a pedida')
     if os.path.splitext(a.saida)[1].lower() not in ('.mp4', '.mov', '.m4v', '.mkv'):
         die('saída em %s: este script grava H.264 em MP4, MOV ou MKV (WebM e GIF são da skill export)' % (os.path.splitext(a.saida)[1] or 'sem extensão'))
     if not os.path.isfile(a.origem):
         die('origem não encontrada: %s' % a.origem)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída já existe: %s (use outro nome, como -2)' % a.saida)
+    a.origem = os.path.abspath(a.origem)  # um nome com ":" não vira protocolo de rede
     info = probe(a.origem)
     vs = [s for s in info['streams'] if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')]
     if not vs:
@@ -133,6 +168,7 @@ def main():
     # na prévia, o vídeo começa em t0 (-ss antes do -i): o tempo do filtro conta a partir dali
     e0, e1 = (0.0, t1 - t0) if a.previa else (t0, t1)
     enable = '' if (t0 <= 0 and t1 >= D) else ":enable='between(t,%.3f,%.3f)'" % (e0, e1)
+    pre = rgb_prefix(v)
     boxes = []
     for spec in a.area:
         p = spec.replace(';', ',').split(',') if spec.count(',') == 3 else spec.split(':')
@@ -150,16 +186,17 @@ def main():
     if a.modo == 'caixa':
         chain = ','.join('drawbox=x=%d:y=%d:w=%d:h=%d:color=%s:t=fill%s' % (x, y, w, h, a.cor, enable)
                          for x, y, w, h in boxes)
-        graph = '[0:v:0]%s,format=yuv420p[vo]' % chain
+        graph = '[0:v:0]%s%s,format=yuv420p[vo]' % (pre, chain)
     else:
         pix = has_filter('pixelize')
         n = len(boxes)
-        parts = ['[0:v:0]split=%d[base]%s' % (n + 1, ''.join('[c%d]' % i for i in range(n)))]
+        parts = ['[0:v:0]%ssplit=%d[base]%s' % (pre, n + 1, ''.join('[c%d]' % i for i in range(n)))]
         prev = 'base'
         for i, (x, y, w, h) in enumerate(boxes):
-            b = a.bloco or max(16, min(w, h) // 5)
-            if b < 16:
-                die('--bloco %d: blocos abaixo de 16 px deixam letras legíveis; use 16 ou mais, ou --modo caixa' % b)
+            least = max(16, min(w, h) // 5)
+            b = a.bloco or least
+            if b < least:
+                die('--bloco %d: pequeno demais para esta área, o conteúdo continuaria reconhecível; use %d ou mais, ou --modo caixa' % (b, least))
             if pix:
                 eff = 'pixelize=w=%d:h=%d' % (b, b)
             else:
@@ -175,13 +212,13 @@ def main():
     if a.previa:
         cmd += ['-ss', '%.3f' % max(0.0, t0), '-t', '5']
     cmd += ['-i', a.origem, '-filter_complex', graph, '-map', '[vo]', '-map', '0:a?',
+            '-map_metadata', '-1', '-map_chapters', '-1',   # GPS, autor e comentários da origem não passam
             '-c:v', 'libx264', '-crf', '23' if a.previa else '18', '-preset', 'veryfast' if a.previa else 'medium',
             '-fps_mode', 'passthrough']
     if a.previa:
         cmd += ['-c:a', 'aac', '-ar', '48000']
-    elif os.path.splitext(a.saida)[1].lower() in ('.mp4', '.mov', '.m4v') and all(
-            s.get('codec_name') in ('aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac')
-            for s in info['streams'] if s.get('codec_type') == 'audio'):
+    elif all(s.get('codec_name') in COPIA.get(os.path.splitext(a.saida)[1].lower(), ())
+             for s in info['streams'] if s.get('codec_type') == 'audio'):
         cmd += ['-c:a', 'copy']
     else:
         cmd += ['-c:a', 'aac', '-ar', '48000', '-b:a', '192k']
@@ -191,10 +228,9 @@ def main():
     ext = os.path.splitext(a.saida)[1].lower() or '.mp4'
     if ext in ('.mp4', '.mov', '.m4v'):
         cmd += ['-movflags', '+faststart']
-    tmp = os.path.join('.video-production-tmp', 'effects')
-    os.makedirs(tmp, exist_ok=True)
+    tmp = workdir()
     part = os.path.join(tmp, 'hide-parcial' + ext)
-    if os.path.exists(part):
+    if os.path.lexists(part):
         os.remove(part)
     rc, _, err = run(cmd + [part])
     if rc != 0:
@@ -206,7 +242,7 @@ def main():
         print('arquivo de conferência: ' + part)
         sys.exit(1)
     os.makedirs(os.path.dirname(os.path.abspath(a.saida)), exist_ok=True)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída apareceu durante o render: %s' % a.saida)
     shutil.move(part, a.saida)
     print('saída: ' + a.saida)
@@ -225,8 +261,11 @@ def main():
         for q in frames(a.saida, times, base + ('-%d' % (i + 1) if len(boxes) > 1 else ''), (cw, ch, cx, cy)):
             print('quadro: ' + q)
     edges = [t for t in ((t0 - 0.2) if t0 > 0.2 else None, (t1 + 0.2) if t1 < D - 0.2 else None) if t is not None]
-    for q in frames(a.saida, ([(w0 + w1) / 2] if a.previa else [(t0 + t1) / 2] + edges), base):
+    for q in frames(a.saida, [(w0 + w1) / 2], base):
         print('quadro: ' + q)
+    if edges and not a.previa:   # antes e depois do trecho o dado aparece: esses quadros não vão para edit/
+        for q in frames(a.saida, edges, base, out_dir=tmp):
+            print('quadro fora do trecho (o dado pode aparecer; apagar depois de olhar): ' + q)
     if a.modo == 'pixel' and not has_filter('pixelize'):
         print('nota: sem o filtro pixelize neste FFmpeg; pixelização feita com scale (mesmo efeito)')
     print('OK')

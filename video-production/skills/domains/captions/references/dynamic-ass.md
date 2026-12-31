@@ -27,12 +27,12 @@ Novo evento quando: já há 3 palavras, o texto passaria de 16 caracteres (verti
 Gravar em `.video-production-tmp/ass_dynamic.py`. `--largura` e `--altura` são as do **quadro onde a legenda é desenhada**: as da saída depois de `scale`, `crop` e `pad` (num 1920×1080 reenquadrado para o Reels, 1080×1920), nunca as da origem; sem reenquadrar, as do `ffprobe` com a rotação aplicada (`video-base`). Daí saem `PlayResX`/`PlayResY`, o tamanho da letra e as margens de 9:16. Recusa sobrescrever e sai com 1 se algum evento ficar abaixo de 0,25 s ou passar de 3 palavras (ou de 16/28 caracteres); reprovado, grava em `.video-production-tmp/<nome>.rejeitado`, nunca no nome final de `edit/`.
 
 ```bash
-python3 .video-production-tmp/ass_dynamic.py "edit/transcripts/abc123-faster-whisper-small-pt.json" \
+python3 -I .video-production-tmp/ass_dynamic.py "edit/transcripts/abc123-faster-whisper-small-pt.json" \
   "edit/aula.ass" --largura 1080 --altura 1920 --duracao 31.2 --estilo pop
 ```
 
 ```python
-# Uso: python3 ass_dynamic.py <transcrição.json> <saída.ass> --largura W --altura H --duracao S
+# Uso: python3 -I ass_dynamic.py <transcrição.json> <saída.ass> --largura W --altura H --duracao S
 #        [--estilo pop|destaque|karaoke] [--palavras 3] [--fonte "DejaVu Sans"] [--substituir]
 import json, os, re, sys, tempfile
 def opt(name, default=None):
@@ -57,7 +57,8 @@ maxc = 16 if vertical else 28            # caracteres por evento (1 linha)
 MIN = 0.25
 def esc(t):  # ASS: \ ganha um separador invisível (U+2060); { } viram \{ \}
     return t.replace('\\', '\\\u2060').replace('{', '\\{').replace('}', '\\}')
-words = [(w['word'].strip(), float(w['start']), float(w['end'])) for w in data['words'] if w['word'].strip()]
+# quebra de linha dentro da palavra criaria outra linha no ASS: todo espaço vira um só
+words = [(' '.join(w['word'].split()), float(w['start']), float(w['end'])) for w in data['words'] if w['word'].strip()]
 groups, cur = [], []
 for w in words:
     if cur:
@@ -108,6 +109,7 @@ ok = not short and not many
 if not ok: out = os.path.join('.video-production-tmp', os.path.basename(out) + '.rejeitado')  # nunca no nome final de edit/
 d = os.path.dirname(os.path.abspath(out))
 try:
+    if os.path.islink('.video-production-tmp') and not ok: sys.exit('ERRO: .video-production-tmp é um link para outra pasta: nada foi gravado; avisar o usuário')
     os.makedirs(d, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=d, suffix='.tmp')
 except OSError as exc:
     sys.exit('ERRO: sem escrita em %s (%s); usar ./edit/ na pasta do projeto e avisar o usuário' % (d, exc))

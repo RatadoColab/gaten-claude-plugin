@@ -37,11 +37,11 @@ No FFmpeg 6.1, a saída do `loudnorm` codificada em AAC num MP4 ganhou um salto 
 Gravar em `.video-production-tmp/loudnorm_2pass.py`. Copia o vídeo e as legendas (`-c:v copy`, `-c:s copy`), codifica o áudio em AAC 192 kb/s a 48 kHz, refaz os tempos do áudio depois do `loudnorm` e confere taxa e sincronia, grava em `.video-production-tmp/` e só move para a saída quando tudo passa (reprovado, fica em `.video-production-tmp/<nome>.rejeitado`), recusa sobrescrever e recusa a saída igual à origem. Sem faixa de áudio, para com a mensagem. Com mais de uma faixa de áudio, só a faixa de `--faixa` entra na saída, e o script avisa (dizer ao usuário). Se o pico depois do AAC passar de -1,0 dBTP, refaz uma vez com o alvo do loudness baixado pelo excesso do pico (no modo linear o ganho é fixo, então mirar o pico mais baixo não muda nada); se o loudness sair do ±1 LU, o resultado é `PROBLEMA` e o usuário escolhe entre o loudness um pouco abaixo e um limitador. `--filtros` acrescenta filtros antes do `loudnorm` (passa-alta, redução de ruído, compressor), que entram nas duas passadas.
 
 ```bash
-python3 .video-production-tmp/loudnorm_2pass.py "./aula.mp4" "edit/aula-instagram.mp4" --alvo -14
+python3 -I .video-production-tmp/loudnorm_2pass.py "./aula.mp4" "edit/aula-instagram.mp4" --alvo -14
 ```
 
 ```python
-# Uso: python3 loudnorm_2pass.py <vídeo> <saída> --alvo -14 [--pico -1.5] [--lra 11] [--faixa 0] [--filtros "highpass=f=80,afftdn"]
+# Uso: python3 -I loudnorm_2pass.py <vídeo> <saída> --alvo -14 [--pico -1.5] [--lra 11] [--faixa 0] [--filtros "highpass=f=80,afftdn"]
 # Duas passadas do loudnorm (medir, depois aplicar em modo linear), -ar 48000 depois do filtro, tempos do áudio
 # refeitos, vídeo e legendas copiados, áudio AAC; mede o arquivo final com ebur128=peak=true e confere o alvo
 # (±1 LU), o pico (≤ -1,0 dBTP), a taxa (48000 Hz) e a sincronia. Reprovado: fica em .video-production-tmp/.
@@ -56,7 +56,7 @@ target, peak, lra = float(opt('--alvo', 'nan')), float(opt('--pico', '-1.5')), f
 track, pre = int(opt('--faixa', '0')), opt('--filtros', '')
 if target != target: sys.exit('ERRO: --alvo é obrigatório (-14 redes, -16/-19 podcast, -23 TV)')
 src, out = sys.argv[1:3]
-if os.path.exists(out): sys.exit('ERRO: %s já existe; escolher outro nome (-2, -3...)' % out)
+if os.path.lexists(out): sys.exit('ERRO: %s já existe; escolher outro nome (-2, -3...)' % out)
 if os.path.abspath(src) == os.path.abspath(out): sys.exit('ERRO: a saída não pode ser o arquivo de origem')
 src_a = src if os.path.isabs(src) else os.path.join('.', src)  # nome com - ou : não vira opção nem protocolo
 def run(cmd):
@@ -78,14 +78,16 @@ print('passada 1: %s LUFS, pico %s dBTP, LRA %s LU' % (me['input_i'], me['input_
 if float(me['input_i']) < -70: sys.exit('ERRO: áudio sem som medível (%s LUFS); nada a normalizar' % me['input_i'])
 lra = min(50.0, max(lra, math.ceil(float(me['input_lra'])) + 1))  # LRA abaixo do medido força o modo dinâmico
 # measured_LRA=0 conta como "não medido" e também força o dinâmico (FFmpeg 6.1): usar pelo menos 0,1
-tmpdir = '.video-production-tmp'; os.makedirs(tmpdir, exist_ok=True)
+tmpdir = '.video-production-tmp'
+if os.path.islink(tmpdir): sys.exit('ERRO: %s é um link para outra pasta: nada foi gravado; avisar o usuário' % tmpdir)
+os.makedirs(tmpdir, exist_ok=True)
 tmp = os.path.join(tmpdir, 'loudnorm-' + os.path.basename(out))
 if os.path.abspath(tmp) == os.path.abspath(src): sys.exit('ERRO: nome temporário igual ao da origem')
 def second(i_target):
     ln = ('loudnorm=I=%g:TP=%g:LRA=%g:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s'
           ':linear=true:print_format=summary' % (i_target, peak, lra, me['input_i'], me['input_tp'], max(float(me['input_lra']), 0.1),
                                                  me['input_thresh'], me['target_offset']))
-    if os.path.exists(tmp): os.remove(tmp)
+    if os.path.lexists(tmp): os.remove(tmp)
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-n', '-i', src_a, '-map', '0:v?', '-map', '0:a:%d' % track,
            '-map', '0:s?', '-c:v', 'copy', '-c:s', 'copy', '-af', chain + ln + ',aresample=48000,asetpts=N/SR/TB+STARTPTS',
            '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]

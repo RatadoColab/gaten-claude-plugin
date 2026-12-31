@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Tests the pipeline tools check-e2e.sh (2 of 3 rule, skipped case, missing iteration, numeric
 # order of iterations, checks.txt read after the media are deleted), check-skill-evidence.sh,
-# check-router-eval.sh (simulated results) and check-root-readme.sh (scratch repository).
-# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence|router|root-readme ...]
+# check-router-eval.sh (simulated results), check-root-readme.sh (scratch repository) and
+# check-triage.sh (simulated triage tables).
+# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence|router|root-readme|triage ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/video-production/tests/lib.sh"
 
@@ -232,4 +233,29 @@ case_root_readme() {
 # Alias with the hyphenated name used on the command line
 case_root-readme() { case_root_readme; }
 
-run_cases "e2e evidence router root-readme" "$@"
+# Triage of a security review: an open high finding must fail
+case_triage() {
+  local t="$tools/check-triage.sh" f="$T_TMP/triage.md"
+  triage() {
+    printf '# T\n\n| Achado | Severidade | Classe | Tratamento | Teste |\n|---|---|---|---|---|\n' > "$f"
+    printf '%s\n' "$@" >> "$f"
+    bash "$t" "$f"
+  }
+  assert "alto com tratamento e teste sai 0" triage '| A1 | alto | A08 | corrigido | `test-x.sh a` |'
+  assert "médio aceito sem teste sai 0" triage '| M1 | médio | A01 | decisão do usuário | - |'
+  assert "alto sem tratamento sai 1" fails_with 1 triage '| A1 | alto | A08 | pendente | `test-x.sh a` |'
+  assert "alto sem teste sai 1" fails_with 1 triage '| A1 | alto | A08 | corrigido | |'
+  assert "crítico em aberto depois de linhas boas sai 1" fails_with 1 triage \
+    '| M1 | médio | A01 | corrigido | `t` |' '| C1 | Crítico | A03 | - | - |'
+  assert "severidade desconhecida sai 1" fails_with 1 triage '| A1 | altíssimo | A08 | corrigido | `t` |'
+  assert "linha sem uma coluna sai 1" fails_with 1 triage '| A1 | alto | corrigido | `t` |'
+  assert "barra escapada dentro da célula não muda as colunas" triage '| A1 | alto | A08 | `a \| b` | `t` |'
+  assert "tabela vazia sai 2" fails_with 2 triage ''
+  printf 'Nenhum achado.\n' > "$f"
+  assert "revisão sem achados sai 0" bash "$t" "$f"
+  printf 'texto\n' > "$f"
+  assert "sem tabela sai 2" fails_with 2 bash "$t" "$f"
+  assert "arquivo ausente sai 2" fails_with 2 bash "$t" "$T_TMP/nao-existe.md"
+}
+
+run_cases "e2e evidence router root-readme triage" "$@"

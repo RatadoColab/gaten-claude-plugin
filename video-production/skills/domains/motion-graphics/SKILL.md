@@ -37,9 +37,9 @@ grep -sE '"(remotion|@remotion/[A-Za-z0-9._-]+)"[[:space:]]*:' package.json
 O script de `references/drawtext.md` faz os dois, com os dois motores. Gravar em `.video-production-tmp/titulo.py` e rodar primeiro com `--previa` (menor lado em 720), depois sem:
 
 ```bash
-python3 .video-production-tmp/titulo.py "videos/aula.mp4" "videos/edit/aula-abertura.mp4" \
+python3 -I .video-production-tmp/titulo.py "videos/aula.mp4" "videos/edit/aula-abertura.mp4" \
   --modo abertura --texto "Aula 1" --subtitulo "Introdução"
-python3 .video-production-tmp/titulo.py "videos/aula.mp4" "videos/edit/aula-titulo.mp4" \
+python3 -I .video-production-tmp/titulo.py "videos/aula.mp4" "videos/edit/aula-titulo.mp4" \
   --modo titulo --texto "Aula 1" --inicio 0.3 --duracao 4 --posicao centro
 ```
 
@@ -70,7 +70,7 @@ Expressões prontas e tempos: `references/animation-rules.md`.
 
 O plugin não ensina Remotion. Com projeto ou pedido explícito:
 
-1. **Composição e renderização** ficam com as skills oficiais, `remotion-dev/skills`. Se já estiverem instaladas (por exemplo, `/remotion-best-practices`), seguir por elas. Se não, mostrar o comando para o usuário aprovar e não escrever a composição de memória: `npx skills add remotion-dev/skills` (o `npx remotion skills add` só existe nas versões recentes da CLI do Remotion).
+1. **Composição e renderização** ficam com as skills oficiais, `remotion-dev/skills`. Se já estiverem instaladas (por exemplo, `/remotion-best-practices`), seguir por elas. Se não, mostrar o comando para o usuário aprovar, dizendo que são instruções de terceiros para o Claude, e não escrever a composição de memória: `npx skills add remotion-dev/skills` (o `npx remotion skills add` só existe nas versões recentes da CLI do Remotion).
 2. **Aviso de licença, sempre**: o Remotion é gratuito para pessoa física, organização sem fins lucrativos e empresa de até 3 pessoas; acima disso, a licença é paga; órgão público e instituição de ensino precisam de autorização por escrito do Remotion para usar a licença gratuita (regras conferidas para esta skill em 2026-12-25: citar assim, sem dizer que leu o site agora). A skill só avisa: quem confere o enquadramento é o usuário, em https://www.remotion.dev/license, antes de usar.
 3. **Pós-processamento com FFmpeg** continua aqui: juntar a abertura renderizada ao vídeo, som, cor, legenda e exportação.
 4. Oferecer a alternativa sem Remotion (seção 2) e **terminar com uma pergunta só**: instalar as skills oficiais ou fazer com `drawtext` (e qual é o título, se o pedido não trouxe). Avisar dos outros downloads do caminho com Remotion: `npm install`, se não há `node_modules`, e um navegador, na primeira renderização. Sem a resposta, nenhum vídeo é gerado.

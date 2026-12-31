@@ -25,7 +25,7 @@ O cache fica em `edit/transcripts/<sha256 de 12 caracteres>-<motor>-<modelo>-<id
 Pedido de transcrever (inclusive "transcreva de novo"): calcular o hash e procurar o cache com o script de `references/cache.md`, antes de qualquer outro passo.
 
 ```bash
-python3 .video-production-tmp/cache_lookup.py "aula.mp4" pt
+python3 -I .video-production-tmp/cache_lookup.py "aula.mp4" pt
 ```
 
 - **Achou um JSON válido** do mesmo hash e idioma: usar esse arquivo e dizer qual é ("reaproveitei edit/transcripts/…json; o vídeo não mudou"). Não rodar motor, não extrair áudio, não checar filtro. Ler o texto antes de entregar: se ele parece de exemplo ou de outro vídeo, ou se algum tempo passa da duração do vídeo, avisar. Só retranscrever se o usuário pedir outro motor ou modelo, ou disser que o JSON está errado.
@@ -40,7 +40,7 @@ O motor é escolhido pelo que **existe** na máquina, nunca pela versão do FFmp
 
 ```bash
 ffmpeg -hide_banner -filters | awk '$2=="whisper"'
-python3 -c "import importlib.util as u; print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
+python3 -I -c "import site, sys, importlib.util as u; sys.path.append(site.getusersitepackages()); print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
 ```
 
 Se existe o `python` de `~/.cache/video-production/venv` (`bin/python`; no Windows, `Scripts/python.exe`), onde o plugin manda instalar, conferir o `find_spec` também com ele. Para saber se o filtro existe, usar só o `-filters` com `awk`. Não usar `ffmpeg -h filter=whisper`: num FFmpeg sem o filtro ele imprime a mensagem e sai com 0, e não prova nada. O `find_spec` procura o pacote sem importar (rápido, sem efeito colateral).

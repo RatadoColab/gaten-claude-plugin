@@ -55,7 +55,7 @@ Para leitura confortável (curso, entrevista, YouTube):
 Gerar com o script de `references/traditional.md` (gravar em `.video-production-tmp/`), passando a taxa de quadros e a duração do `ffprobe`:
 
 ```bash
-python3 .video-production-tmp/srt_from_json.py "transcricao.json" "edit/aula.srt" \
+python3 -I .video-production-tmp/srt_from_json.py "transcricao.json" "edit/aula.srt" \
   --fps 30 --duracao 62.4 --vtt "edit/aula.vtt" --ass "edit/aula.ass" --largura 1920 --altura 1080
 ```
 
@@ -74,7 +74,7 @@ Exige tempo por palavra. Só com frases, dizer isso e oferecer o regime tradicio
 **Largura e altura do quadro final.** Nos scripts que gravam ASS, `--largura` e `--altura` são as do quadro onde a legenda é desenhada, depois de todo `scale`, `crop` e `pad` (num 1920×1080 reenquadrado para o Reels, 1080×1920), nunca as da origem. Delas saem o `PlayResX`/`PlayResY`, o tamanho da letra e as margens.
 
 ```bash
-python3 .video-production-tmp/ass_dynamic.py "transcricao.json" "edit/aula.ass" \
+python3 -I .video-production-tmp/ass_dynamic.py "transcricao.json" "edit/aula.ass" \
   --largura 1080 --altura 1920 --duracao 31.2 --estilo pop
 ```
 

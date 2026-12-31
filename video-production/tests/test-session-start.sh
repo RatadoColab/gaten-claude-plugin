@@ -213,6 +213,11 @@ case_detection() {
     "$(cd "$evil" && env PATH="$bare:$base" CLAUDE_PROJECT_DIR="$evil" HOME="$T_TMP/home" bash "$hook" | jq -r .hookSpecificOutput.additionalContext)" \
     "; python: faster_whisper=não whisperx=não; "
   assert "types.py do projeto não foi executado nem compilado" bash -c "test ! -e '$evil/PWNED' && test ! -e /PWNED && test ! -d '$evil/__pycache__'"
+  # With an empty item in PYTHONPATH, a sitecustomize.py of the project would run when python starts
+  printf 'open("PWNED", "w").close()\n' > "$evil/sitecustomize.py"
+  assert "controle: PYTHONPATH com item vazio executa o sitecustomize.py da pasta" bash -c "cd '$evil' && PYTHONPATH=':/x' '$(command -v python3)' -c '' && test -e PWNED && rm -f PWNED"
+  (cd "$evil" && env PYTHONPATH=":/x" CLAUDE_PROJECT_DIR="$evil" HOME="$T_TMP/home" bash "$hook" >/dev/null)
+  assert "sitecustomize.py do projeto não roda no hook" test ! -e "$evil/PWNED"
   # Like a pyenv shim: the project's own interpreter is picked only when python runs in the project
   mkdir -p "$T_TMP/py-shim"
   printf '#!/usr/bin/env bash\nif [ "$(pwd -P)" = "%s" ]; then echo "1 0"; else echo "0 0"; fi\n' "$(cd "$p" && pwd -P)" > "$T_TMP/py-shim/python3"
@@ -224,6 +229,12 @@ case_detection() {
   chmod +x "$T_TMP/ff-half/ffmpeg"
   assert "lista de filtros cortada no meio: filtros ? e o resto lido" equals "$(context "$p" "$T_TMP/ff-half:$base")" \
     "$(line 1 'ffmpeg 6.1.1' 'whisper=? subtitles=? drawtext=? vidstabdetect=? zscale=?' "$E_ALL" "$T_NONE" "$P_NONE" não)"
+  # A filter list that does not end even when stopped uses up the read time: the encoders, answered
+  # at once, are still read (this was the cause of the P-004 failures)
+  mkdir -p "$T_TMP/ff-stuck"
+  printf '#!/usr/bin/env bash\ncase "$*" in\n *-version*) echo "ffmpeg version 6.1.1 Copyright";;\n *-filters*) trap "" TERM; for i in 1 2 3 4 5 6; do sleep 1; done;;\n *-encoders*) printf " V..... libx265 x\\n V..... libsvtav1 x\\n";;\nesac\n' > "$T_TMP/ff-stuck/ffmpeg"
+  chmod +x "$T_TMP/ff-stuck/ffmpeg"
+  assert "lista de filtros que esgota o prazo: os encoders já respondidos são lidos" contains "$(context "$p" "$T_TMP/ff-stuck:$base")" "encoders: $E_ALL"
   # Windows python prints CRLF
   fake_python "$T_TMP/py-crlf" "$(printf '1 0\r')"
   assert "resposta do python com CRLF é lida" contains "$(context "$p" "$T_TMP/py-crlf:$base")" "; python: faster_whisper=sim whisperx=não; "

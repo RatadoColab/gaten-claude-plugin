@@ -11,14 +11,14 @@ Cada arquivo AAC começa com um atraso do codificador (cerca de 1.024 amostras, 
 
 ## Script: EDL → vídeo (prévia e final)
 
-Gravar em `.video-production-tmp/render_edl.py`. Prévia (menor lado em 720 px): `python3 .video-production-tmp/render_edl.py "edit/aula.edl.json" "edit/aula-sem-silencio-previa.mp4" --previa`. Final: o mesmo sem `--previa`, com o nome final. O script recusa sobrescrever um arquivo que já existe, apaga a saída se o FFmpeg falhar (para não sobrar arquivo pela metade) e deixa as dimensões pares (`yuv420p` exige).
+Gravar em `.video-production-tmp/render_edl.py`. Prévia (menor lado em 720 px): `python3 -I .video-production-tmp/render_edl.py "edit/aula.edl.json" "edit/aula-sem-silencio-previa.mp4" --previa`. Final: o mesmo sem `--previa`, com o nome final. O script recusa sobrescrever um arquivo que já existe, apaga a saída se o FFmpeg falhar (para não sobrar arquivo pela metade) e deixa as dimensões pares (`yuv420p` exige).
 
 ```python
-# Uso: python3 render_edl.py <edl.json> <saída.mp4> [--previa]
+# Uso: python3 -I render_edl.py <edl.json> <saída.mp4> [--previa]
 import json, os, subprocess, sys
-edl_path, out = sys.argv[1], sys.argv[2]
+edl_path, out = sys.argv[1], os.path.abspath(sys.argv[2])
 previa = '--previa' in sys.argv[3:]
-if os.path.exists(out):
+if os.path.lexists(out):
     sys.exit('já existe: %s (escolha outro nome, -2, -3...)' % out)
 edl = json.load(open(edl_path, encoding='utf-8'))
 base = os.path.dirname(os.path.dirname(os.path.abspath(edl_path)))  # para caminho relativo

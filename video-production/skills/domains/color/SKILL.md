@@ -19,7 +19,7 @@ Regras que nunca mudam:
 Gravar o script de `references/basic.md` em `.video-production-tmp/measure.py` e rodar:
 
 ```bash
-python3 .video-production-tmp/measure.py "videos/aula.mp4"
+python3 -I .video-production-tmp/measure.py "videos/aula.mp4"
 ```
 
 Ele dá, em 5 quadros e na média: luma mínima, média e máxima (0–255), saturação, médias de R, G e B, porcentagem estourada e esmagada, e uma linha de indícios (escuro, claro, pouco contraste, dominante de cor, pouca saturação). Os números são indício; o quadro confirma. Uma dominante só é defeito se um branco ou cinza da cena estiver colorido: pôr do sol e luz de vela são quentes de propósito.
@@ -52,9 +52,9 @@ saída = (entrada × slope + offset) ^ power. No plano, dizer a correção nesse
 Gravar o script de `references/lut.md` em `.video-production-tmp/lut.py`. Ele confere a LUT antes de qualquer render (arquivo existe, `.cube`, `LUT_3D_SIZE` ou `LUT_1D_SIZE`, número de linhas certo, só números, domínio válido) e testa um quadro com `lut3d`:
 
 ```bash
-python3 .video-production-tmp/lut.py "videos/aula.mp4" "luts/filme.cube" --so-conferir
-python3 .video-production-tmp/lut.py "videos/aula.mp4" "luts/filme.cube" "videos/edit/aula-lut-previa.mp4" --previa
-python3 .video-production-tmp/lut.py "videos/aula.mp4" "luts/filme.cube" "videos/edit/aula-lut.mp4"
+python3 -I .video-production-tmp/lut.py "videos/aula.mp4" "luts/filme.cube" --so-conferir
+python3 -I .video-production-tmp/lut.py "videos/aula.mp4" "luts/filme.cube" "videos/edit/aula-lut-previa.mp4" --previa
+python3 -I .video-production-tmp/lut.py "videos/aula.mp4" "luts/filme.cube" "videos/edit/aula-lut.mp4"
 ```
 
 - Saída `LUT não encontrada` ou `LUT inválida` (código 3): **parar**. Nenhum vídeo é gravado, nem em `edit/` nem em outra pasta. A resposta começa com essas mesmas palavras ("LUT não encontrada: `filme.cube`", "LUT inválida: `filme.cube`"), diz onde procurou ou os motivos que o script listou, e pede o arquivo certo. Procurar o nome também na pasta do vídeo e na do projeto antes de dizer que não existe; se achar em outro lugar, dizer onde e perguntar se é aquele.

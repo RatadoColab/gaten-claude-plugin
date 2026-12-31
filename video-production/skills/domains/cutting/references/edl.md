@@ -32,13 +32,13 @@ Palavra `{"word": "teste", "start": 2.70, "end": 3.26}`. O corte nunca cai entre
 
 ## Script: palavras a tirar → EDL
 
-Gravar em `.video-production-tmp/words_edl.py` e rodar com `python3 .video-production-tmp/words_edl.py "aula.mp4" "palavras.json" ".video-production-tmp/aula.edl.json" teste`. Lê o JSON de palavras como lista, como `{"words": [...]}` ou como `{"segments": [{"words": [...]}]}` (formato do faster-whisper e do whisperx). Compara as palavras sem diferença de maiúsculas e sem pontuação, tira **todas** as ocorrências e diz quantas foram; se a palavra não aparece, sai com erro e não grava nada. Recusa sobrescrever uma EDL que já existe. Palavras seguidas que saem juntas viram um corte só, mesmo com espaço entre elas.
+Gravar em `.video-production-tmp/words_edl.py` e rodar com `python3 -I .video-production-tmp/words_edl.py "aula.mp4" "palavras.json" ".video-production-tmp/aula.edl.json" teste`. Lê o JSON de palavras como lista, como `{"words": [...]}` ou como `{"segments": [{"words": [...]}]}` (formato do faster-whisper e do whisperx). Compara as palavras sem diferença de maiúsculas e sem pontuação, tira **todas** as ocorrências e diz quantas foram; se a palavra não aparece, sai com erro e não grava nada. Recusa sobrescrever uma EDL que já existe. Palavras seguidas que saem juntas viram um corte só, mesmo com espaço entre elas.
 
 ```python
-# Uso: python3 words_edl.py <vídeo> <palavras.json> <saída.edl.json> <palavra> [palavra...]
+# Uso: python3 -I words_edl.py <vídeo> <palavras.json> <saída.edl.json> <palavra> [palavra...]
 import json, os, subprocess, sys, unicodedata
-src, wpath, out, alvos = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
-if os.path.exists(out):
+src, wpath, out, alvos = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]
+if os.path.lexists(out):
     sys.exit('já existe: %s (use -2, -3...)' % out)
 def norm(s):
     s = unicodedata.normalize('NFC', s).lower()
@@ -85,10 +85,10 @@ Para cortes que não são uma palavra fixa (frase inteira, vícios de linguagem,
 
 ## Script: conferir a EDL
 
-Rodar antes de renderizar: `python3 .video-production-tmp/check_edl.py ".video-production-tmp/aula.edl.json" "palavras.json"` (mesmos formatos de palavras). Sai 1 se algum limite cai dentro de uma palavra ou se `total_duration_s` não bate com a soma.
+Rodar antes de renderizar: `python3 -I .video-production-tmp/check_edl.py ".video-production-tmp/aula.edl.json" "palavras.json"` (mesmos formatos de palavras). Sai 1 se algum limite cai dentro de uma palavra ou se `total_duration_s` não bate com a soma.
 
 ```python
-# Uso: python3 check_edl.py <edl.json> <palavras.json>  -> sai 1 se um limite cai dentro de palavra
+# Uso: python3 -I check_edl.py <edl.json> <palavras.json>  -> sai 1 se um limite cai dentro de palavra
 import json, sys
 def palavras(caminho):                       # lista, {"words": [...]} ou {"segments": [{"words": [...]}]}
     d = json.load(open(caminho, encoding='utf-8'))

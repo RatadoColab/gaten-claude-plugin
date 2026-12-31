@@ -44,11 +44,11 @@ Nenhum arquivo de vídeo, nem em `edit/` nem em outra pasta: mudar a etiqueta de
 Gravar em `.video-production-tmp/diagnose.py`. Só lê o vídeo (caminho absoluto, para um nome com `:` não virar protocolo), testa a presença do `vidstabdetect` pela lista de filtros antes de usá-lo e grava os quadros na pasta de `--quadros`.
 
 ```bash
-python3 .video-production-tmp/diagnose.py "videos/aula.mp4"
+python3 -I .video-production-tmp/diagnose.py "videos/aula.mp4"
 ```
 
 ```python
-# Uso: python3 diagnose.py <vídeo> [--quadros <pasta>]
+# Uso: python3 -I diagnose.py <vídeo> [--quadros <pasta>]
 # Diagnóstico antes de corrigir: entrelaçamento (idet), ruído, borrão (blurdetect), compressão (bits por
 # pixel) e tremido (vidstabdetect, só se existir). Só lê o vídeo e grava 3 quadros PNG na pasta de --quadros
 # (padrão .video-production-tmp/quality). Limites calibrados em vídeos sintéticos (2026-12-23): indício.
@@ -139,11 +139,14 @@ if has('vidstabdetect'):
 else:
     item('tremido', 'não medido', 'sem vidstabdetect neste FFmpeg; conferir nos quadros')
 # Quadros para olhar: 10%, 50% e 90% da duração, em tamanho original
+for p in ('.video-production-tmp', frames_dir):
+    if os.path.islink(p): sys.exit('ERRO: %s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
 os.makedirs(frames_dir, exist_ok=True)
 base = re.sub(r'[^A-Za-z0-9_-]+', '_', os.path.splitext(os.path.basename(src))[0])
 shots = []
 for pct in (10, 50, 90):
     png = os.path.join(frames_dir, '%s-diag-%02d.png' % (base, pct))
+    if os.path.lexists(png): os.remove(png)
     if run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % (dur * pct / 100), '-i', src,
             '-map', '0:v:0', '-frames:v', '1', png])[0] == 0: shots.append(png)
 print('Diagnóstico de %s: %dx%d, %s fps, %s, %.1f s' % (os.path.basename(src), w, h, ('%.3f' % fps).rstrip('0').rstrip('.').replace('.', ','), codec, dur))

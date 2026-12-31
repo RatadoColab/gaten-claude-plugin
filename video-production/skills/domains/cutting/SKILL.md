@@ -69,7 +69,7 @@ Usada para "corte a palavra X", "tire os vícios de linguagem", "deixe só as fr
 
 A decisão fica numa **EDL em JSON**, calculada em `.video-production-tmp/<base>.edl.json` e movida para `edit/<base>.edl.json` com o plano aprovado, antes de renderizar:
 
-- `sources`: cada vídeo de origem (nome do arquivo, relativo à pasta do vídeo);
+- `sources`: cada vídeo de origem (nome do arquivo, relativo à pasta do vídeo); numa EDL que veio pronta, conferir e mostrar esses arquivos no plano;
 - `ranges`: os trechos **mantidos**, em ordem, cada um com `source`, `start`, `end` (segundos) e `reason`;
 - `total_duration_s`: a soma das durações dos `ranges`.
 

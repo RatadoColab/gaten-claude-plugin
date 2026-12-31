@@ -49,10 +49,10 @@ Gravar em `.video-production-tmp/measure.py`. Lê só a origem; não grava nada 
 
 ```python
 # Mede a cor de um vídeo antes de corrigir (skill color do video-production). Uso:
-#   python3 measure.py VIDEO [--quadros 5]
+#   python3 -I measure.py VIDEO [--quadros 5]
 # Imprime, por quadro amostrado e na média: luma mínima, média e máxima (0-255), saturação média,
 # médias de R, G e B e a porcentagem de pixels estourados (luma ≥ 250) e esmagados (≤ 5).
-import argparse, json, subprocess, sys
+import argparse, json, os, subprocess, sys
 
 
 def run(cmd):
@@ -65,6 +65,7 @@ def main():
     ap.add_argument('video')
     ap.add_argument('--quadros', type=int, default=5)
     a = ap.parse_args()
+    a.video = os.path.abspath(a.video)  # um nome com ":" não vira protocolo de rede
     rc, out, err = run(['ffprobe', '-v', 'error', '-show_format', '-show_streams', '-of', 'json', a.video])
     if rc != 0:
         print('ERRO: ffprobe falhou: ' + err.strip()[-300:])

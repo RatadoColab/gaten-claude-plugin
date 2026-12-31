@@ -19,7 +19,7 @@ Quatro regras que nunca mudam:
 Com o `ffprobe` da `video-base` (resolução, fps, codec, `field_order`, taxa de bits), rodar o script de diagnóstico de `references/diagnosis.md` (gravar em `.video-production-tmp/diagnose.py`):
 
 ```bash
-python3 .video-production-tmp/diagnose.py "videos/aula.mp4"
+python3 -I .video-production-tmp/diagnose.py "videos/aula.mp4"
 ```
 
 Ele mede, sem gravar nada em `edit/`:
@@ -82,9 +82,9 @@ Duas passadas com **`vidstabdetect`** e **`vidstabtransform`** (libvidstab), qua
 Sem esses filtros, **`deshake`** numa passada, e avisar ao usuário que **a qualidade é menor** que a do vidstab (que ficou de fora por falta da libvidstab neste FFmpeg) e que o tremido não pôde ser medido. Usar o script de `references/stabilization.md` (gravar em `.video-production-tmp/stabilize.py`), que escolhe o método pelos filtros, grava o `.trf` em `edit/`, confere os quadros e a duração contra a origem e mede o tremido antes e depois:
 
 ```bash
-python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado-previa.mp4" --previa
-python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado.mp4"
-python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-qualidade.mp4" --depois "hqdn3d=4:3:6:4.5"
+python3 -I .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado-previa.mp4" --previa
+python3 -I .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado.mp4"
+python3 -I .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-qualidade.mp4" --depois "hqdn3d=4:3:6:4.5"
 ```
 
 A estabilização corta as bordas (zoom): dizer quanto da imagem pode sair. Duração e número de quadros iguais aos da origem. Movimento de propósito (panorâmica) fica; só a oscilação sai.

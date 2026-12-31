@@ -24,10 +24,10 @@ Reaproveitar significa não rodar motor nenhum: nada de extrair áudio, nada de 
 
 ## Script: procurar no cache
 
-Gravar em `.video-production-tmp/cache_lookup.py` e rodar com `python3 .video-production-tmp/cache_lookup.py "aula.mp4" pt` (ou com motor e modelo: `... pt faster-whisper small`; para outra faixa de áudio que não a primeira, `--faixa 1`). Procura em `<pasta do vídeo>/edit/transcripts/` e em `./edit/transcripts/`. Imprime `ACHADO <caminho>` e sai com 0, ou `AUSENTE <sha12>` e sai com 1; JSON que não serve aparece como `IGNORADO <caminho>: <motivo>`.
+Gravar em `.video-production-tmp/cache_lookup.py` e rodar com `python3 -I .video-production-tmp/cache_lookup.py "aula.mp4" pt` (ou com motor e modelo: `... pt faster-whisper small`; para outra faixa de áudio que não a primeira, `--faixa 1`). Procura em `<pasta do vídeo>/edit/transcripts/` e em `./edit/transcripts/`. Imprime `ACHADO <caminho>` e sai com 0, ou `AUSENTE <sha12>` e sai com 1; JSON que não serve aparece como `IGNORADO <caminho>: <motivo>`.
 
 ```python
-# Uso: python3 cache_lookup.py <vídeo> <idioma> [<motor> <modelo>] [--faixa N]
+# Uso: python3 -I cache_lookup.py <vídeo> <idioma> [<motor> <modelo>] [--faixa N]
 import glob, hashlib, json, os, sys
 argv, track = sys.argv[1:], 0
 if '--faixa' in argv:

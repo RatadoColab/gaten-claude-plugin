@@ -11,7 +11,7 @@ Regras que nunca mudam:
 
 - **O arquivo de origem nunca muda.** A saída tem nome novo em `edit/`, nunca o da origem, e nunca sobrescreve uma saída anterior (`-2`, `-3`...).
 - **O nome da origem fica no começo do nome da saída:** `edit/<base>-<destino>.mp4` (`aula-youtube.mp4`, `aula d'água: teste-youtube.mp4`). Não trocar acento, espaço, apóstrofo ou dois-pontos por outra coisa; só passar o nome do jeito certo (próxima regra).
-- **Nome com caractere especial** vai sempre entre aspas duplas no shell, ou como argumento de lista no Python, nunca colado dentro de uma string de comando. O script de `references/presets.md` recebe os caminhos como argumentos e não põe nenhum caminho dentro do filtergraph, então espaço, acento, `'` e `:` não precisam de escape. Se um filtro precisar de um caminho, seguir a regra de escape da `video-base` (seção 4).
+- **Nome com caractere especial**: aspas no shell pela regra da `video-base` (seção 4: aspas simples quando o nome tem `$`, crase, `\`, `!` ou `"`), ou argumento de lista no Python, nunca colado dentro de uma string de comando. O script de `references/presets.md` recebe os caminhos como argumentos e não põe nenhum caminho dentro do filtergraph, então espaço, acento, `'` e `:` não precisam de escape. Se um filtro precisar de um caminho, seguir a regra de escape da `video-base` (seção 4).
 - **Nada é instalado nem baixado sem aprovação**, nem encoder, nem biblioteca.
 
 ## 1. Escolher o preset
@@ -38,8 +38,8 @@ Origem quadrada no Shorts sai em 1080×1080 (o Shorts aceita quadrado). Origem h
 Gravar o script de `references/presets.md` em `.video-production-tmp/export.py`. Primeiro a prévia de 5 s, depois o final:
 
 ```bash
-python3 .video-production-tmp/export.py "videos/aula.mp4" "videos/edit/aula-youtube-previa.mp4" --destino youtube --previa
-python3 .video-production-tmp/export.py "videos/aula.mp4" "videos/edit/aula-youtube.mp4" --destino youtube
+python3 -I .video-production-tmp/export.py "videos/aula.mp4" "videos/edit/aula-youtube-previa.mp4" --destino youtube --previa
+python3 -I .video-production-tmp/export.py "videos/aula.mp4" "videos/edit/aula-youtube.mp4" --destino youtube
 ```
 
 A prévia da exportação fica na resolução do final, e não com o menor lado em 720 px como na `video-base`: o que se confere é o resultado do preset. Dizer isso na resposta. Com tamanho-alvo, a prévia usa o bitrate e a resolução do final.
@@ -87,7 +87,7 @@ Pedido de tamanho máximo ("caber em 10 MB"): duas passadas com `libx264` e bitr
 > bitrate de vídeo = tamanho × 8 ÷ duração − áudio, menos 3% de margem para o contêiner
 
 ```bash
-python3 .video-production-tmp/export.py "videos/aula.mp4" "videos/edit/aula-10mb.mp4" --destino mp4 --tamanho 10MB
+python3 -I .video-production-tmp/export.py "videos/aula.mp4" "videos/edit/aula-10mb.mp4" --destino mp4 --tamanho 10MB
 ```
 
 O script conta 1 MB como 1.000.000 bytes (o arquivo cabe no limite contado em MB e em MiB), baixa o áudio para 128 kbps (64 kbps se sobrar pouco), reduz a resolução quando o bitrate não sustenta a do preset, refaz a segunda passada com 5% a menos se o arquivo passar do alvo e mede o SSIM do final contra a origem na mesma resolução (abaixo de 0,95, dizer que a perda aparece). Se o bitrate de vídeo ficar abaixo de 80 kbps, ele recusa (código 3): dizer que o tamanho é inviável com qualidade legível e oferecer um tamanho maior, um trecho menor ou menos resolução. A conta com os números do vídeo, as escolhas e os limites: `references/target-size.md`.

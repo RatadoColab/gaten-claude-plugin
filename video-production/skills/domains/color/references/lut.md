@@ -34,7 +34,7 @@ O nome do arquivo costuma dizer qual é. Sem certeza e com o resultado estranho 
 
 ```python
 # Aplica uma LUT .cube do usuário (skill color do video-production). Uso:
-#   python3 lut.py ORIGEM LUT SAIDA [--previa] [--inicio S] [--intensidade 0.0-1.0] [--so-conferir]
+#   python3 -I lut.py ORIGEM LUT SAIDA [--previa] [--inicio S] [--intensidade 0.0-1.0] [--so-conferir]
 # Confere a LUT antes de qualquer render; LUT ausente ou inválida: avisa e sai com código 3, sem gravar vídeo.
 # Escreve em .video-production-tmp/color/ e só põe no nome final quando a conferência passa.
 import argparse, json, os, re, shutil, subprocess, sys
@@ -158,6 +158,8 @@ def write_clean(path, dest, kind, size, dom):
         if re.match(r'^[A-Z][A-Z0-9_]*$', key):
             continue
         vals.append(' '.join(parts))
+    if os.path.lexists(dest):   # nunca escrever através de um link
+        os.remove(dest)
     with open(dest, 'w') as fh:
         fh.write('LUT_%s_SIZE %d\n' % (kind.upper(), size))
         fh.write('DOMAIN_MIN %s\nDOMAIN_MAX %s\n' % (' '.join('%g' % x for x in dmin), ' '.join('%g' % x for x in dmax)))
@@ -205,6 +207,9 @@ def main():
 
     # A LUT vai para uma pasta temporária com nome simples: nada a escapar no filtergraph
     tmpdir = os.path.join(os.getcwd(), '.video-production-tmp', 'color')
+    for p in ('.video-production-tmp', tmpdir):
+        if os.path.islink(p):
+            die('%s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
     os.makedirs(tmpdir, exist_ok=True)
     write_clean(lut, os.path.join(tmpdir, 'lut.cube'), kind, size, dom)
     lutf = '%s=file=lut.cube:interp=tetrahedral' % filt if kind == '3d' else '%s=file=lut.cube' % filt
@@ -266,7 +271,7 @@ def main():
     out_f = os.path.abspath(a.saida)
     if out_f == src:
         die('a saída não pode ser a origem')
-    if os.path.exists(out_f):
+    if os.path.lexists(out_f):
         die('a saída já existe (use -2, -3...): %s' % a.saida)
     os.makedirs(os.path.dirname(out_f), exist_ok=True)
 

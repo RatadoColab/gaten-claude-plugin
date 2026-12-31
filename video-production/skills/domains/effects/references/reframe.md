@@ -20,24 +20,23 @@ Faixas pretas em vez de corte ou fundo são da skill `export` (`--encaixar`), s�
 Gravar em `.video-production-tmp/reframe.py`. Uso:
 
 ```bash
-python3 .video-production-tmp/reframe.py "videos/aula.mp4" "videos/edit/aula-vertical-previa.mp4" --previa
-python3 .video-production-tmp/reframe.py "videos/aula.mp4" "videos/edit/aula-vertical.mp4" --modo desfoque
+python3 -I .video-production-tmp/reframe.py "videos/aula.mp4" "videos/edit/aula-vertical-previa.mp4" --previa
+python3 -I .video-production-tmp/reframe.py "videos/aula.mp4" "videos/edit/aula-vertical.mp4" --modo desfoque
 ```
 
 `--previa`: 5 s a partir de `--inicio` (padrão 0) com o lado menor em 720 (720×1280). O final mantém a duração, copia o áudio quando o contêiner aceita (senão AAC 48 kHz), usa `-fps_mode passthrough` e as marcas de cor da origem (nenhuma, se ela não tiver). A rotação do celular já vem aplicada pelo FFmpeg: as dimensões usadas são as exibidas. Saída: `saída:`, dimensões, `pix_fmt`, duração e bytes, linhas `quadro:` (PNG em `edit/verificacao/` a 10%, 50% e 90%), linhas `nota:` (quanto da imagem ficou, faixas que ficaram de fora) e `OK`; dimensões ou duração fora do esperado, `PROBLEMA:` e código 1.
 
 ```python
 # Reenquadramento (skill effects do video-production). Uso:
-#   python3 reframe.py ORIGEM SAIDA [--formato 9:16|1:1|4:5|16:9] [--modo corte|desfoque]
+#   python3 -I reframe.py ORIGEM SAIDA [--formato 9:16|1:1|4:5|16:9] [--modo corte|desfoque]
 #                      [--centro 0.5] [--previa] [--inicio S]
 # Corte: escala até cobrir o quadro de destino e corta (--centro: 0 = esquerda/topo, 1 = direita/base).
 # Desfoque: o vídeo inteiro no meio, sobre uma cópia ampliada e desfocada dele.
 # Destino: 1080 no lado menor (9:16 = 1080x1920); --previa: 5 s com o lado menor em 720.
 # Escreve primeiro em .video-production-tmp/ e só põe no nome final quando a conferência passa.
-import argparse, json, os, shutil, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys
 
 FORMATS = {'9:16': (1080, 1920), '1:1': (1080, 1080), '4:5': (1080, 1350), '16:9': (1920, 1080)}
-MP4_AUDIO = {'aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac', 'flac'}
 
 
 def die(msg, code=2):
@@ -56,17 +55,46 @@ def probe(f):
         die('ffprobe falhou em %s: %s' % (f, err.strip()[-300:]))
     return json.loads(out)
 
-def frames(video, times, base, crop=None):
-    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/, nomes fixos; devolve os caminhos
-    out_dir = os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
+
+RGB709 = ('scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,'
+          'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709,')
+COPIA = {'.mp4': {'aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac', 'flac'}, '.mov': {'aac', 'mp3', 'ac3', 'alac'},
+         '.m4v': {'aac', 'ac3', 'alac'}}   # áudio que cada contêiner aceita copiado; o resto vira AAC
+
+
+def rgb_prefix(v):
+    # Origem em RGB (gravação de tela sem perda): entra convertida em YUV BT.709, com a marca certa
+    if v.get('color_space') != 'gbr' and not re.match('gbr|rgb|bgr|[a0]rgb|[a0]bgr|pal8', str(v.get('pix_fmt'))):
+        return ''
+    v.update(color_space='bt709', color_primaries='bt709', color_transfer='bt709')
+    return RGB709
+
+
+def workdir():
+    # Pasta de trabalho; um link posto no projeto levaria a gravação para fora dele
+    d = os.path.join('.video-production-tmp', 'effects')
+    for p in (os.path.dirname(d), d):
+        if os.path.islink(p):
+            die('%s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def frames(video, times, base, crop=None, out_dir=None):
+    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/ (ou out_dir), nomes fixos; devolve os caminhos
+    out_dir = out_dir or os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for t in times:
         p = os.path.join(out_dir, '%s-%.2fs%s.png' % (base, t, '-area' if crop else ''))
         vf = ['-vf', 'crop=%d:%d:%d:%d,scale=iw*3:-1:flags=neighbor' % crop] if crop else []
-        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', video]
-                       + vf + ['-frames:v', '1', p])
-        if rc == 0 and os.path.exists(p):
+        q = os.path.join(workdir(), 'quadro-%d.png' % os.getpid())  # um % no nome final viraria contador no FFmpeg
+        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', os.path.abspath(video)]
+                       + vf + ['-frames:v', '1', q])
+        if rc == 0 and os.path.exists(q):
+            if os.path.lexists(p):   # um link com esse nome levaria a gravação para outro arquivo
+                os.remove(p)
+            shutil.move(q, p)
             paths.append(p)
     return paths
 
@@ -108,10 +136,11 @@ def main():
         die('saída em %s: este script grava H.264 em MP4, MOV ou MKV (WebM e GIF são da skill export)' % (os.path.splitext(a.saida)[1] or 'sem extensão'))
     if not os.path.isfile(a.origem):
         die('origem não encontrada: %s' % a.origem)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída já existe: %s (use outro nome, como -2)' % a.saida)
     if not 0.0 <= a.centro <= 1.0:
         die('--centro vai de 0 a 1')
+    a.origem = os.path.abspath(a.origem)  # um nome com ":" não vira protocolo de rede
     info = probe(a.origem)
     vs = [s for s in info['streams'] if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')]
     if not vs:
@@ -142,15 +171,14 @@ def main():
               '[fg]scale=%d:%d:flags=lanczos[f];[b][f]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p'
               % (bw, bh, W, H, max(10, W // 36), fw, fh))
         notes.append('desfoque: a imagem inteira em %dx%d no meio, sobre o fundo desfocado' % (fw, fh))
-    tmp = os.path.join('.video-production-tmp', 'effects')
-    os.makedirs(tmp, exist_ok=True)
+    tmp = workdir()
     ext = os.path.splitext(a.saida)[1].lower() or '.mp4'
     part = os.path.join(tmp, 'reframe-parcial' + ext)
-    if os.path.exists(part):
+    if os.path.lexists(part):
         os.remove(part)
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-n'] + (
         ['-ss', str(a.inicio), '-t', '5'] if a.previa else []) + ['-i', a.origem, '-filter_complex',
-        '[0:v:0]' + vf + '[v]', '-map', '[v]', '-map', '0:a?',
+        '[0:v:0]' + rgb_prefix(v) + vf + '[v]', '-map', '[v]', '-map', '0:a?',
         '-c:v', 'libx264', '-crf', '23' if a.previa else '18', '-preset', 'veryfast' if a.previa else 'medium',
         '-fps_mode', 'passthrough']
     for k in ('color_space', 'color_primaries', 'color_transfer'):
@@ -158,7 +186,7 @@ def main():
         if val and val not in ('unknown', 'reserved'):
             cmd += ['-' + {'color_space': 'colorspace', 'color_primaries': 'color_primaries',
                            'color_transfer': 'color_trc'}[k], val]
-    if aus and all(s.get('codec_name') in MP4_AUDIO for s in aus) and ext in ('.mp4', '.mov', '.m4v'):
+    if aus and all(s.get('codec_name') in COPIA.get(ext, ()) for s in aus):
         cmd += ['-c:a', 'copy'] if not a.previa else ['-c:a', 'aac', '-ar', '48000']
     elif aus:
         cmd += ['-c:a', 'aac', '-ar', '48000', '-b:a', '192k']
@@ -187,7 +215,7 @@ def main():
         print('arquivo de conferência: ' + part)
         sys.exit(1)
     os.makedirs(os.path.dirname(os.path.abspath(a.saida)), exist_ok=True)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída apareceu durante o render: %s' % a.saida)
     shutil.move(part, a.saida)
     print('saída: ' + a.saida)

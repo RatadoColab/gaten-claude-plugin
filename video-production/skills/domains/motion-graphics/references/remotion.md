@@ -4,7 +4,7 @@ Só com projeto Remotion (dependência `remotion` ou `@remotion/...` no `package
 
 ## Skills oficiais
 
-Repositório `remotion-dev/skills` (https://www.remotion.dev/docs/ai/skills). Instalação, sempre com a aprovação do usuário, porque baixa arquivos:
+Repositório `remotion-dev/skills` (https://www.remotion.dev/docs/ai/skills). Instalação, sempre com a aprovação do usuário, porque baixa arquivos de terceiros sem versão fixa, e as skills instaladas passam a dar instruções ao Claude; dizer as duas coisas ao pedir:
 
 - em qualquer pasta: `npx skills add remotion-dev/skills`
 - dentro de um projeto com uma CLI recente: `npx remotion skills add`. A CLI 4.0.300 não tem esse comando e a 4.0.545 tem (conferido nos pacotes em 2026-12-25): olhar a versão no `package.json` antes de propor este.

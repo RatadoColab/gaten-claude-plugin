@@ -27,14 +27,14 @@ Sem tempo por palavra (só frases, ou o SRT do usuário), o script divide o temp
 Gravar em `.video-production-tmp/srt_from_json.py`. A taxa de quadros e a duração vêm do `ffprobe` do vídeo. Recusa sobrescrever (D-15); grava de forma atômica; sai com 0 quando todos os eventos passam e com 1 quando algum não passa, listando o problema. Reprovado, grava em `.video-production-tmp/<nome>.rejeitado` e nunca no nome final de `edit/`. Com `--ass`, grava também o ASS que se queima, com estilo, margens e `PlayResX`/`PlayResY` do quadro final: `--largura` e `--altura` são as do quadro onde a legenda é desenhada (depois de `scale`, `crop` e `pad`), não as da origem. Com `--conferir <legenda.srt|.vtt>`, só confere uma legenda pronta (a do usuário, antes de queimar): aceita o VTT sem as horas, lê Windows-1252 com aviso e reprova o arquivo em que nenhum tempo foi lido.
 
 ```bash
-python3 .video-production-tmp/srt_from_json.py "edit/transcripts/abc123-faster-whisper-small-pt.json" \
+python3 -I .video-production-tmp/srt_from_json.py "edit/transcripts/abc123-faster-whisper-small-pt.json" \
   "edit/aula.srt" --fps 30 --duracao 62.4 --vtt "edit/aula.vtt" --ass "edit/aula.ass" --largura 1920 --altura 1080
 ```
 
 ```python
-# Uso: python3 srt_from_json.py <transcrição.json> <saída.srt> --fps N --duracao S [--cps 17] [--vtt <saída.vtt>]
+# Uso: python3 -I srt_from_json.py <transcrição.json> <saída.srt> --fps N --duracao S [--cps 17] [--vtt <saída.vtt>]
 #        [--ass <saída.ass> --largura W --altura H] [--substituir]
-#      python3 srt_from_json.py --conferir <legenda.srt|.vtt> --fps N [--cps 17]
+#      python3 -I srt_from_json.py --conferir <legenda.srt|.vtt> --fps N [--cps 17]
 import json, math, os, re, sys, tempfile
 LINE, LINES, MIN_MS, MAX_MS, PAUSE = 42, 2, 834, 7000, 0.5
 def opt(name, default=None):
@@ -173,6 +173,7 @@ def save(path, text):
         path = os.path.join('.video-production-tmp', os.path.basename(path) + '.rejeitado')
     d = os.path.dirname(os.path.abspath(path))
     try:
+        if os.path.islink('.video-production-tmp') and not ok: sys.exit('ERRO: .video-production-tmp é um link para outra pasta: nada foi gravado; avisar o usuário')
         os.makedirs(d, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=d, suffix='.tmp')
     except OSError as exc:
         sys.exit('ERRO: sem escrita em %s (%s); usar ./edit/ na pasta do projeto e avisar o usuário' % (d, exc))

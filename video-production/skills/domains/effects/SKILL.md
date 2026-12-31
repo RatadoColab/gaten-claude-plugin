@@ -23,7 +23,7 @@ Todos os scripts ficam nas referências: gravar em `.video-production-tmp/<nome>
 O `offset` de cada transição é o tempo, na saída, em que ela começa: **soma das durações anteriores − transições anteriores − duração desta**. Dois clipes de 10 s com 1 s de transição: `offset=9`, e o resultado tem 10 + 10 − 1 = 19 s. Três clipes de 10 s: 9 e 18, total 28 s. O `acrossfade` sobrepõe o mesmo segundo no áudio, então som e imagem terminam juntos.
 
 ```bash
-python3 .video-production-tmp/join.py "videos/edit/final.mp4" "videos/a.mp4" "videos/b.mp4" \
+python3 -I .video-production-tmp/join.py "videos/edit/final.mp4" "videos/a.mp4" "videos/b.mp4" \
   --transicao fade --duracao 1 --previa
 ```
 
@@ -60,7 +60,7 @@ O comando grava em `.video-production-tmp/effects/`; conferido com `ffprobe`, mo
 `setpts=PTS/4` acelera a imagem 4 vezes e `atempo` acelera o som sem mudar o tom. O `atempo` vai de 0,5 a 100, mas acima de 2 ele pula amostras: **encadear elos entre 0,5 e 2** (4× = `atempo=2,atempo=2`; 0,25× = `atempo=0.5,atempo=0.5`). Depois do `setpts`, `fps=<fps da origem>` para a saída ficar com o fps de antes.
 
 ```bash
-python3 .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-4x.mp4" 4
+python3 -I .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-4x.mp4" 4
 ```
 
 O script de `references/speed.md` monta a cadeia, aceita um trecho (`--inicio 2 --fim 6`, o resto fica igual) e confere a duração: 10 s a 4× dá 2,5 s. Dizer na resposta a cadeia de `atempo` usada. Câmera lenta repete quadros; para suavizar, `minterpolate` (skill `quality`).
@@ -73,7 +73,7 @@ Da horizontal 16:9 para o Reels, Shorts ou TikTok (1080×1920), duas formas:
 - **fundo desfocado**: a imagem inteira no meio, sobre uma cópia ampliada e desfocada dela. Melhor quando há texto ou gente nas bordas.
 
 ```bash
-python3 .video-production-tmp/reframe.py "videos/aula.mp4" "videos/edit/aula-vertical.mp4" --modo corte
+python3 -I .video-production-tmp/reframe.py "videos/aula.mp4" "videos/edit/aula-vertical.mp4" --modo corte
 ```
 
 Olhar 3 quadros da origem antes de escolher: rosto ou texto fora do terço central pede `--centro` ou o fundo desfocado. A duração não muda; o áudio é copiado quando o contêiner aceita. Outros formatos: `--formato 1:1`, `4:5`, `16:9`. Script e escolhas: `references/reframe.md`. As faixas pretas são da skill `export` (`--encaixar`), só se o usuário quiser.
@@ -83,13 +83,13 @@ Olhar 3 quadros da origem antes de escolher: rosto ou texto fora do terço centr
 Placa, documento, tela com e-mail, crachá, rosto de quem não autorizou: olhar quadros do trecho (início, meio e fim) para achar a área, em pixels da imagem exibida. Sem a posição dita pelo usuário ("o canto superior esquerdo"), cobrir o que se vê nesse canto com margem e dizer qual área foi.
 
 ```bash
-python3 .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-oculto.mp4" --area 0,0,140,60 --modo caixa
+python3 -I .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-oculto.mp4" --area 0,0,140,60 --modo caixa
 ```
 
 - `--modo caixa` (padrão): `drawbox=t=fill`, tarja opaca. A melhor para texto e números.
-- `--modo pixel`: `pixelize` só na área, com blocos de pelo menos 16 px (o script usa o lado menor ÷ 5). Sem o filtro `pixelize`, o script faz o mesmo com `scale` e `flags=neighbor`.
+- `--modo pixel`: `pixelize` só na área, com blocos do lado menor ÷ 5, nunca menos de 16 px (o script recusa menor). Sem o filtro `pixelize`, o script faz o mesmo com `scale` e `flags=neighbor`.
 - `--inicio`/`--fim` limita ao trecho; `--area` pode se repetir. A área tem margem de 12 px.
-- Conferir quadros do final no começo, no meio e no fim do trecho, ampliados: nada legível. Se o dado se move, a área fixa não acompanha: dizer isso e oferecer uma área maior ou cortar o trecho. O áudio (nome falado) e os metadados não são escondidos por isso.
+- Conferir quadros do final no começo, no meio e no fim do trecho, ampliados: nada legível. Se o dado se move, a área fixa não acompanha: dizer isso e oferecer uma área maior ou cortar o trecho. O áudio (nome falado) não é escondido por isso; os metadados da origem (GPS, autor) não passam para a saída.
 
 Detalhes: `references/privacy.md`.
 

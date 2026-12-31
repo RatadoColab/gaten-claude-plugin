@@ -17,7 +17,7 @@ Regras que nunca mudam:
 - **O arquivo de origem nunca muda.**
 - **Nada é instalado nem baixado** sem um sim só para isso; o sim ao plano não cobre.
 - **No máximo 3 correções** na edição inteira, prévia e final somadas (passo 7).
-- Só `ffprobe` roda sem pedir permissão. `ffmpeg` e `python3` seguem o pedido normal do Claude Code: avisar disso numa frase **antes** do primeiro comando do inventário, dizendo que são medidas e que nada é editado ainda. Permissão negada é resposta: parar e perguntar, sem outro caminho.
+- Só `ffprobe` roda sem pedir permissão, e só para ler: nas formas do inventário, num arquivo da pasta do vídeo ou da de trabalho, nunca com `-o`, `-report`, `-f lavfi` ou endereço de rede (essas formas gravam arquivo ou acessam a rede). `ffmpeg` e `python3` seguem o pedido normal do Claude Code: avisar disso numa frase **antes** do primeiro comando do inventário, dizendo que são medidas e que nada é editado ainda. Permissão negada é resposta: parar e perguntar, sem outro caminho.
 
 ## 1. Entrada
 
@@ -78,7 +78,7 @@ Rodar só as etapas do plano, **nesta ordem**, com os scripts das skills. Cada u
 
 Etapa que para com `PROBLEMA:` (resultado reprovado): corrigir pela skill dela, e isso conta como correção. Com `ERRO:`, ler o motivo; argumento ou caminho errado não conta. Origem H.264 em RGB (`pix_fmt` `gbrp`): antes da etapa 1, uma cópia em `yuv420p` com a matriz BT.709 (`scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`).
 
-**A EDL aponta para o vídeo que ela corta.** O `render_edl.py` não recebe vídeo: ele abre o caminho que está em `sources`, e a EDL medida para o plano aponta para a origem. Se alguma coisa veio antes do corte (etapa 1, VFR para CFR, cópia de RGB), gerar a EDL de novo com a saída dela (`silence_edl.py` ou `words_edl.py` com esse vídeo) ou trocar o caminho em `sources`, e conferir antes de renderizar; senão, o corte sai da origem e o que foi feito antes se perde. Gravar em `edit/<base>.edl.json` uma cópia com o nome do vídeo original em `sources`.
+**A EDL aponta para o vídeo que ela corta.** O `render_edl.py` não recebe vídeo: ele abre o caminho que está em `sources`, e a EDL medida para o plano aponta para a origem. EDL que não foi gerada nesta edição: mostrar os vídeos de `sources` no plano, porque ela pode puxar outro arquivo do usuário. Se alguma coisa veio antes do corte (etapa 1, VFR para CFR, cópia de RGB), gerar a EDL de novo com a saída dela (`silence_edl.py` ou `words_edl.py` com esse vídeo) ou trocar o caminho em `sources`, e conferir antes de renderizar; senão, o corte sai da origem e o que foi feito antes se perde. Gravar em `edit/<base>.edl.json` uma cópia com o nome do vídeo original em `sources`.
 
 **Tempos da legenda.** A transcrição tem os tempos da origem. Depois de corte, velocidade ou abertura, passar o JSON do cache pelo script do fim deste arquivo; o SRT, o ASS e o `--palavra` do título usam o JSON novo, nunca o do cache. `--video` é o vídeo que vai receber o texto: o de entrada da etapa 5 para o `--palavra` (ainda sem o atraso da abertura), e o de entrada da etapa 7 para a legenda. São dois JSON, os dois a partir do cache. Trecho acelerado só em parte: transcrever o vídeo editado.
 
@@ -124,21 +124,21 @@ Responder com, nesta ordem:
 4. as linhas `nota:` dos scripts que mudam algo para a pessoa, e quantas correções foram feitas;
 5. o que não foi verificado, com estas palavras no caso do som: "Medi o som, mas não consigo ouvir o áudio: os números estão dentro do alvo, e o ouvido fica com você". O vídeo foi conferido em quadros parados, e a plataforma recomprime depois do envio.
 
-Por fim, apagar só os intermediários desta edição (`.video-production-tmp/new-edit/<base>/`).
+Por fim, apagar só os intermediários desta edição (`.video-production-tmp/new-edit/<base>/`), depois de `find .video-production-tmp -type l` não listar nada: por um link, a limpeza apagaria arquivos do usuário.
 
 ## Script: tempos da transcrição no vídeo editado
 
 Gravar em `.video-production-tmp/retime.py`. Ordem da conta: corte (EDL), começo do clipe na junção, velocidade, atraso (cartão da abertura). Palavra cortada sai; palavra partida por uma pausa encurtada continua uma só.
 
 ```bash
-python3 .video-production-tmp/retime.py "edit/transcripts/<arquivo>.json" ".video-production-tmp/new-edit/aula/tempos.json" \
+python3 -I .video-production-tmp/retime.py "edit/transcripts/<arquivo>.json" ".video-production-tmp/new-edit/aula/tempos.json" \
   --video ".video-production-tmp/new-edit/aula/6-som.mp4" --edl "edit/aula.edl.json" --atraso 4
 ```
 
 Sem corte, sem `--edl`. Vários vídeos: rodar uma vez para cada um com `--fonte <nome na EDL>` (junção simples) ou com `--clipe <começo do clipe no vídeo juntado>` (junção com transição: os tempos da linha `transições:` do `join.py`), passando o JSON anterior em `--juntar`. Velocidade e abertura vão iguais em todas as vezes; o script faz a conta na ordem certa.
 
 ```python
-# Uso: python3 retime.py <transcrição.json> <saída.json> --video <vídeo editado> [--edl <edl.json>] [--fonte v]
+# Uso: python3 -I retime.py <transcrição.json> <saída.json> --video <vídeo editado> [--edl <edl.json>] [--fonte v]
 #        [--clipe 0] [--velocidade 1] [--atraso 0] [--juntar <json já convertido>]
 import argparse, hashlib, json, os, subprocess, sys
 ap = argparse.ArgumentParser()
@@ -205,6 +205,7 @@ h = hashlib.sha256()
 with open(a.video, 'rb') as fh:
     for block in iter(lambda: fh.read(1 << 20), b''): h.update(block)
 data.update(source=os.path.basename(a.video), source_sha256=h.hexdigest(), duration_s=round(dur, 3), words=words, segments=segments)
+if os.path.islink(a.saida): sys.exit('ERRO: %s é um link para outro arquivo: nada foi gravado; avisar o usuário' % a.saida)
 with open(a.saida, 'w', encoding='utf-8') as fh: json.dump(data, fh, ensure_ascii=False, indent=1)
 print('%d de %d %s ficaram; primeira fala em %.3f s, última termina em %.3f s; vídeo %.3f s' % (
     kept, total, 'palavras' if unit == 'words' else 'frases', min(x['start'] for x in segments), last, dur))

@@ -56,11 +56,11 @@ Com `vidstabdetect` disponível, o script mede a oscilação do movimento global
 Gravar em `.video-production-tmp/stabilize.py`. Prévia (menor lado em 720 px) com `--previa`; final sem (numa origem com 720 px ou menos no lado menor, a prévia sai igual ao final: dizer isso). Outros passos do mesmo pedido entram na mesma cadeia, para uma codificação só: `--antes` vai antes da análise e da correção (só `bwdif=mode=send_frame`, que mantém os quadros) e `--depois` vai depois da correção e antes da nitidez final (redução de ruído, escala). O vídeo sai em H.264 CRF 18 `yuv420p` com `-fps_mode passthrough` (um VFR continua VFR, com o mesmo número de quadros), e as marcas de cor seguem as da origem. O áudio é copiado quando o MP4 aceita o codec (AAC, MP3, AC-3, E-AC-3, Opus, ALAC); senão vira AAC 48 kHz (PCM de câmera em MOV, por exemplo). Legenda e dados não entram no MP4: o script avisa quantas faixas ficaram de fora. Origem com pouco tremido (até 0,5%) não reprova: o script diz que a estabilização muda pouco. A saída é escrita em `.video-production-tmp/` e só vai para o nome final quando os quadros e a duração conferem (até 0,05 s) e, com vidstab, quando o tremido diminuiu; reprovado, fica como `.rejeitado`. Recusa sobrescrever e recusa a saída igual à origem.
 
 ```bash
-python3 .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado.mp4"
+python3 -I .video-production-tmp/stabilize.py "videos/aula.mp4" "videos/edit/aula-estabilizado.mp4"
 ```
 
 ```python
-# Uso: python3 stabilize.py <vídeo> <saída.mp4> [--previa] [--suavizar 30] [--zoom 0] [--sem-rotacao]
+# Uso: python3 -I stabilize.py <vídeo> <saída.mp4> [--previa] [--suavizar 30] [--zoom 0] [--sem-rotacao]
 #        [--antes "bwdif=mode=send_frame"] [--depois "hqdn3d=4:3:6:4.5"]
 # Estabilização em duas passadas: vidstabdetect grava <base>-<ext>-<id>.trf na pasta da saída (edit/) e vidstabtransform
 # aplica; sem esses filtros, deshake (qualidade menor) e o aviso. Vídeo em H.264 CRF 18, áudio copiado.
@@ -81,10 +81,12 @@ preview, norot = flags['--previa'], flags['--sem-rotacao']
 if len(sys.argv) != 3: sys.exit('uso: stabilize.py <vídeo> <saída.mp4> [--previa] [--suavizar 30] [--zoom 0] [--sem-rotacao] [--antes F] [--depois F]')
 src, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])  # absolutos: ":" no nome não vira protocolo
 if not os.path.isfile(src): sys.exit('ERRO: arquivo não encontrado: %s' % sys.argv[1])
-if os.path.exists(out): sys.exit('ERRO: %s já existe; escolher outro nome (-2, -3...)' % sys.argv[2])
+if os.path.lexists(out): sys.exit('ERRO: %s já existe; escolher outro nome (-2, -3...)' % sys.argv[2])
 if src == out: sys.exit('ERRO: a saída não pode ser o arquivo de origem')
 outdir = os.path.dirname(out); os.makedirs(outdir, exist_ok=True)
-tmpdir = os.path.join(os.getcwd(), '.video-production-tmp'); os.makedirs(tmpdir, exist_ok=True)
+tmpdir = os.path.join(os.getcwd(), '.video-production-tmp')
+if os.path.islink(tmpdir): sys.exit('ERRO: %s é um link para outra pasta: nada foi gravado; avisar o usuário' % tmpdir)
+os.makedirs(tmpdir, exist_ok=True)
 def run(cmd, cwd=None):
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd)
     return p.returncode, p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
@@ -130,6 +132,7 @@ if vidstab:
     t = os.path.join(outdir, trf)  # análise da origem: a prévia grava, o final reaproveita se for mais nova que a origem
     if not (os.path.isfile(t) and os.path.getmtime(t) >= os.path.getmtime(src)):
         part_trf = trf[:-4] + '.parcial.trf'  # só vira o nome final se a análise terminar
+        if os.path.lexists(os.path.join(outdir, part_trf)): os.remove(os.path.join(outdir, part_trf))
         rc, o, e = run(['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-y', '-i', src, '-map', '0:v:0', '-vf',
                         pre + 'vidstabdetect=shakiness=5:accuracy=15:result=%s%s' % (part_trf, ascii), '-f', 'null', '-'], outdir)
         if rc != 0 or not os.path.isfile(os.path.join(outdir, part_trf)):
@@ -144,7 +147,7 @@ else:
     vf = pre + 'deshake=rx=64:ry=64:edge=mirror' + post
     method = 'deshake (sem vidstabdetect e vidstabtransform neste FFmpeg: qualidade menor que a do vidstab)'
 part = os.path.join(tmpdir, os.path.basename(out))
-if os.path.exists(part): os.remove(part)
+if os.path.lexists(part): os.remove(part)
 rc, o, e = run(['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-i', src, '-map', '0:v:0', '-map', '0:a?',
                 '-vf', vf + scale + ',format=yuv420p', '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '18',
                 '-preset', 'medium', *(['-c:a', 'copy'] if copy_audio else ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']),

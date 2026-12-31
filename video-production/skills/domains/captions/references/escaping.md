@@ -34,15 +34,15 @@ Sem o filtro `drawtext` (sem libfreetype): gerar um PNG do título com Pillow e 
 Gravar em `.video-production-tmp/text_tools.py`. Um evento com o texto inteiro, de `--inicio` a `--fim`; `--largura` e `--altura` do quadro onde o ASS é desenhado (depois de `scale`, `crop` e `pad`). O título usa `drawtext` com `text=` escapado, no alto do quadro, e copia o áudio.
 
 ```bash
-python3 .video-production-tmp/text_tools.py "texto.txt" --ass "edit/aula.ass" --vtt "edit/aula.vtt" \
+python3 -I .video-production-tmp/text_tools.py "texto.txt" --ass "edit/aula.ass" --vtt "edit/aula.vtt" \
   --inicio 0 --fim 4 --largura 1920 --altura 1080
-python3 .video-production-tmp/text_tools.py "texto.txt" --titulo "aula.mp4" "edit/aula-titulo.mp4" \
+python3 -I .video-production-tmp/text_tools.py "texto.txt" --titulo "aula.mp4" "edit/aula-titulo.mp4" \
   --inicio 0 --fim 3 --fonte "$(fc-match -f '%{file}' 'DejaVu Sans')"
 ```
 
 ```python
-# Uso: python3 text_tools.py <texto.txt> --ass <saída.ass> --vtt <saída.vtt> --inicio S --fim S --largura W --altura H
-#      python3 text_tools.py <texto.txt> --titulo <vídeo> <saída.mp4> --inicio S --fim S --fonte <arquivo .ttf/.otf>
+# Uso: python3 -I text_tools.py <texto.txt> --ass <saída.ass> --vtt <saída.vtt> --inicio S --fim S --largura W --altura H
+#      python3 -I text_tools.py <texto.txt> --titulo <vídeo> <saída.mp4> --inicio S --fim S --fonte <arquivo .ttf/.otf>
 import os, subprocess, sys, tempfile
 def opt(name, n=1):
     if name not in sys.argv: return None
@@ -84,10 +84,9 @@ if vtt_out:
     save(vtt_out, 'WEBVTT\n\n%s --> %s\n%s\n' % (t_vtt(st), t_vtt(en), vtt_esc(text)))
     print('gravado: ' + vtt_out)
 if title:
-    video, out = title
+    video, out = map(os.path.abspath, title)  # absolutos: nome com - ou : não vira opção nem protocolo
     if not font or not os.path.isfile(font): sys.exit('ERRO: --fonte com o arquivo da fonte (fc-match -f "%{file}" "DejaVu Sans")')
     if os.path.exists(out): sys.exit('ERRO: %s já existe; escolher outro nome (-2, -3...)' % out)
-    if os.path.basename(video).startswith('-') or ':' in os.path.basename(video): video = os.path.join('.', video) if not os.path.isabs(video) else video
     vf = ("drawtext=fontfile=%s:expansion=none:text=%s:fontsize=h*0.06:fontcolor=white:borderw=3:bordercolor=black"
           ":x=(w-text_w)/2:y=h*0.12:enable=between(t\\,%g\\,%g)") % (drawtext_value(font), drawtext_value(text), st, en)
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-n', '-i', video, '-map', '0:v:0', '-map', '0:a?', '-vf', vf,

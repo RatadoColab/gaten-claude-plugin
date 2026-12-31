@@ -52,7 +52,7 @@ Saída: uma linha `saída:`, uma linha com codec, dimensões, `pix_fmt`, áudio,
 
 ```python
 # Exportação por destino (skill export do video-production). Uso:
-#   python3 export.py ORIGEM SAIDA --destino youtube [--tamanho 10MB] [--previa] [--codec h264|h265|av1]
+#   python3 -I export.py ORIGEM SAIDA --destino youtube [--tamanho 10MB] [--previa] [--codec h264|h265|av1]
 #                     [--crf N] [--hw] [--encaixar] [--acrescentar] [--manter-resolucao]
 # Destinos: youtube, shorts, reels, tiktok, whatsapp, apresentacao, mp4, mestre, webm, gif.
 # Escreve primeiro em .video-production-tmp/ e só põe no nome final quando a conferência passa.
@@ -149,7 +149,7 @@ def main():
         die('origem não existe: %s' % a.origem)
     if src == out:
         die('a saída não pode ser a origem')
-    if os.path.exists(out):
+    if os.path.lexists(out):
         die('a saída já existe (use -2, -3...): %s' % a.saida)
     outdir = os.path.dirname(out)
     try:
@@ -285,6 +285,9 @@ def main():
         notes.append('alvo %d bytes: vídeo %.0f kbps, áudio %d kbps' % (target, vbr, abr))
 
     tmpdir = os.path.join(os.getcwd(), '.video-production-tmp', 'export')
+    for p in ('.video-production-tmp', tmpdir):
+        if os.path.islink(p):
+            die('%s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
     os.makedirs(tmpdir, exist_ok=True)
     tmp = os.path.join(tmpdir, 'saida-%d.%s' % (os.getpid(), cont))
     inp = ['-ss', '%.3f' % a.inicio, '-t', '%.3f' % dur] if a.previa else []

@@ -32,7 +32,7 @@ Gravar em `.video-production-tmp/titulo.py`. Os dois motores usam o mesmo cálcu
 
 ```python
 # Título e abertura animados (skill motion-graphics do video-production). Uso:
-#   python3 titulo.py ORIGEM SAIDA --texto "Aula 1" [--subtitulo "..."] [--modo titulo|abertura]
+#   python3 -I titulo.py ORIGEM SAIDA --texto "Aula 1" [--subtitulo "..."] [--modo titulo|abertura]
 #     [--motor auto|drawtext|pillow] [--fonte ARQUIVO|FAMILIA] [--cor "#FFFFFF"] [--posicao centro|alto|inferior]
 #     [--inicio S | --palavra P --transcricao JSON] [--duracao 4] [--fundo "#RRGGBB"|quadro]
 #     [--destaque "#RRGGBB"|nao] [--previa]
@@ -40,7 +40,8 @@ Gravar em `.video-production-tmp/titulo.py`. Os dois motores usam o mesmo cálcu
 # abertura: um cartão de --duracao segundos antes do vídeo (fundo: uma cor, ou o primeiro quadro desfocado),
 # com um traço de destaque sob o título, que se dissolve no primeiro quadro; o cartão é mudo e o vídeo começa inteiro depois dele.
 # Movimento sempre com easing cúbico; texto parado pelo menos 1 s. O texto nunca entra no filtergraph.
-import argparse, json, os, shutil, subprocess, sys, unicodedata
+import argparse, json, os, shutil, site, subprocess, sys, unicodedata
+sys.path.append(site.getusersitepackages())   # o -I esconde o que o usuário instalou com pip --user
 try:
     from PIL import Image, ImageDraw, ImageFont
 except ImportError:
@@ -199,6 +200,8 @@ def frames(video, times, base):
         p, q = os.path.join(out_dir, '%s-%.2fs.png' % (base, t)), os.path.join(TMP, 'quadro.png')   # um % no nome vira contador no FFmpeg
         rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', video, '-frames:v', '1', q])
         if rc == 0 and os.path.exists(q):
+            if os.path.lexists(p):
+                os.remove(p)
             shutil.move(q, p)
             print('quadro: ' + p)
 
@@ -280,7 +283,7 @@ def main():
         die('saída em %s: este script grava H.264 em MP4, MOV ou MKV (WebM e GIF são da skill export)' % (ext or 'sem extensão'))
     if not os.path.isfile(a.origem):
         die('origem não encontrada: %s' % a.origem)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída já existe: %s (use outro nome, como -2)' % a.saida)
     if not a.texto.strip():
         die('--texto vazio')
@@ -290,6 +293,7 @@ def main():
     if a.duracao < minimum:
         die('--duracao %.2f s é curta: com entrada, saída e 1 s de texto parado, o mínimo é %.2f s' % (a.duracao, minimum))
 
+    a.origem = os.path.abspath(a.origem)  # um nome com ":" não vira protocolo de rede
     info = probe(a.origem)
     vs = [s for s in info['streams'] if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')]
     aus = [s for s in info['streams'] if s.get('codec_type') == 'audio']
@@ -397,6 +401,9 @@ def main():
             clip = min(total, start + a.duracao + 1.0) - seek
         t0, t1 = start - seek, start - seek + a.duracao - SAIDA
         expected = clip
+    for p in ('.video-production-tmp', os.path.dirname(TMP), TMP):
+        if os.path.islink(p):
+            die('%s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
     os.makedirs(TMP, exist_ok=True)
     base = os.path.splitext(os.path.basename(a.saida))[0]
     pngs, inputs, chain = [], [], ''
@@ -534,14 +541,14 @@ def main():
         sys.exit(1)
     folder = os.path.dirname(os.path.abspath(a.saida))
     os.makedirs(folder, exist_ok=True)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída apareceu durante o render: %s' % a.saida)
     shutil.move(part, a.saida)
     print('saída: ' + a.saida)
     for i, p in enumerate([] if a.previa else pngs):
         stem, n_ = os.path.join(folder, base + ('', '-subtitulo')[i]), 1
         q = stem + '.png'
-        while os.path.exists(q):   # nunca por cima de um arquivo que já existe
+        while os.path.lexists(q):   # nunca por cima de um arquivo que já existe
             n_ += 1
             q = '%s-%d.png' % (stem, n_)
         shutil.move(p, q)

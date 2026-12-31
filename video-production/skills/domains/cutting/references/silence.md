@@ -19,18 +19,18 @@ O filtro escreve no log (saída de erro), uma linha por evento:
 
 ## Script: pausas → EDL
 
-Gravar em `.video-production-tmp/silence_edl.py` (pasta de trabalho, apagada no fim) e rodar com `python3 .video-production-tmp/silence_edl.py "aula.mp4" ".video-production-tmp/aula.edl.json"`. A EDL fica em `.video-production-tmp/` até o plano ser aprovado e então vai para `edit/aula.edl.json` (`mv -n`; com `-2`, `-3` se o nome já existir). O script recusa sobrescrever, só grava quando termina sem erro, guarda o caminho absoluto do vídeo em `sources` e não grava nada quando sobraria menos de 0,5 s de som. Os trechos saem em quadros inteiros (o mesmo número de quadros no vídeo e no áudio). O lado da fala que volta é arredondado para trás, para nunca sobrar menos de 0,05 s antes dela; o lado da fala que termina absorve o arredondamento, para o respiro total ficar a até meio quadro de 0,15 s (a 30 fps, entre 0,133 e 0,167 s; depois da fala ficam de 0,05 a 0,12 s, nunca menos de 0,05 s). Pausas de até 0,15 s ficam como estão (com um mínimo menor que 0,5 s pedido pelo usuário).
+Gravar em `.video-production-tmp/silence_edl.py` (pasta de trabalho, apagada no fim) e rodar com `python3 -I .video-production-tmp/silence_edl.py "aula.mp4" ".video-production-tmp/aula.edl.json"`. A EDL fica em `.video-production-tmp/` até o plano ser aprovado e então vai para `edit/aula.edl.json` (`mv -n`; com `-2`, `-3` se o nome já existir). O script recusa sobrescrever, só grava quando termina sem erro, guarda o caminho absoluto do vídeo em `sources` e não grava nada quando sobraria menos de 0,5 s de som. Os trechos saem em quadros inteiros (o mesmo número de quadros no vídeo e no áudio). O lado da fala que volta é arredondado para trás, para nunca sobrar menos de 0,05 s antes dela; o lado da fala que termina absorve o arredondamento, para o respiro total ficar a até meio quadro de 0,15 s (a 30 fps, entre 0,133 e 0,167 s; depois da fala ficam de 0,05 a 0,12 s, nunca menos de 0,05 s). Pausas de até 0,15 s ficam como estão (com um mínimo menor que 0,5 s pedido pelo usuário).
 
 Abaixo de 20 fps, meio quadro passa de 0,025 s: o respiro pode ficar mais longe de 0,15 s (a 10 fps, até 0,05 s). Dizer ao usuário o valor medido.
 
 ```python
-# Uso: python3 silence_edl.py <vídeo> <saída.edl.json> [ruído=-35dB] [mínimo=0.5]
+# Uso: python3 -I silence_edl.py <vídeo> <saída.edl.json> [ruído=-35dB] [mínimo=0.5]
 import json, math, os, re, subprocess, sys
-src, out = sys.argv[1], sys.argv[2]
+src, out = os.path.abspath(sys.argv[1]), sys.argv[2]   # absoluto: um nome com ":" não vira protocolo de rede
 ruido = sys.argv[3] if len(sys.argv) > 3 else '-35dB'
 minimo = float(sys.argv[4]) if len(sys.argv) > 4 else 0.5
 ANTES, DEPOIS = 0.05, 0.10   # respiro de 0,15 s: pelo menos 0,05 s antes da fala que volta
-if os.path.exists(out):
+if os.path.lexists(out):
     sys.exit('já existe: %s (use -2, -3...)' % out)
 info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries',
                                   'format=duration:stream=codec_type,avg_frame_rate,r_frame_rate:stream_disposition=attached_pic',

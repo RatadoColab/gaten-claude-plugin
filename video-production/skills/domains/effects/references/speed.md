@@ -30,9 +30,9 @@ Repetir quadros dá movimento aos saltos. Para suavizar, `minterpolate` (skill `
 Gravar em `.video-production-tmp/speed.py`. Uso:
 
 ```bash
-python3 .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-4x-previa.mp4" 4 --previa
-python3 .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-4x.mp4" 4
-python3 .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-lento.mp4" 0.5 --inicio 3 --fim 5
+python3 -I .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-4x-previa.mp4" 4 --previa
+python3 -I .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-4x.mp4" 4
+python3 -I .video-production-tmp/speed.py "videos/aula.mp4" "videos/edit/aula-lento.mp4" 0.5 --inicio 3 --fim 5
 ```
 
 `--previa` faz o vídeo inteiro com o lado menor em 720 (o resultado acelerado já é curto; para câmera lenta longa, usar `--inicio`/`--fim` num trecho). O áudio de cada parte é cortado (ou completado com silêncio) na duração do vídeo dela, para som e imagem terminarem juntos. Saída: `saída:`, a duração do vídeo e do áudio, a da origem e a esperada, linhas `quadro:` (PNG em `edit/verificacao/` a 10%, 50% e 90%), a linha com o `setpts`, o `fps` e a cadeia de `atempo` (citar essa cadeia na resposta), notas e `OK`. Saída em MP4, MOV ou MKV (no MKV, a duração vem do contêiner). Vídeo a mais de 0,1 s da duração esperada, ou áudio a mais de 0,05 s do vídeo: `PROBLEMA:` e código 1.
@@ -41,13 +41,13 @@ Conferido em 2026-12-24 (FFmpeg 6.1.1) no F1 de 10 s: 4× deu 2,500 s de vídeo 
 
 ```python
 # Velocidade (skill effects do video-production). Uso:
-#   python3 speed.py ORIGEM SAIDA FATOR [--inicio S --fim S] [--sem-audio] [--previa]
+#   python3 -I speed.py ORIGEM SAIDA FATOR [--inicio S --fim S] [--sem-audio] [--previa]
 # FATOR 4 = 4 vezes mais rápido (duração ÷ 4); 0.5 = metade da velocidade (duração × 2).
 # Vídeo: setpts=PTS/FATOR e depois fps=<fps da origem> (descarta ou repete quadros; para suavizar a
 # câmera lenta, a skill quality tem o minterpolate). Áudio: atempo encadeado, cada elo entre 0,5 e 2
 # (acima de 2 o atempo pula amostras; abaixo de 0,5 o FFmpeg recusa), o tom da voz não muda.
 # --inicio/--fim: muda só esse trecho; o resto fica igual (três partes juntas num filtergraph só).
-import argparse, json, os, shutil, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys
 
 
 def die(msg, code=2):
@@ -66,17 +66,44 @@ def probe(f):
         die('ffprobe falhou em %s: %s' % (f, err.strip()[-300:]))
     return json.loads(out)
 
-def frames(video, times, base, crop=None):
-    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/, nomes fixos; devolve os caminhos
-    out_dir = os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
+
+RGB709 = ('scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,'
+          'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709,')
+
+
+def rgb_prefix(v):
+    # Origem em RGB (gravação de tela sem perda): entra convertida em YUV BT.709, com a marca certa
+    if v.get('color_space') != 'gbr' and not re.match('gbr|rgb|bgr|[a0]rgb|[a0]bgr|pal8', str(v.get('pix_fmt'))):
+        return ''
+    v.update(color_space='bt709', color_primaries='bt709', color_transfer='bt709')
+    return RGB709
+
+
+def workdir():
+    # Pasta de trabalho; um link posto no projeto levaria a gravação para fora dele
+    d = os.path.join('.video-production-tmp', 'effects')
+    for p in (os.path.dirname(d), d):
+        if os.path.islink(p):
+            die('%s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def frames(video, times, base, crop=None, out_dir=None):
+    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/ (ou out_dir), nomes fixos; devolve os caminhos
+    out_dir = out_dir or os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for t in times:
         p = os.path.join(out_dir, '%s-%.2fs%s.png' % (base, t, '-area' if crop else ''))
         vf = ['-vf', 'crop=%d:%d:%d:%d,scale=iw*3:-1:flags=neighbor' % crop] if crop else []
-        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', video]
-                       + vf + ['-frames:v', '1', p])
-        if rc == 0 and os.path.exists(p):
+        q = os.path.join(workdir(), 'quadro-%d.png' % os.getpid())  # um % no nome final viraria contador no FFmpeg
+        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', os.path.abspath(video)]
+                       + vf + ['-frames:v', '1', q])
+        if rc == 0 and os.path.exists(q):
+            if os.path.lexists(p):   # um link com esse nome levaria a gravação para outro arquivo
+                os.remove(p)
+            shutil.move(q, p)
             paths.append(p)
     return paths
 
@@ -112,8 +139,9 @@ def main():
         die('fator fora da faixa: use de 0.05 a 100')
     if not os.path.isfile(a.origem):
         die('origem não encontrada: %s' % a.origem)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída já existe: %s (use outro nome, como -2)' % a.saida)
+    a.origem = os.path.abspath(a.origem)  # um nome com ":" não vira protocolo de rede
     info = probe(a.origem)
     vs = [s for s in info['streams'] if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')]
     if not vs:
@@ -128,10 +156,10 @@ def main():
         die('trecho inválido: %.3f a %.3f s (vídeo com %.3f s)' % (t0, t1, D))
     chain = atempo_chain(F)
     segs = [(s, e, k) for s, e, k in ((0, t0, 1.0), (t0, t1, F), (t1, D, 1.0)) if e - s > 0.001]
-    parts = []
+    parts, pre = [], rgb_prefix(v)
     for i, (s, e, k) in enumerate(segs):
         vf = 'trim=%.6f:%.6f,setpts=PTS-STARTPTS' % (s, e) + ('' if k == 1 else ',setpts=PTS/%g' % k)
-        parts.append('[0:v:0]%s,fps=%s[v%d]' % (vf, fps, i))
+        parts.append('[0:v:0]%s%s,fps=%s[v%d]' % (pre, vf, fps, i))
         if has_audio:
             af = 'atrim=%.6f:%.6f,asetpts=PTS-STARTPTS' % (s, e) + ('' if k == 1 else ',' + chain)
             # o áudio de cada parte termina junto com o vídeo dela (nem sobra, nem falta)
@@ -159,10 +187,9 @@ def main():
     ext = os.path.splitext(a.saida)[1].lower() or '.mp4'
     if ext in ('.mp4', '.mov', '.m4v'):
         cmd += ['-movflags', '+faststart']
-    tmp = os.path.join('.video-production-tmp', 'effects')
-    os.makedirs(tmp, exist_ok=True)
+    tmp = workdir()
     part = os.path.join(tmp, 'speed-parcial' + ext)
-    if os.path.exists(part):
+    if os.path.lexists(part):
         os.remove(part)
     rc, _, err = run(cmd + [part])
     if rc != 0:
@@ -183,7 +210,7 @@ def main():
         print('arquivo de conferência: ' + part)
         sys.exit(1)
     os.makedirs(os.path.dirname(os.path.abspath(a.saida)), exist_ok=True)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída apareceu durante o render: %s' % a.saida)
     shutil.move(part, a.saida)
     print('saída: ' + a.saida)

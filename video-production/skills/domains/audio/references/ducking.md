@@ -7,7 +7,7 @@ mkdir -p .video-production-tmp
 ffmpeg -nostdin -y -i "./aula.mp4" -stream_loop -1 -i "./musica.mp3" -filter_complex \
   "[0:a]asplit[voz][chave];[1:a]volume=-12dB,afade=t=in:d=1[mus];[mus][chave]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];[voz][duck]amix=inputs=2:normalize=0:duration=first[a]" \
   -map 0:v -map "[a]" -c:v copy -ar 48000 -c:a pcm_s24le -shortest .video-production-tmp/mistura.mov
-python3 .video-production-tmp/loudnorm_2pass.py .video-production-tmp/mistura.mov "edit/aula-com-musica.mp4" --alvo -14
+python3 -I .video-production-tmp/loudnorm_2pass.py .video-production-tmp/mistura.mov "edit/aula-com-musica.mp4" --alvo -14
 ```
 
 - `volume=-12dB` deixa a música abaixo da voz mesmo nas pausas; `threshold` e `ratio` dão a queda extra durante a fala.

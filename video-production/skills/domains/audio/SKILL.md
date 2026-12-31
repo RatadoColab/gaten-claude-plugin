@@ -41,7 +41,7 @@ Em todos, o pico verdadeiro é **mirado em -1,5 dBTP** (o AAC sobe o pico alguns
 Uma passada só é o modo dinâmico, que erra o começo e mexe na dinâmica. Duas passadas: medir, depois aplicar o ganho com os valores medidos (`linear=true`). Usar o script de `references/loudness.md` (gravar em `.video-production-tmp/`):
 
 ```bash
-python3 .video-production-tmp/loudnorm_2pass.py "./aula.mp4" "edit/aula-instagram.mp4" --alvo -14
+python3 -I .video-production-tmp/loudnorm_2pass.py "./aula.mp4" "edit/aula-instagram.mp4" --alvo -14
 ```
 
 O script copia o vídeo, codifica o áudio em AAC 48 kHz, refaz os tempos do áudio depois do `loudnorm` (`asetpts`: no FFmpeg 6.1 o `loudnorm` deixou um salto de 0,1 s que tira o áudio de sincronia), mede o arquivo final com `ebur128=peak=true`, confere taxa e sincronia e diz `OK` ou `PROBLEMA` (reprovado, o arquivo fica em `.video-production-tmp/`). Se avisar que o `loudnorm` usou o modo dinâmico, a dinâmica foi comprimida: dizer isso. Se avisar que há outras faixas de áudio, dizer que só uma entrou na saída. Nome da saída: `<base>-<destino>.mp4` em `edit/` (D-15). Se der `PROBLEMA`, não entregar sem dizer o número medido e o motivo provável (por exemplo, dinâmica grande demais para o ganho linear: oferecer um compressor antes).

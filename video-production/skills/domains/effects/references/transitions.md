@@ -51,22 +51,22 @@ O formato de destino é o do primeiro clipe, ou `--formato 1080x1920` se o desti
 Gravar em `.video-production-tmp/join.py`. Uso:
 
 ```bash
-python3 .video-production-tmp/join.py "videos/edit/final-previa.mp4" "videos/a.mp4" "videos/b.mp4" --previa
-python3 .video-production-tmp/join.py "videos/edit/final.mp4" "videos/a.mp4" "videos/b.mp4" --duracao 1
+python3 -I .video-production-tmp/join.py "videos/edit/final-previa.mp4" "videos/a.mp4" "videos/b.mp4" --previa
+python3 -I .video-production-tmp/join.py "videos/edit/final.mp4" "videos/a.mp4" "videos/b.mp4" --duracao 1
 ```
 
 Saída: `saída:`, uma linha com dimensões, fps, `pix_fmt`, duração medida e esperada, a linha `transições:` com os offsets, uma linha `nota: igualados antes do xfade:` com tudo o que foi igualado (resolução e encaixe, fps, `yuv420p`, SAR, timebase, áudio), outras `nota:` (o que mudou em cada clipe, silêncio no lugar do áudio, marcas de cor diferentes), linhas `quadro:` (PNG em `edit/verificacao/` meio segundo antes, no meio e meio segundo depois de cada transição) e `OK`. Repassar a linha `igualados` ao usuário. Duração ou dimensões fora do esperado: `PROBLEMA:` e código 1, com o arquivo de conferência em `.video-production-tmp/effects/`. Erro de uso: código 2.
 
 ```python
 # Junção com transição (skill effects do video-production). Uso:
-#   python3 join.py SAIDA ENTRADA1 ENTRADA2 [ENTRADA3 ...] [--transicao fade] [--duracao 1]
+#   python3 -I join.py SAIDA ENTRADA1 ENTRADA2 [ENTRADA3 ...] [--transicao fade] [--duracao 1]
 #                   [--formato WxH] [--fps N] [--encaixe barras|desfoque|corte] [--previa]
 # Antes do xfade, toda entrada vai para a mesma resolução (a da primeira, ou --formato), o mesmo fps
 # (o mais comum, arredondado para o padrão), yuv420p, SAR 1 e a mesma timebase; o áudio vai para
 # 48 kHz no mesmo layout (entrada sem áudio ganha silêncio) e é cortado na duração do vídeo.
 # offset de cada transição = soma das durações anteriores - transições anteriores - duração da transição.
 # --previa: o resultado inteiro com o lado menor em 720 e encoder rápido.
-import argparse, json, os, shutil, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys
 from collections import Counter
 
 STD_FPS = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60]
@@ -88,17 +88,44 @@ def probe(f):
         die('ffprobe falhou em %s: %s' % (f, err.strip()[-300:]))
     return json.loads(out)
 
-def frames(video, times, base, crop=None):
-    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/, nomes fixos; devolve os caminhos
-    out_dir = os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
+
+RGB709 = ('scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,'
+          'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709,')
+
+
+def rgb_prefix(v):
+    # Origem em RGB (gravação de tela sem perda): entra convertida em YUV BT.709, com a marca certa
+    if v.get('color_space') != 'gbr' and not re.match('gbr|rgb|bgr|[a0]rgb|[a0]bgr|pal8', str(v.get('pix_fmt'))):
+        return ''
+    v.update(color_space='bt709', color_primaries='bt709', color_transfer='bt709')
+    return RGB709
+
+
+def workdir():
+    # Pasta de trabalho; um link posto no projeto levaria a gravação para fora dele
+    d = os.path.join('.video-production-tmp', 'effects')
+    for p in (os.path.dirname(d), d):
+        if os.path.islink(p):
+            die('%s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def frames(video, times, base, crop=None, out_dir=None):
+    # Quadros PNG de conferência em <pasta do vídeo>/verificacao/ (ou out_dir), nomes fixos; devolve os caminhos
+    out_dir = out_dir or os.path.join(os.path.dirname(os.path.abspath(video)), 'verificacao')
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for t in times:
         p = os.path.join(out_dir, '%s-%.2fs%s.png' % (base, t, '-area' if crop else ''))
         vf = ['-vf', 'crop=%d:%d:%d:%d,scale=iw*3:-1:flags=neighbor' % crop] if crop else []
-        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', video]
-                       + vf + ['-frames:v', '1', p])
-        if rc == 0 and os.path.exists(p):
+        q = os.path.join(workdir(), 'quadro-%d.png' % os.getpid())  # um % no nome final viraria contador no FFmpeg
+        rc, _, _ = run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', '%.3f' % max(0.0, t), '-i', os.path.abspath(video)]
+                       + vf + ['-frames:v', '1', q])
+        if rc == 0 and os.path.exists(q):
+            if os.path.lexists(p):   # um link com esse nome levaria a gravação para outro arquivo
+                os.remove(p)
+            shutil.move(q, p)
             paths.append(p)
     return paths
 
@@ -162,7 +189,7 @@ def main():
         die('saída em %s: este script grava H.264 em MP4, MOV ou MKV (WebM e GIF são da skill export)' % (os.path.splitext(a.saida)[1] or 'sem extensão'))
     if len(a.entradas) < 2:
         die('são precisas 2 ou mais entradas')
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída já existe: %s (use outro nome, como -2)' % a.saida)
     names = transitions()
     if not names:
@@ -173,7 +200,7 @@ def main():
     if d <= 0:
         die('--duracao precisa ser maior que 0 (junção sem transição é da skill cutting)')
     clips = []
-    for f in a.entradas:
+    for f in map(os.path.abspath, a.entradas):  # um nome com ":" não vira protocolo de rede
         if not os.path.isfile(f):
             die('entrada não encontrada: %s' % f)
         info = probe(f)
@@ -184,7 +211,7 @@ def main():
         aus = [s for s in info['streams'] if s.get('codec_type') == 'audio']
         dur = frac(v.get('duration', '0') + '/1') or float(info['format'].get('duration', 0))
         fps = frac(v.get('avg_frame_rate')) or frac(v.get('r_frame_rate'))
-        clips.append({'f': f, 'v': v, 'dims': display_dims(v), 'dur': dur, 'fps': fps,
+        clips.append({'pre': rgb_prefix(v), 'f': f, 'v': v, 'dims': display_dims(v), 'dur': dur, 'fps': fps,
                       'ch': max([int(s.get('channels') or 0) for s in aus] or [0]), 'audio': bool(aus),
                       'tags': tuple(v.get(k) or 'unknown' for k in ('color_space', 'color_primaries', 'color_transfer'))})
     for i, c in enumerate(clips):
@@ -232,7 +259,7 @@ def main():
         fit = square + fit
         if abs(c['fps'] - fps) > 0.01:
             notes.append('%s: %.3f fps → %s fps' % (os.path.basename(c['f']), c['fps'], fps_s))
-        parts.append('[%d:v:0]fps=%s,%s,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v%d]' % (i, fps_s, fit, i))
+        parts.append('[%d:v:0]%sfps=%s,%s,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v%d]' % (i, c['pre'], fps_s, fit, i))
         if c['audio']:
             parts.append('[%d:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=%s,'
                          'atrim=0:%.6f,apad=whole_dur=%.6f,asetpts=PTS-STARTPTS[a%d]' % (i, layout, c['dur'], c['dur'], i))
@@ -263,10 +290,9 @@ def main():
     ext = os.path.splitext(a.saida)[1].lower() or '.mp4'
     if ext in ('.mp4', '.mov', '.m4v'):
         cmd += ['-movflags', '+faststart']
-    tmp = os.path.join('.video-production-tmp', 'effects')
-    os.makedirs(tmp, exist_ok=True)
+    tmp = workdir()
     part = os.path.join(tmp, 'join-parcial' + ext)
-    if os.path.exists(part):
+    if os.path.lexists(part):
         os.remove(part)
     rc, _, err = run(cmd + [part])
     if rc != 0:
@@ -290,7 +316,7 @@ def main():
         print('arquivo de conferência: ' + part)
         sys.exit(1)
     os.makedirs(os.path.dirname(os.path.abspath(a.saida)), exist_ok=True)
-    if os.path.exists(a.saida):
+    if os.path.lexists(a.saida):
         die('a saída apareceu durante o render: %s' % a.saida)
     shutil.move(part, a.saida)
     print('saída: ' + a.saida)

@@ -84,8 +84,10 @@ probe() {
 # themselves before that deadline, so their answers are already waiting when an earlier fd was slow.
 drain() {
   local fd="$1" line left
-  while [ "$SECONDS" -lt "$read_deadline" ]; do
+  while [ "$SECONDS" -le $((read_deadline + 1)) ]; do
     left=$((read_deadline - SECONDS))
+    # Past the deadline, what already waits in the pipe is still read (it was answered in time)
+    [ "$left" -ge 1 ] || left=1
     line=""
     if IFS= read -t "$left" -r -u "$fd" line; then
       printf '%s\n' "${line%"$cr"}"
@@ -107,6 +109,22 @@ yes_no() { if [ "$1" -eq 0 ]; then printf 'sim'; else printf 'não'; fi; }
 # Python runs in the project folder, so a version manager (pyenv, asdf, mise) picks the project's
 # own interpreter, but the folder itself is removed from sys.path before any lookup: a types.py or a
 # faster_whisper/ folder of the project is neither run nor taken for an installed package.
+# PYTHONPATH keeps only its absolute items: an empty or relative one means the current folder, and a
+# sitecustomize.py of the project would run when python starts, before the snippet.
+if [ -n "${PYTHONPATH:-}" ]; then
+  sep=:
+  [ "${OS:-}" = Windows_NT ] && sep=';'
+  rest="$PYTHONPATH$sep"
+  kept=""
+  while [ -n "$rest" ]; do
+    item=${rest%%"$sep"*}
+    rest=${rest#*"$sep"}
+    case "$item" in
+      /*|[A-Za-z]:[/\\]*) kept="$kept${kept:+$sep}$item" ;;
+    esac
+  done
+  if [ -n "$kept" ]; then export PYTHONPATH="$kept"; else unset PYTHONPATH; fi
+fi
 snippet='import sys
 sys.path[:] = [p for p in sys.path if p not in ("", ".")]
 import importlib.util as u
