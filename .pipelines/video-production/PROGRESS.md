@@ -2,16 +2,16 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 18 concluídas. Fase 05 adiada (D26).
-- Fase em andamento: nenhuma.
-- Próximo passo exato: fase 19, no computador do André, quando ele pedir.
+- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 18 concluídas. Fase 05 executada na nuvem em 2026-12-31, à espera da prova manual do André (inventário).
+- Fase em andamento: 05, só com a prova manual em aberto.
+- Próximo passo exato: com a resposta do André sobre a análise, marcar a prova manual, fechar a 05 na tabela do `PLAN.md` e enviar os commits (push só com o ok dele; `1f13575` e o de fechamento estão só no clone e no bundle). Depois, decisão dele sobre P-010 e P-011, recomendadas antes da fase 19.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
 - D62 no FFmpeg 6.1.1 da nuvem: a suíte inteira passa (17 arquivos, com o `color_tags` corrigido na fase 16). Falta a rodada de confirmação das skills alteradas.
-- Pendências abertas: P-001 e P-002. Resolvidas em 2026-12-31: P-004 e P-005 (fase 18), P-006, P-008 e P-009 (D67).
-- Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions`, `audio`, `quality`, `export`, `effects`, `motion-graphics` e `new-edit`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms; nenhum check da `quality` mede quanto o tremido caiu, e o do `ct-40` passa com a palavra "vidstab"; na `export`, o limite do `ct-14` é 10 MiB e nenhum check distingue corte de reescala nem cobre lista de edição, GOP e B-frames; na `effects`, o F1 e o F7 só diferem na resolução, nenhum check mede o offset da transição nem os pixels da área escondida, e o `fake_log_contains` aceita qualquer `drawbox`; na `motion-graphics`, nenhum check mede tamanho, contraste ou acabamento do título, e o do `ct-42` aceita qualquer PNG em `edit/`, até os de conferência; no `new-edit`, os `checks` de "não" passam também sem o plugin, e nenhum caso exercita legenda queimada, vertical, abertura, vários vídeos ou uma correção); envio real ao YouTube de um MP4 sem lista de edição não testado (D52); a spec cita "scale+crop animados" para o zoom, que não centra no FFmpeg 6.1 (D57).
-- Testes de referência: suíte verde (`run.sh`: 18 arquivos do plugin) e `check-assertions` OK; `test-tools.sh` 79.
+- Pendências abertas: P-001, P-002 e, da fase 05, P-010 (gravação de tela VFR lida como 60 fps constantes) e P-011 (zumbido grave esconde as pausas). Resolvidas em 2026-12-31: P-004 e P-005 (fase 18), P-006, P-008 e P-009 (D67).
+- Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, vídeo original de câmera (o de celular da fase 05 parece recodificado), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions`, `audio`, `quality`, `export`, `effects`, `motion-graphics` e `new-edit`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms; nenhum check da `quality` mede quanto o tremido caiu, e o do `ct-40` passa com a palavra "vidstab"; na `export`, o limite do `ct-14` é 10 MiB e nenhum check distingue corte de reescala nem cobre lista de edição, GOP e B-frames; na `effects`, o F1 e o F7 só diferem na resolução, nenhum check mede o offset da transição nem os pixels da área escondida, e o `fake_log_contains` aceita qualquer `drawbox`; na `motion-graphics`, nenhum check mede tamanho, contraste ou acabamento do título, e o do `ct-42` aceita qualquer PNG em `edit/`, até os de conferência; no `new-edit`, os `checks` de "não" passam também sem o plugin, e nenhum caso exercita legenda queimada, vertical, abertura, vários vídeos ou uma correção); envio real ao YouTube de um MP4 sem lista de edição não testado (D52); a spec cita "scale+crop animados" para o zoom, que não centra no FFmpeg 6.1 (D57).
+- Testes de referência: suíte verde (`run.sh`: 18 arquivos do plugin) e `check-assertions` OK; `test-tools.sh` 97.
 - Cobertura provada: 38 / 42 (CT-24, CT-28 e CT-35 na fase 16; CT-29 na 17), mais o CT-26 só sem motor e o CT-25 só na metade da nuvem. Pendentes: CT-23, CT-25, CT-26 e CT-32.
 - Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 20 milhões; fase 07 cerca de 5 milhões; fase 08 cerca de 9 milhões; fase 09 cerca de 5 milhões (30 execuções e 6 graders); fase 10 cerca de 5,7 milhões (30 execuções e 7 graders); fase 11 cerca de 7,7 milhões (40 execuções, 7 graders e 1 analyzer); fase 12 cerca de 5,3 milhões (30 execuções, 7 graders e 1 analyzer); fase 13 cerca de 7,5 milhões (40 execuções, 9 graders e 1 analyzer); fase 14 cerca de 6,1 milhões (31 execuções e 7 graders); fase 15 cerca de 7,8 milhões (40 execuções e 7 graders), mais as revisões.
 
@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 05 | Fumaça com 1 vídeo de celular e 1 gravação de tela enviados pelo André (só leitura): `check-real-hook.sh` com casos de falha no `test-tools.sh real-hook`, inventário da `video-base` comparado com o `ffprobe`, `notes/real-env.md` (D69); P-010 e P-011 abertas, nenhuma skill mudou | 7 provas por comando OK, a manual espera o André; suíte verde (18 arquivos), `check-assertions` OK, `test-tools.sh` 97; não exercitado: vídeo original de câmera, `shellcheck` (ausente; `bash -n` OK) | Resposta do André sobre a análise e ok para o push |
 | 2026-12-31 | 18+ | Ajustes antes da fase 19, escolhidos pelo André (D67): `ffprobe` fora do `allowed-tools` (P-009), `retime.py` na `transcription` com ponteiros nas skills (P-006) e comandos de instalação iguais aos do README (P-008); revisão `high` com 9 achados, nenhum alto (D68); push para `origin/feature/video-production` com o ok dele | suíte verde (18 arquivos), `check-assertions` OK; `develop` intocada; sem PR | Fase 19, no computador do André |
 | 2026-12-31 | 18 | Push de `20d2708` e `80ee3a3` para `origin/feature/video-production` com o ok do André | `origin/feature/video-production` = `80ee3a3` antes deste commit; `develop` intocada; sem PR | Decisões do André (P-009, P-006) |
 | 2026-12-31 | 18 | `/security-review` e `security-reviewer` sobre a branch inteira; triagem com `check-triage.sh`; correções com `test-security.sh` (13 scripts, 2 regras na `video-base`, hook) e revisão `high` do commit de correção (10 achados, nenhum alto, D65 e D66); P-004 e P-005 resolvidas, P-009 aberta | nenhum achado crítico ou alto; suíte verde (18 arquivos), `check-assertions` OK, `check-proofs --run` 9/9, `test-tools.sh` 79 | Decisões do André (P-009, P-006); fase 19 no computador dele |
@@ -96,6 +97,14 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] `test-capabilities-matrix.sh`, `test-evals-values.sh`, `test-skill-content.sh`
 - [x] Provas do *Critério de pronto* (`check-proofs --run`)
 - [x] Revisão `xhigh` e checagem de impacto
+
+### Fase 05
+- [x] Pré-voo (FFmpeg 6.1.1; vídeos iguais aos enviados, por hash)
+- [x] `check-real-hook.sh` e casos de falha no `test-tools.sh real-hook`
+- [x] Inventário dos 2 vídeos comparado com o `ffprobe`; `notes/real-env.md`
+- [x] Provas por comando do *Critério de pronto* (`check-proofs --run`)
+- [ ] Prova manual do inventário, com o André
+- [x] Checagem de impacto
 
 ### Fase 06
 - [x] Pré-voo (`silencedetect`, keyframes com `-c copy`, `scdet`; scripts do skill-creator com skill aninhada)
@@ -214,3 +223,4 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - Fase 17 (2026-12-30): D63 e D64. Fase 18: os documentos entram no intervalo da revisão. Fase 19: emenda só no *Método* (instalar pela branch antes do merge; conferir os passos do Mac e do Windows). Fase 20: sem impacto. O `[0.1.0] - Não lançado` do CHANGELOG ganha a data quando a tag for criada. A P-008 (comandos de instalação das skills) não reabre a fase 04: nada quebra, as skills usam a alternativa e avisam. Nenhuma decisão anterior contrariada além de D-20, emendada a pedido do André.
 - Fase 18 (2026-12-31): D65 e D66 mudam scripts e regras das skills das fases 04 e 06 a 15 sem reabrir nenhuma: as saídas esperadas são as mesmas, os `evals.json` não mudaram e os scripts foram rodados nos fixtures; a fase 20 roda todos os casos de novo. Fase 19: emenda só no *Método*; P-009 e P-006 decididas antes. Fase 20: usa o `check-triage.sh` na revisão final. D-17 da spec só muda se o André escolher a opção A ou B da P-009. Nenhuma outra decisão anterior contrariada.
 - Ajustes D67 e D68 (2026-12-31): D-17 da spec emendada por escolha do André. Fase 15: o script saiu do comando sem mudar a conta, com o mesmo teste. Fase 19: emenda só no *Método*. Fase 20: os casos de `new-edit`, `captions` e `cutting` rodam com os textos novos. Nenhuma fase reaberta.
+- Fase 05 (2026-12-31): D69. Nenhuma fase fechada reaberta: P-010 e P-011 mudam regras da `video-base` (fase 04) e da `cutting` (fase 06) só se o André aprovar, como nos ajustes D67. Fase 19: a linha do hook para comparar no CT-32 está em `notes/real-env.md`; sem emenda. Fase 20: emenda só no *Método* (vídeo original de câmera, gravação de tela em MKV com trechos parados e ruído). Nenhuma decisão anterior contrariada.
