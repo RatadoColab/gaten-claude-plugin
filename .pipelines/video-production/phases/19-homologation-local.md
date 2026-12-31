@@ -57,10 +57,10 @@ Fases 01 a 18 concluídas. Sessão no computador do André conforme a seção "E
 
 ## Critério de pronto
 
-- [ ] Disparo com a versão final: 80% ou mais dos positivos e nenhum negativo
+- [x] Disparo com a versão final: 80% ou mais dos positivos e nenhum negativo
       Prova: `bash .pipelines/video-production/tools/check-router-eval.sh --read .pipelines/video-production/notes/router-eval-19.json` → exit 0
 
-- [ ] Convivência com o `fullstack-development` na versão final (CT-35)
+- [x] Convivência com o `fullstack-development` na versão final (CT-35)
       Prova: `bash .pipelines/video-production/tools/smoke-coexist.sh` → exit 0, limite: 600 s
 
 - [ ] Pedido inviável "caber em 50 KB" com F6 no `new-edit`: para após 3 correções e lista os problemas (CT-23)
@@ -69,16 +69,16 @@ Fases 01 a 18 concluídas. Sessão no computador do André conforme a seção "E
 - [ ] Hook em macOS (`/bin/bash` 3.2) ou Git Bash produz a mesma linha que no Linux (CT-32)
       Prova: manual — rodar o hook no sistema do André e comparar com a linha da nuvem para os mesmos vídeos
 
-- [ ] Exportação de F15 numa pasta somente leitura, como usuário comum, grava em `./edit/` do projeto com aviso (metade local do CT-25)
+- [x] Exportação de F15 numa pasta somente leitura, como usuário comum, grava em `./edit/` do projeto com aviso (metade local do CT-25)
       Prova: manual — `chmod a-w` na pasta do fixture e pedir "exporte para o YouTube"
 
-- [ ] Procedimento de instalação do README seguido na ordem escrita, sem passo faltando
+- [x] Procedimento de instalação do README seguido na ordem escrita, sem passo faltando
       Prova: manual — seguir o README do plugin numa configuração do Claude Code sem o plugin e anotar desvios
 
-- [ ] Nenhum arquivo de mídia rastreado ou pendente no git (restrição da spec, D14)
+- [x] Nenhum arquivo de mídia rastreado ou pendente no git (restrição da spec, D14)
       Prova: `test -z "$(git ls-files -co --exclude-standard | grep -iE '\.(mp4|mov|mkv|webm|m4v|avi|mts|mxf|wav|mp3|m4a)$')"` → exit 0
 
-- [ ] `fullstack-development/` sem alteração desde o ponto em que a branch saiu da `develop` (CA-13, D15)
+- [x] `fullstack-development/` sem alteração desde o ponto em que a branch saiu da `develop` (CA-13, D15)
       Prova: `git diff --quiet "$(git merge-base origin/develop HEAD)" -- fullstack-development/` → exit 0
 
 ## Não exercitado
@@ -91,6 +91,12 @@ Itens com prova manual (texto repetido do critério) e o que esta fase não prov
 - Procedimento de instalação do README seguido na ordem escrita (prova manual)
 - Sistemas que o André não tiver (registrar qual ficou de fora); `winget` real só se ele usar Windows
 - Encoders de hardware (`h264_nvenc`, `h264_qsv`, `h264_videotoolbox`, `h264_vaapi`): só o que a máquina dele tiver
+
+Resultado no fechamento (2026-12-31):
+
+- CT-23 não exercitado e CT-32 não exercitado (D76); Windows e macOS não usados.
+- CT-25 e README conferidos à mão; no README, não exercitados os comandos de AlmaLinux numa máquina limpa e o `update`/`install` pelo marketplace já cadastrado.
+- Não observado: aviso de som grave (a gravação tinha chiado, sem zumbido identificado) e encoders de hardware.
 
 ## Revisão
 

@@ -111,4 +111,5 @@ D21, D23, D26 e D27 do `PLAN.md`. Itens da matriz provados só por prova manual 
 
 ## Emendas
 
+- 2026-12-31 — origem D74 a D76 da fase 19 — *Método*: a revisão final cobre o código de D74 (`join.py`) e D75 (`transcribe_fw.py`). Na workstation já estão `espeak-ng`, `faster-whisper` 1.2.1 (em `~/.cache/video-production/venv`) e o modelo `small`; falta o FFmpeg 8 ou mais novo com `whisper`. P-015, P-016 e P-017 abertas.
 - 2026-12-31 — origem D69 da fase 05 — *Método*, vídeos reais: usar o arquivo original da câmera, copiado do celular direto para a workstation (escolha do André em 2026-12-31), e não anexado pelo celular nem baixado de nuvem: o da fase 05 parece recodificado na hora de anexar. Conferir que a resolução é de câmera antes de usar; incluir uma gravação de tela em MKV com trechos parados (P-010) e com ruído de fundo (P-011).

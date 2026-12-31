@@ -97,7 +97,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 16 | concluída | 2026-12-30 | `3952906`, `09b1550` e o commit de fechamento seguinte | `medium` (R8), 1 rodada: 2 importantes, 1 anterior à fase e 4 menores, todos corrigidos; `run_loop` com 3 iterações, `description` mantida; P-007 corrigida (D62) | sem gasto externo; medição do disparo e `run_loop` consumiram o limite de 5 horas |
 | 17 | concluída | 2026-12-30 | `bc6b4df` e o commit de fechamento seguinte | `high` (autônomo), 1 rodada: 5 importantes e 5 menores, nenhum alto, todos corrigidos (D64) | sem gasto externo; tokens não medido |
 | 18 | concluída | 2026-12-31 | `20d2708` e o commit de fechamento seguinte | `/security-review` e `security-reviewer`: nenhum crítico ou alto, 5 médios, 7 baixos, 3 informativos (D65); `high` no commit de correção, 1 rodada: 10 achados, nenhum alto, todos corrigidos (D66) | sem gasto externo; tokens não medido |
-| 19 | pendente | | | | |
+| 19 | concluída (CT-23 e CT-32 não exercitados, D76) | 2026-12-31 | `d7a3723`, `6cbf2f5`, `3721323`, `ad34584`, `d29fc69`, `c0a9521`, `4f6c358`, `546d054` e o commit de fechamento | `none` (spec); o código de D74 e D75 entra na R10 | sem gasto externo; tokens não medido (disparo, convivência e provas manuais no limite do plano) |
 | 20 | pendente | | | | |
 
 ## Pré-voo do pipeline inteiro (2026-12-22, estação = este container na nuvem)
@@ -768,3 +768,11 @@ Pontos a validar com o André no portão:
 - Decisão: A, com o ok do André. O `transcribe_fw.py` lê o WAV com `wave` e `numpy` e recusa outro formato. README do plugin com AlmaLinux e o cadastro já existente. Entra na revisão final (R10).
 - achado → teste: `test-security.sh transcribe` (falhava sem a correção); motor real conferido com a gravação do teste (3 segmentos, 39 palavras).
 - Não exercitado: os comandos de AlmaLinux numa máquina limpa; `update` e `install` pelo marketplace já cadastrado (a `develop` ainda não tem o plugin).
+
+## D76 — Fechamento da fase 19 com o CT-23 e o CT-32 não exercitados
+- Data: 2026-12-31
+- Origem: testes (provas manuais)
+- Descrição: o pedido de 50 KB do CT-23 se mostrou viável e nenhuma das 3 correções foi usada; não há macOS nem Git Bash para o CT-32.
+- Opções: A) fechar registrando os dois como não exercitados; B) manter a fase aberta.
+- Decisão: A, do André. O defeito observado no CT-23 fica na P-015.
+- Arquivos afetados: arquivos do pipeline.

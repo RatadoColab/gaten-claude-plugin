@@ -2,23 +2,24 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 18 concluídas (a 05 em 2026-12-31, depois da 18).
-- Fase em andamento: 19 (desde 2026-12-31, na workstation do André).
-- Próximo passo exato: fechar a fase 19 quando o André decidir sobre o CT-23 (não provado, P-015) e o CT-32 (não exercitado, sem macOS nem Windows). Feito: disparo 27/27 e 0/9, convivência, CT-25, gravação de tela, legenda, README, D74 e D75. Marketplace restaurado para a `develop`.
+- Etapa: 2 — Execução. Fases 01 a 19 concluídas (a 19 em 2026-12-31, com CT-23 e CT-32 não exercitados, D76).
+- Fase em andamento: nenhuma.
+- Próximo passo exato: fase 20, na workstation, em sessão nova, quando o André pedir. Falta o FFmpeg 8 ou mais novo com `whisper`.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
 - D62 no FFmpeg 6.1.1 da nuvem: a suíte inteira passa (17 arquivos, com o `color_tags` corrigido na fase 16). Falta a rodada de confirmação das skills alteradas.
-- Pendências abertas: P-001, P-002 e P-014 (efeitos e estabilização param numa gravação de tela que termina parada). Resolvidas em 2026-12-31: P-004 e P-005 (fase 18), P-006, P-008 e P-009 (D67), P-010 e P-011 (D70, D71), P-012 e P-013 (D72, D73).
+- Pendências abertas: P-001, P-002, P-014, P-015, P-016 e P-017. Resolvidas em 2026-12-31: P-004 e P-005 (fase 18), P-006, P-008 e P-009 (D67), P-010 e P-011 (D70, D71), P-012 e P-013 (D72, D73), P-018 (D75).
 - Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, vídeo original de câmera (o de celular da fase 05 parece recodificado), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions`, `audio`, `quality`, `export`, `effects`, `motion-graphics` e `new-edit`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms; nenhum check da `quality` mede quanto o tremido caiu, e o do `ct-40` passa com a palavra "vidstab"; na `export`, o limite do `ct-14` é 10 MiB e nenhum check distingue corte de reescala nem cobre lista de edição, GOP e B-frames; na `effects`, o F1 e o F7 só diferem na resolução, nenhum check mede o offset da transição nem os pixels da área escondida, e o `fake_log_contains` aceita qualquer `drawbox`; na `motion-graphics`, nenhum check mede tamanho, contraste ou acabamento do título, e o do `ct-42` aceita qualquer PNG em `edit/`, até os de conferência; no `new-edit`, os `checks` de "não" passam também sem o plugin, e nenhum caso exercita legenda queimada, vertical, abertura, vários vídeos ou uma correção); envio real ao YouTube de um MP4 sem lista de edição não testado (D52); a spec cita "scale+crop animados" para o zoom, que não centra no FFmpeg 6.1 (D57).
 - Testes de referência: suíte verde (`run.sh`: 19 arquivos do plugin) e `check-assertions` OK; `test-tools.sh` 97.
-- Cobertura provada: 38 / 42 (CT-24, CT-28 e CT-35 na fase 16; CT-29 na 17), mais o CT-26 só sem motor e o CT-25 só na metade da nuvem. Pendentes: CT-23, CT-25, CT-26 e CT-32.
+- Cobertura provada: 39 / 42, mais o CT-26 só sem motor. CT-26 com motor pendente (fase 20); CT-23 e CT-32 não exercitados.
 - Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 20 milhões; fase 07 cerca de 5 milhões; fase 08 cerca de 9 milhões; fase 09 cerca de 5 milhões (30 execuções e 6 graders); fase 10 cerca de 5,7 milhões (30 execuções e 7 graders); fase 11 cerca de 7,7 milhões (40 execuções, 7 graders e 1 analyzer); fase 12 cerca de 5,3 milhões (30 execuções, 7 graders e 1 analyzer); fase 13 cerca de 7,5 milhões (40 execuções, 9 graders e 1 analyzer); fase 14 cerca de 6,1 milhões (31 execuções e 7 graders); fase 15 cerca de 7,8 milhões (40 execuções e 7 graders), mais as revisões.
 
 ## Registro
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 19 | Fechamento da fase com o ok do André (D76); checagem de impacto | suíte verde (19 arquivos), `check-proofs --run` sem falha, `check-assertions` OK; impacto só na fase 20 (emenda no *Método*), nenhuma fase fechada reaberta | Fase 20 |
 | 2026-12-31 | 19 | P-018 corrigida e README do plugin ajustado (D75), com o ok do André | suíte verde (19 arquivos), `check-assertions` e `check-skills` OK | Decisão sobre CT-23 e CT-32 para fechar a fase |
 | 2026-12-31 | 19 | "tire os silêncios e coloque legenda" em gravação real com fala e ambiente ruidoso, modelo `small` baixado com o sim do André; marketplace restaurado para a `develop` | plano aprovado antes de renderizar, `retime.py` usado, 33,9 s para 14,6 s; transcrição independente do vídeo cortado bate com o SRT (até 0,23 s); P-018 aberta (grave) | Decisão sobre a P-018; fechamento |
 | 2026-12-31 | 19 | Gravação de tela real do André, plugin instalado (README, passo 5: "analise este vídeo" sem gerar vídeo; depois "tire os silêncios") | VFR medido (20,2 fps contra 60 declarados), aprovação antes de cortar, 24,6 s para 7,8 s e 6,8 s, imagem e som a 35 ms; o André aprovou as edições; aviso de som grave não observado; P-016 e P-017 abertas | Teste 4 |
