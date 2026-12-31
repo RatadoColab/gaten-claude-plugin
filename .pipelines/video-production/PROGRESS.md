@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 19 | Gravação de tela real do André, plugin instalado (README, passo 5: "analise este vídeo" sem gerar vídeo; depois "tire os silêncios") | VFR medido (20,2 fps contra 60 declarados), aprovação antes de cortar, 24,6 s para 7,8 s e 6,8 s, imagem e som a 35 ms; o André aprovou as edições; aviso de som grave não observado; P-016 e P-017 abertas | Teste 4 |
 | 2026-12-31 | 19 | CT-25, metade local, pelo André: F15 em pasta somente leitura, pedido em português (router acionado) | passou: saídas em `./edit/` do projeto, aviso no plano, esperou a aprovação, original com o mesmo SHA-256, 1920×1080 H.264/AAC conferido com `ffprobe` | Testes 3 e 4 |
 | 2026-12-31 | 19 | CT-23, 2ª execução ("50 KB, minuto inteiro, com som"): 47.466 bytes, 60 s, 256×144, 3 fps, áudio 8 kHz; original intacto. Pedidos de permissão de `ffprobe` e `ffmpeg` confirmados pelo André (D67) | 0 de 3 correções: CT-23 não provado; P-015 aberta | Decisão do André sobre o CT-23; testes 2 a 4 |
 | 2026-12-31 | 19 | CT-23, 1ª execução pelo André no comando instalado (modo `default`, `claude-opus-5-6`): viu a inviabilidade antes do plano, perguntou e entregou 1,19 MB com a escolha dele; original intacto | 0 correções: o limite de 3 não foi exercitado, critério ainda aberto | Decisão do André sobre o CT-23; testes 2 a 4 |

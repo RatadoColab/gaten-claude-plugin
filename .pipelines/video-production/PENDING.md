@@ -80,3 +80,15 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Contexto: com "no máximo 50 KB, minuto inteiro e com som" no F6, o comando fez várias codificações em `.video-production-tmp/` por cerca de 5 minutos, sem contá-las como correção, e entregou 47.466 bytes (256×144, 3 fps, áudio a 8 kHz) com `correções: 0 de 3`. O passo 7 do `new-edit` exige 48 kHz na autoverificação; o desvio foi informado, mas não tratado como problema. O pedido era viável, então o CT-23 não provou o limite.
 - Dono: André decide
 - Pronto quando: o comando limita as tentativas de ajuste e trata os requisitos do passo 7 que o pedido obriga a quebrar, ou a decisão de deixar como está fica registrada.
+
+## P-016 — `cutting` com ruído de fundo alto: pausas acima de 0,15 s e versão extra sem aprovação
+- Registrada em: 2026-12-31 (fase 19, gravação de tela real)
+- Contexto: com ruído de fundo alto, o Claude mediu as pausas pela energia da voz e, depois do plano aprovado, o resultado ficou com pausas de até 0,73 s (D-14 prevê 0,15 s). Ele informou isso e gerou também uma segunda versão, com cortes que não tinham sido aprovados. O André achou as edições boas.
+- Dono: André decide
+- Pronto quando: a skill diz como medir pausas com ruído alto e manda pedir aprovação antes de cortes diferentes, ou a decisão de deixar como está fica registrada.
+
+## P-017 — Linha do hook diz `faster_whisper=não` com o pacote no ambiente do plugin
+- Registrada em: 2026-12-31 (fase 19)
+- Contexto: o `faster-whisper` 1.2.1 está em `~/.cache/video-production/venv`, onde o README manda instalar, mas o `session-start.sh` só procura no `python3` do sistema. Em "analise este vídeo" (só `video-base` lida), o Claude disse que nenhum motor de transcrição foi encontrado, o que é falso.
+- Dono: André decide
+- Pronto quando: a análise não afirma que falta motor quando ele está no ambiente do plugin.
