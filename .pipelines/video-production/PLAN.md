@@ -693,3 +693,12 @@ Pontos a validar com o André no portão:
 - Decisão: corrigir todos. Leitura depois do prazo com 0,1 s por resposta (1 s no bash 3.2 do macOS, que só aceita segundos inteiros): 4,2 s no pior caso medido. Link físico no lugar do simbólico. Sem segunda rodada: nenhum achado crítico ou alto (D43).
 - achado → teste: hook lento → `test-session-start.sh detection` (FFmpeg surdo ao sinal); `PYTHONPATH` e `-m venv` → `test-security.sh isolated`; links → `links`; prévia → `hide`; legenda → `captions`; triagem → `test-tools.sh triage`. O texto do link físico e o teste de GPU ficam por leitura (não há GPU na nuvem).
 - Arquivos afetados: `hooks/session-start.sh`, `skills/base/video-base/SKILL.md`, `transcription`, `motion-graphics`, `effects`, `captions`, `cutting`, `commands/new-edit.md`, `README.md`, `CLAUDE.md`, `tests/test-security.sh`, `tests/test-session-start.sh`, `tools/check-triage.sh`, `tools/tests/test-tools.sh`.
+
+## D67 — Ajustes antes da fase 19: `ffprobe` com permissão, tempos da legenda e comandos de instalação
+- Data: 2026-12-31
+- Origem: resposta do André ("Fazer os dois") às recomendações da fase 18 (P-009 e P-006, com a P-008 junto)
+- Descrição: três pendências que mudam o que a fase 19 testa. Feitas depois do fechamento da 18, sem reabrir fases.
+- Decisão: (1) P-009, opção A: `allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion]`; D-17 da spec e o literal do teste mudam juntos, autorizados pela escolha do André. (2) P-006: `retime.py` movido, sem mudar a conta, do comando para `skills/domains/transcription/references/retime.md`; as skills que mudam o tempo (`cutting`, `effects`, `motion-graphics`) e a que escreve a legenda (`captions`) apontam para ele. (3) P-008: comandos das skills iguais aos do README.
+- Conferido na nuvem (FFmpeg 6.1.1): F1 com o silêncio encurtado, acelerado 2 vezes e com abertura de 4 s; 19 de 19 palavras com o tempo certo ("Depois", de 6,200 s na origem para 6,167 s no editado, igual à conta).
+- Não feito: rodada de confirmação do `skill-creator`; o Claude lendo as skills novas é exercitado nas fases 19 e 20. A `description` do router não mudou, então o resultado de disparo da fase 16 continua válido até a 19 medir de novo.
+- Arquivos afetados: `.claude/specs/video-production.md`, `commands/new-edit.md`, `transcription`, `captions`, `cutting`, `effects`, `motion-graphics`, `video-base`, `README.md`, `CLAUDE.md`, `CHANGELOG.md`, `tests/test-new-edit-frontmatter.sh`, `tests/test-new-edit-retime.sh`, `tests/test-docs.sh`, `tests/test-security.sh`.

@@ -2,7 +2,7 @@
 # Checks the plugin documents (RF-31, CT-29): the dependency row of each skill in the README, the
 # order of the installation steps, the version and tag link of the CHANGELOG, the sections and the
 # feature matrix of CLAUDE.md, and that every plugin path named in the documents exists.
-# Usage: bash video-production/tests/test-docs.sh [readme|order|changelog|claude|paths ...]
+# Usage: bash video-production/tests/test-docs.sh [readme|order|changelog|claude|paths|installs ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
@@ -221,4 +221,37 @@ case_paths() {
   assert "comando inexistente reprova" must_fail paths_ok "$f"
 }
 
-run_cases "readme order changelog claude paths" "$@"
+# Succeeds when the install commands shown by the skills in folder $1 are the ones of the README (P-008)
+skill_installs_ok() {
+  python3 -I - "$1" "$readme" <<'PY'
+import glob, re, sys
+root, readme = sys.argv[1], open(sys.argv[2], encoding='utf-8').read()
+files = glob.glob(root + '/**/*.md', recursive=True)
+text = {f: open(f, encoding='utf-8').read() for f in files}
+everything = '\n'.join(text.values())
+problems = []
+for f, t in text.items():
+    if re.search(r'brew install [^`\n]*\bffmpeg(?!-full)\b', t):
+        problems.append('%s: brew install ffmpeg sem -full' % f)
+    if re.search(r'python3 -m pip install Pillow', t):
+        problems.append('%s: pip do sistema para o Pillow (recusado no Ubuntu, no Debian e no Homebrew)' % f)
+path = re.search(r'(?m)^echo "export PATH=.*ffmpeg-full.*$', readme).group(0)
+for want in ('brew install ffmpeg-full', path, 'sudo apt install ffmpeg', 'winget install -e --id Gyan.FFmpeg', 'python3-pil', 'brew install pillow'):
+    if want not in everything:
+        problems.append('nenhuma skill mostra: %s' % want)
+print('\n'.join(problems))
+sys.exit(bool(problems))
+PY
+}
+
+case_installs() {
+  local d="$T_TMP/skills"
+  assert "comandos de instalação das skills iguais aos do README" skill_installs_ok "$VP_DIR/skills"
+  assert "a video-base diz o que fazer sem python3 no Windows" grep -q 'usar `python` no lugar de `python3`' "$VP_DIR/skills/base/video-base/SKILL.md"
+  cp -R "$VP_DIR/skills" "$d"
+  assert "controle: a cópia voltou ao ffmpeg comum do Homebrew" edited 's/brew install ffmpeg-full/brew install ffmpeg/' \
+    "$VP_DIR/skills/base/video-base/SKILL.md" "$d/base/video-base/SKILL.md"
+  assert "skill com o ffmpeg comum do Homebrew reprova" must_fail skill_installs_ok "$d"
+}
+
+run_cases "readme order changelog claude paths installs" "$@"

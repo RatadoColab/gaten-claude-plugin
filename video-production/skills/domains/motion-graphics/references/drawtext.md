@@ -333,10 +333,10 @@ def main():
     if a.motor == 'drawtext' and not draw:
         die('este FFmpeg não tem o filtro drawtext; usar --motor pillow')
     if a.motor == 'pillow' and not Image:
-        die('o Pillow não está instalado; pedir a aprovação do usuário para: cd ~ && python3 -m pip install Pillow')
+        die('o Pillow não está instalado; pedir a aprovação do usuário para o comando do sistema dele (Ubuntu e Debian: sudo apt install python3-pil; macOS: brew install pillow; Windows: cd ~ && python -m pip install Pillow)')
     if a.motor == 'auto':
         if not draw and not Image:
-            die('este FFmpeg não tem o filtro drawtext e o Pillow não está instalado; pedir a aprovação do usuário para: cd ~ && python3 -m pip install Pillow')
+            die('este FFmpeg não tem o filtro drawtext e o Pillow não está instalado; pedir a aprovação do usuário para o comando do sistema dele (Ubuntu e Debian: sudo apt install python3-pil; macOS: brew install pillow; Windows: cd ~ && python -m pip install Pillow)')
         if not draw:
             notes.append('este FFmpeg não tem o filtro drawtext: o título virou uma imagem PNG (Pillow) aplicada com overlay')
         elif len(set(color)) > 1 and Image:

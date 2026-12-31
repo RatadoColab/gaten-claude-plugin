@@ -21,11 +21,10 @@ setup() {
     join:effects/references/transitions lut:color/references/lut measure:color/references/basic \
     export:export/references/presets loudnorm:audio/references/loudness stabilize:quality/references/stabilization \
     diagnose:quality/references/diagnosis titulo:motion-graphics/references/drawtext \
-    silence_edl:cutting/references/silence words_edl:cutting/references/edl \
+    silence_edl:cutting/references/silence words_edl:cutting/references/edl retime:transcription/references/retime \
     ass_dynamic:captions/references/dynamic-ass srt_from_json:captions/references/traditional; do
     block "$skills/${pair#*:}.md" > "$S/${pair%%:*}.py"
   done
-  block "$VP_DIR/commands/new-edit.md" > "$S/retime.py"
   printf '%s' '{"word_timestamps": true, "words": [{"word": "oi", "start": 0, "end": 1}, {"word": "tchau", "start": 1, "end": 1.9}], "segments": [{"start": 0, "end": 1.9, "text": "oi tchau"}]}' > "$T_TMP/words.json"
   ffmpeg -nostdin -v error -y -f lavfi -i "testsrc=s=320x240:r=10:d=2" -f lavfi -i "sine=f=440:d=2:r=48000" \
     -metadata location="-23.55-046.63/" -metadata artist="Ana" -metadata comment="Rua X" \
@@ -56,7 +55,7 @@ case_isolated() {
   assert "todo comando documentado de script usa python3 -I" equals "$bad" ""
   bad=$(grep -rnE '(python3?|<python>) -c' "$VP_DIR/skills" "$VP_DIR/commands" || true)
   assert "todo python -c documentado usa -I" equals "$bad" ""
-  bad=$(grep -rnE '(python3?|python\.exe) -m (venv|pip)' "$VP_DIR/skills" "$VP_DIR/commands" | grep -v 'cd ~ && python3 -m pip' || true)
+  bad=$(grep -rnE '(python3?|python\.exe) -m (venv|pip)' "$VP_DIR/skills" "$VP_DIR/commands" | grep -vE 'cd ~ && python3? -m pip' || true)
   assert "venv e pip documentados não carregam módulos da pasta do projeto" equals "$bad" ""
   d=$(project isolated)
   mkdir -p "$d/$W"

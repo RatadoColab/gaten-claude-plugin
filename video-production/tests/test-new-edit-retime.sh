@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the transcript retiming script inside commands/new-edit.md (cut, clip offset, speed, opening
+# Tests the transcript retiming script of the transcription skill (cut, clip offset, speed, opening
 # card, joined clips), extracted from the file as an execution would do. Needs python3, ffmpeg and
 # ffprobe. Usage: bash tests/test-new-edit-retime.sh [case...]
 
@@ -9,8 +9,8 @@ script="$T_TMP/retime.py"
 video="$T_TMP/video.mp4"
 
 setup() {
-  # The only python block of the command file
-  awk '/^```python$/ { on=1; next } /^```$/ { on=0 } on { print }' "$VP_DIR/commands/new-edit.md" > "$script"
+  # The only python block of the reference
+  awk '/^```python$/ { on=1; next } /^```$/ { on=0 } on { print }' "$VP_DIR/skills/domains/transcription/references/retime.md" > "$script"
   ffmpeg -nostdin -v error -y -f lavfi -i "color=s=64x64:r=10:d=20" "$video"
   # Four words; "dois" (1 to 2 s) is the one cut out; "ja" has no duration
   python3 - "$T_TMP" <<'PY'
@@ -78,5 +78,18 @@ case_refuse() {
   assert "saída igual à entrada é recusada" fails_with 1 retime same.json same.json
 }
 
+# Without the command, the skills that change the time and the one that writes the caption lead to the
+# script (P-006); the script itself lives in one place only
+case_pointers() {
+  local f ref='skills/domains/transcription/references/retime.md'
+  assert "a referência existe" test -s "$VP_DIR/$ref"
+  for f in skills/domains/{cutting,captions,effects,motion-graphics}/SKILL.md commands/new-edit.md; do
+    assert "$f aponta para o reajuste dos tempos" grep -qF "\${CLAUDE_PLUGIN_ROOT}/$ref" "$VP_DIR/$f"
+  done
+  assert "a transcription aponta para o reajuste dos tempos" grep -qF 'references/retime.md' "$VP_DIR/skills/domains/transcription/SKILL.md"
+  assert "o script não ficou também no comando" must_fail grep -q '^```python$' "$VP_DIR/commands/new-edit.md"
+  assert "a referência tem um script só" equals "$(grep -c '^```python$' "$VP_DIR/$ref" | tr -d ' ')" 1
+}
+
 setup
-run_cases "cut order untimed join refuse" "$@"
+run_cases "cut order untimed join refuse pointers" "$@"

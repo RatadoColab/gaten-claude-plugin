@@ -32,7 +32,7 @@ grep -sE '"(remotion|@remotion/[A-Za-z0-9._-]+)"[[:space:]]*:' package.json
 ## 2. Título ou abertura
 
 - **"Coloque o título X"** → modo `titulo`: o texto entra **sobre** o vídeo; a duração não muda e o áudio é copiado.
-- **"Crie uma abertura"** → modo `abertura`: um cartão de 4 s **antes** do vídeo, com fundo escuro, título grande e um traço de destaque que cresce do centro; ele se dissolve no primeiro quadro. O vídeo começa inteiro depois do cartão, nada da fala é coberto, e o arquivo fica 4 s mais longo: dizer isso no plano. Se o usuário quiser a duração original, usar `titulo`.
+- **"Crie uma abertura"** → modo `abertura`: um cartão de 4 s **antes** do vídeo, com fundo escuro, título grande e um traço de destaque que cresce do centro; ele se dissolve no primeiro quadro. O vídeo começa inteiro depois do cartão, nada da fala é coberto, e o arquivo fica 4 s mais longo: dizer isso no plano. Se o usuário quiser a duração original, usar `titulo`. Legenda num vídeo com abertura: refazer antes os tempos da transcrição (`${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/retime.md`, com `--atraso`).
 
 O script de `references/drawtext.md` faz os dois, com os dois motores. Gravar em `.video-production-tmp/titulo.py` e rodar primeiro com `--previa` (menor lado em 720), depois sem:
 

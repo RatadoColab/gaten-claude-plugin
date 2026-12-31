@@ -22,7 +22,7 @@ Primeira versão.
 - **Transcrição:** feita no próprio computador, com tempo por palavra, e reaproveitada enquanto o vídeo não muda.
   Quem não tem um motor de transcrição pode usar uma legenda que já exista.
 - **Legendas:** arquivo separado, faixa dentro do vídeo ou queimada na imagem, nos limites de leitura da legenda
-  tradicional ou no estilo animado das redes sociais.
+  tradicional ou no estilo animado das redes sociais. Os tempos acompanham cortes, junções, velocidade e abertura.
 - **Som:** volume ajustado para cada destino, redução de ruído, compressor e música de fundo que abaixa durante a fala.
 - **Imagem:** diagnóstico antes de corrigir, redução de ruído, nitidez, desentrelaçamento, estabilização e aumento
   de resolução.

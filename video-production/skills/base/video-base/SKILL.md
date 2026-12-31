@@ -26,10 +26,12 @@ ffmpeg -hide_banner -encoders | awk '$2=="libx265"'
 **FFmpeg não encontrado** (`command not found` para `ffmpeg` ou para `ffprobe`): parar antes de qualquer edição. Não criar `edit/`, não gerar arquivo. Descobrir o sistema (`uname -s`; no Linux, `/etc/os-release`) e mostrar o comando de instalação dele, sem rodar:
 
 - Ubuntu 24.04 ou mais novo, Debian 13 ou mais novo: `sudo apt install ffmpeg`
-- macOS: `brew install ffmpeg`
+- macOS: `brew install ffmpeg-full` e, uma vez, a linha do `PATH` em `references/ffmpeg-capabilities.md`. O `ffmpeg` comum do Homebrew vem sem legenda queimada, título, estabilização e conversão de cor
 - Windows: `winget install -e --id Gyan.FFmpeg`
 
 O FFmpeg do `apt` de distribuições mais antigas é anterior a 6.1 (Ubuntu 22.04 traz 4.4, Debian 12 traz 5.1): nelas, oferecer a compilação estática (`references/ffmpeg-capabilities.md`), sem baixar. Outros sistemas: mesma referência. Explicar que, depois de instalar, é só repetir o pedido. No Windows, o `winget` só atualiza o `PATH` de programas abertos depois: se a nova conferência ainda não achar o FFmpeg logo após a instalação, pedir para abrir um terminal novo (ou reiniciar o Claude Code) antes de repetir.
+
+**Python no Windows.** O instalador cria `python`, e o `python3` pode ser só o atalho da Microsoft Store. Se `python3 --version` não responder com a versão, usar `python` no lugar de `python3` nos comandos das skills, com os mesmos argumentos.
 
 **Versão.** Ler o número em `ffmpeg version X` (`n7.1` vale 7.1; `6.1.1-3ubuntu5` vale 6.1.1):
 

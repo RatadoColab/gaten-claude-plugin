@@ -42,7 +42,15 @@ Quando um recurso cai na alternativa, dizer ao usuário qual recurso ficou de fo
 | Ubuntu, Debian, Mint | `/etc/os-release` com `ID` ou `ID_LIKE` contendo `ubuntu` ou `debian` | `sudo apt install ffmpeg` (6.1 ou mais novo só no Ubuntu 24.04+ e no Debian 13+; Ubuntu 22.04 traz 4.4 e Debian 12 traz 5.1: oferecer a compilação estática) |
 | Fedora | `ID=fedora` | `sudo dnf install ffmpeg` (pede o repositório RPM Fusion) |
 | Arch | `ID=arch` | `sudo pacman -S ffmpeg` |
-| macOS | `uname -s` = `Darwin` | `brew install ffmpeg` (Homebrew; 9.1 em 2026-12-22) |
+| macOS | `uname -s` = `Darwin` | `brew install ffmpeg-full` (Homebrew), mais a linha do `PATH` abaixo |
 | Windows | Git Bash: `uname -s` começa com `MINGW` ou `MSYS` (`$OSTYPE` = `msys`); Cygwin: `CYGWIN_NT`; PowerShell: `$env:OS` = `Windows_NT` | `winget install -e --id Gyan.FFmpeg` (9.1 em 2026-12-22) |
+
+**macOS:** a fórmula `ffmpeg` do Homebrew não traz libass, freetype, libvidstab nem zimg (página da fórmula, 2026-12-30); a `ffmpeg-full` traz, mas fica fora do `PATH`. Comando para o usuário rodar uma vez, antes de abrir um terminal novo:
+
+```bash
+echo "export PATH=\"$(brew --prefix ffmpeg-full)/bin:\$PATH\"" >> ~/.zprofile
+```
+
+Num Mac que já tem o `ffmpeg` comum e onde falta `subtitles`, `drawtext`, `vidstabdetect` ou `zscale`: oferecer a `ffmpeg-full`, além da alternativa da matriz.
 
 O FFmpeg do `apt` no Ubuntu 24.04 é o 6.1 (suportado, sem o filtro `whisper`). Antes de oferecer o `apt`, conferir `VERSION_ID` em `/etc/os-release`: se o pacote da distribuição for anterior a 6.1, oferecer a compilação estática. Para 8.x ou 9.x no Linux, há as compilações estáticas indicadas em `ffmpeg.org/download.html`; oferecer, não baixar.

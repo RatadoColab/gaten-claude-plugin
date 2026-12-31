@@ -1,7 +1,7 @@
 ---
 description: Guided video edit from start to finish with FFmpeg - inventory, up to 4 closed questions, a plain-language plan, explicit approval, preview, self-check, final render and a report with the measured numbers. The source file never changes and nothing is rendered before the plan is approved.
 argument-hint: <pasta-ou-arquivo> [o que você quer]
-allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion, Bash(ffprobe:*)]
+allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion]
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,7 @@ Regras que nunca mudam:
 - **O arquivo de origem nunca muda.**
 - **Nada é instalado nem baixado** sem um sim só para isso; o sim ao plano não cobre.
 - **No máximo 3 correções** na edição inteira, prévia e final somadas (passo 7).
-- Só `ffprobe` roda sem pedir permissão, e só para ler: nas formas do inventário, num arquivo da pasta do vídeo ou da de trabalho, nunca com `-o`, `-report`, `-f lavfi` ou endereço de rede (essas formas gravam arquivo ou acessam a rede). `ffmpeg` e `python3` seguem o pedido normal do Claude Code: avisar disso numa frase **antes** do primeiro comando do inventário, dizendo que são medidas e que nada é editado ainda. Permissão negada é resposta: parar e perguntar, sem outro caminho.
+- `ffprobe`, `ffmpeg` e `python3` seguem o pedido normal de permissão do Claude Code: avisar disso numa frase **antes** do primeiro comando do inventário, dizendo que são medidas e que nada é editado ainda. Permissão negada é resposta: parar e perguntar, sem outro caminho. O `ffprobe` só lê: nunca com `-o`, `-report`, `-f lavfi` ou endereço de rede, que gravam arquivo ou acessam a rede.
 
 ## 1. Entrada
 
@@ -80,7 +80,7 @@ Etapa que para com `PROBLEMA:` (resultado reprovado): corrigir pela skill dela, 
 
 **A EDL aponta para o vídeo que ela corta.** O `render_edl.py` não recebe vídeo: ele abre o caminho que está em `sources`, e a EDL medida para o plano aponta para a origem. EDL que não foi gerada nesta edição: mostrar os vídeos de `sources` no plano, porque ela pode puxar outro arquivo do usuário. Se alguma coisa veio antes do corte (etapa 1, VFR para CFR, cópia de RGB), gerar a EDL de novo com a saída dela (`silence_edl.py` ou `words_edl.py` com esse vídeo) ou trocar o caminho em `sources`, e conferir antes de renderizar; senão, o corte sai da origem e o que foi feito antes se perde. Gravar em `edit/<base>.edl.json` uma cópia com o nome do vídeo original em `sources`.
 
-**Tempos da legenda.** A transcrição tem os tempos da origem. Depois de corte, velocidade ou abertura, passar o JSON do cache pelo script do fim deste arquivo; o SRT, o ASS e o `--palavra` do título usam o JSON novo, nunca o do cache. `--video` é o vídeo que vai receber o texto: o de entrada da etapa 5 para o `--palavra` (ainda sem o atraso da abertura), e o de entrada da etapa 7 para a legenda. São dois JSON, os dois a partir do cache. Trecho acelerado só em parte: transcrever o vídeo editado.
+**Tempos da legenda.** A transcrição tem os tempos da origem. Depois de corte, velocidade ou abertura, passar o JSON do cache pelo script de `${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/retime.md`, que diz o que passar em cada caso; o SRT, o ASS e o `--palavra` do título usam o JSON novo, nunca o do cache. `--video` é o vídeo que vai receber o texto: o de entrada da etapa 5 para o `--palavra` (ainda sem o atraso da abertura), e o de entrada da etapa 7 para a legenda. São dois JSON, os dois a partir do cache. Trecho acelerado só em parte: transcrever o vídeo editado.
 
 **Tamanho da legenda queimada.** Nenhum filtro vem depois dela, nem a escala da exportação. Antes de queimar, rodar `export.py --previa` do vídeo da etapa 6 para dentro de `.video-production-tmp/` e ler a linha `vídeo:`: essa largura e altura entram em `--largura`/`--altura` e num `scale=L:A` logo antes de `subtitles`. Com `--tamanho`, a exportação final leva `--manter-resolucao`.
 
@@ -125,89 +125,3 @@ Responder com, nesta ordem:
 5. o que não foi verificado, com estas palavras no caso do som: "Medi o som, mas não consigo ouvir o áudio: os números estão dentro do alvo, e o ouvido fica com você". O vídeo foi conferido em quadros parados, e a plataforma recomprime depois do envio.
 
 Por fim, apagar só os intermediários desta edição (`.video-production-tmp/new-edit/<base>/`), depois de `find .video-production-tmp -type l` não listar nada: por um link, a limpeza apagaria arquivos do usuário.
-
-## Script: tempos da transcrição no vídeo editado
-
-Gravar em `.video-production-tmp/retime.py`. Ordem da conta: corte (EDL), começo do clipe na junção, velocidade, atraso (cartão da abertura). Palavra cortada sai; palavra partida por uma pausa encurtada continua uma só.
-
-```bash
-python3 -I .video-production-tmp/retime.py "edit/transcripts/<arquivo>.json" ".video-production-tmp/new-edit/aula/tempos.json" \
-  --video ".video-production-tmp/new-edit/aula/6-som.mp4" --edl "edit/aula.edl.json" --atraso 4
-```
-
-Sem corte, sem `--edl`. Vários vídeos: rodar uma vez para cada um com `--fonte <nome na EDL>` (junção simples) ou com `--clipe <começo do clipe no vídeo juntado>` (junção com transição: os tempos da linha `transições:` do `join.py`), passando o JSON anterior em `--juntar`. Velocidade e abertura vão iguais em todas as vezes; o script faz a conta na ordem certa.
-
-```python
-# Uso: python3 -I retime.py <transcrição.json> <saída.json> --video <vídeo editado> [--edl <edl.json>] [--fonte v]
-#        [--clipe 0] [--velocidade 1] [--atraso 0] [--juntar <json já convertido>]
-import argparse, hashlib, json, os, subprocess, sys
-ap = argparse.ArgumentParser()
-ap.add_argument('entrada'); ap.add_argument('saida')
-ap.add_argument('--video', required=True); ap.add_argument('--edl'); ap.add_argument('--fonte')
-ap.add_argument('--velocidade', type=float, default=1.0); ap.add_argument('--atraso', type=float, default=0.0)
-ap.add_argument('--clipe', type=float, default=0.0); ap.add_argument('--juntar')
-a = ap.parse_args()
-if a.velocidade <= 0: sys.exit('ERRO: --velocidade precisa ser maior que 0')
-if os.path.abspath(a.saida) in (os.path.abspath(a.entrada), os.path.abspath(a.video)): sys.exit('ERRO: a saída não pode ser uma das entradas')
-data = json.load(open(a.entrada, encoding='utf-8'))
-unit = 'words' if data.get('words') else 'segments'; total = len(data[unit])
-ranges = [{'source': None, 'start': 0.0, 'end': float('inf')}]
-if a.edl:
-    edl = json.load(open(a.edl, encoding='utf-8'))
-    ranges = edl['ranges']; fontes = list(edl['sources'])
-    if not a.fonte and len(fontes) > 1: sys.exit('ERRO: a EDL tem %d vídeos (%s): passar --fonte' % (len(fontes), ', '.join(fontes)))
-    if a.fonte and a.fonte not in fontes: sys.exit('ERRO: --fonte %s não está na EDL (%s)' % (a.fonte, ', '.join(fontes)))
-    a.fonte = a.fonte or fontes[0]
-def convert(items):
-    out, base = [], 0.0
-    for r in ranges:
-        s, e = float(r['start']), float(r['end'])
-        for k, it in enumerate(items):
-            t0, t1 = float(it['start']), float(it['end'])
-            lo, hi = max(s, t0), min(e, t1)
-            if (a.edl and r['source'] != a.fonte) or hi - lo < min(0.03, (t1 - t0) / 2): continue   # duração 0 passa
-            st, en = ((a.clipe + base + x - s) / a.velocidade + a.atraso for x in (lo, hi))
-            if out and out[-1][0] == k and st - out[-1][2] < 0.001: out[-1][2] = en   # a mesma palavra dos dois lados do corte
-            else: out.append([k, st, en])
-        base += e - s
-    return out
-def timed(x): return isinstance(x.get('start'), (int, float)) and isinstance(x.get('end'), (int, float))
-fala = data.get('words') or []
-sem = [k for k, w in enumerate(fala) if not timed(w)]   # o whisperx deixa números e símbolos sem tempo
-if sem and len(sem) == len(fala): sys.exit('ERRO: nenhuma palavra da transcrição tem tempo')
-for k in sem:   # encostada na anterior, até a próxima com tempo (no máximo 0,5 s)
-    antes = fala[k - 1]['end'] if k else None
-    depois = next((w['start'] for w in fala[k + 1:] if timed(w)), None)
-    if antes is None: antes = max(0.0, depois - 0.5)
-    fala[k] = dict(fala[k], start=antes, end=antes if depois is None else max(antes, min(depois, antes + 0.5)))
-if sem: print('AVISO: %d palavra(s) sem tempo na transcrição, com o tempo estimado pelas vizinhas: %s' % (len(sem), ', '.join(fala[k]['word'] for k in sem[:5])))
-words = [dict(data['words'][k], start=round(s, 3), end=round(e, 3)) for k, s, e in convert(data.get('words') or [])]
-segments = []
-for k, s, e in convert(data['segments']):
-    seg = data['segments'][k]; text = seg['text']
-    if data.get('words'):   # texto da frase só com as palavras que ficaram
-        text = ' '.join(w['word'] for w in words if s - 0.001 <= (w['start'] + w['end']) / 2 <= e + 0.001)
-    elif (e - s) * a.velocidade < float(seg['end']) - float(seg['start']) - 0.05:
-        print('AVISO: frase cortada em parte, e sem tempo por palavra o texto pode sobrar: %s' % text)
-    if text: segments.append({'start': round(s, 3), 'end': round(e, 3), 'text': text})
-kept = len(words if unit == 'words' else segments)
-if a.juntar:
-    j = json.load(open(a.juntar, encoding='utf-8'))
-    if (segments and not words) or (j['segments'] and not j['words']):   # um dos dois só tem frases: o resultado também
-        words, j['words'], data['word_timestamps'] = [], [], False
-    words = sorted(j['words'] + words, key=lambda w: w['start']); segments = sorted(j['segments'] + segments, key=lambda w: w['start'])
-if not segments: sys.exit('ERRO: nenhuma fala sobrou depois do corte')
-dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', os.path.join('.', a.video) if not os.path.isabs(a.video) else a.video],
-                           stdout=subprocess.PIPE).stdout.decode() or 0)
-last = max(x['end'] for x in words + segments)
-if last > dur + 0.1: sys.exit('ERRO: a última fala termina em %.3f s e o vídeo tem %.3f s: conferir a EDL, a velocidade e o atraso' % (last, dur))
-h = hashlib.sha256()
-with open(a.video, 'rb') as fh:
-    for block in iter(lambda: fh.read(1 << 20), b''): h.update(block)
-data.update(source=os.path.basename(a.video), source_sha256=h.hexdigest(), duration_s=round(dur, 3), words=words, segments=segments)
-for p in ('.video-production-tmp', os.path.dirname(os.path.dirname(a.saida)), os.path.dirname(a.saida), a.saida):
-    if os.path.islink(p): sys.exit('ERRO: %s é um link: nada foi gravado; avisar o usuário' % p)
-with open(a.saida, 'w', encoding='utf-8') as fh: json.dump(data, fh, ensure_ascii=False, indent=1)
-print('%d de %d %s ficaram; primeira fala em %.3f s, última termina em %.3f s; vídeo %.3f s' % (
-    kept, total, 'palavras' if unit == 'words' else 'frases', min(x['start'] for x in segments), last, dur))
-```

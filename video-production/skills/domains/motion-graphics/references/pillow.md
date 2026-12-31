@@ -4,7 +4,7 @@ Usar quando o FFmpeg não tem `drawtext` (compilado sem libfreetype) ou quando o
 
 ## Conferir e instalar
 
-`python3 -I -c 'import os, site, sys; sys.path += [p for p in [site.getusersitepackages()] + os.environ.get("PYTHONPATH", "").split(os.pathsep) if os.path.isabs(p)]; import PIL; print(PIL.__version__)'`. Sem Pillow, mostrar `cd ~ && python3 -m pip install Pillow` (fora da pasta do projeto, de onde o Python carregaria um `pip.py`) e esperar a aprovação. Sem Pillow e sem `drawtext`, não há como desenhar texto: dizer isso e parar.
+`python3 -I -c 'import os, site, sys; sys.path += [p for p in [site.getusersitepackages()] + os.environ.get("PYTHONPATH", "").split(os.pathsep) if os.path.isabs(p)]; import PIL; print(PIL.__version__)'`. Sem Pillow, mostrar o comando do sistema e esperar a aprovação: Ubuntu e Debian, `sudo apt install python3-pil`; macOS com o Python do Homebrew, `brew install pillow`; Windows, `cd ~ && python -m pip install Pillow` (fora da pasta do projeto, de onde o Python carregaria um `pip.py`). O `pip` do sistema é recusado no Ubuntu 24.04, no Debian 12 ou mais novo e no Homebrew. Sem Pillow e sem `drawtext`, não há como desenhar texto: dizer isso e parar.
 
 ## O que a imagem precisa ter
 

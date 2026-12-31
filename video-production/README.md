@@ -155,7 +155,7 @@ O `pip` do sistema é bloqueado no Ubuntu 24.04, no Debian 12 ou mais novo e no 
 
 Ele faz o inventário do vídeo, até 4 perguntas de múltipla escolha (destino, duração, legenda e estilo) e um plano de 4 a 8 frases, e para até você dizer sim. Depois gera uma prévia em 720p, confere, corrige no máximo 3 vezes e entrega o final, com as medidas e o que não deu para conferir. O nome pode ser também de uma pasta.
 
-O Claude Code pede permissão para rodar o `ffmpeg` e o `python3`. É o esperado: o plugin não libera esses comandos sozinho.
+O Claude Code pede permissão para rodar o `ffprobe`, o `ffmpeg` e o `python3`. É o esperado: o plugin não libera esses comandos sozinho.
 
 ### Onde ficam os arquivos
 
@@ -172,7 +172,7 @@ Se o seu projeto usa Remotion, o plugin indica as skills oficiais dele para cria
 
 ## Limites conhecidos
 
-- Legenda pedida sem o comando depois de um corte: a transcrição tem os tempos do vídeo original. Prefira o `/video-production:new-edit`, que ajusta os tempos sozinho.
+- Legenda num vídeo em que só um trecho foi acelerado: os tempos não são ajustados, e o vídeo editado precisa ser transcrito de novo.
 - Vídeo HDR é convertido para SDR; não há exportação em HDR.
 - O plugin não recupera detalhe perdido: aumentar a resolução deixa o vídeo maior, não mais nítido.
 

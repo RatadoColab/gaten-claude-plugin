@@ -15,7 +15,7 @@ Três regras que nunca mudam:
 
 ## 1. De onde vem o texto
 
-- **Transcrição JSON** (`edit/transcripts/…json` ou um arquivo que o usuário mandou): usar `words` (tempo por palavra) quando houver; senão, `segments`. Conferir que o `source_sha256` é o do vídeo; se não for, avisar que a transcrição parece de outro vídeo antes de seguir.
+- **Transcrição JSON** (`edit/transcripts/…json` ou um arquivo que o usuário mandou): usar `words` (tempo por palavra) quando houver; senão, `segments`. Conferir que o `source_sha256` é o do vídeo que vai receber a legenda. Se o vídeo é uma versão editada do transcrito (corte, junção, velocidade, abertura), refazer os tempos com o script de `${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/retime.md` e usar o JSON novo; sem isso, a legenda sai fora do tempo. Se não é, avisar que a transcrição parece de outro vídeo antes de seguir.
 - **SRT ou VTT do usuário**: conferir com `--conferir` (seção 3) e só então converter ou queimar.
 - **Nada disso**: transcrever primeiro, pela `transcription`. Nunca inventar texto.
 
