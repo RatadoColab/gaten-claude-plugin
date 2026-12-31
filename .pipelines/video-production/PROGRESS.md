@@ -2,9 +2,9 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 18 concluídas. Fase 05 executada na nuvem em 2026-12-31, à espera da prova manual do André (inventário).
-- Fase em andamento: 05, só com a prova manual em aberto.
-- Próximo passo exato: com a resposta do André sobre a análise, marcar a prova manual, fechar a 05 na tabela do `PLAN.md` e enviar os commits (push só com o ok dele; `1f13575` e o de fechamento estão só no clone e no bundle). Depois, decisão dele sobre P-010 e P-011, recomendadas antes da fase 19.
+- Etapa: 2 — Execução. Fases 01 a 18 concluídas (a 05 em 2026-12-31, depois da 18).
+- Fase em andamento: nenhuma; ajustes da P-010 e da P-011, escolhidos pelo André.
+- Próximo passo exato: corrigir a P-010 e a P-011 (D70), com fixtures, testes e revisão, e enviar. Depois, fase 19, no computador do André, quando ele pedir.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 05 | O André conferiu a análise do vídeo do celular (prova manual), informou que o arquivo veio do Google Fotos e escolheu fechar a fase, enviar os commits e corrigir a P-010 e a P-011 | 8 de 8 critérios; fase 05 concluída; push para `origin/feature/video-production` com o ok dele, sem PR | Correções da P-010 e da P-011 |
 | 2026-12-31 | 05 | Fumaça com 1 vídeo de celular e 1 gravação de tela enviados pelo André (só leitura): `check-real-hook.sh` com casos de falha no `test-tools.sh real-hook`, inventário da `video-base` comparado com o `ffprobe`, `notes/real-env.md` (D69); P-010 e P-011 abertas, nenhuma skill mudou | 7 provas por comando OK, a manual espera o André; suíte verde (18 arquivos), `check-assertions` OK, `test-tools.sh` 97; não exercitado: vídeo original de câmera, `shellcheck` (ausente; `bash -n` OK) | Resposta do André sobre a análise e ok para o push |
 | 2026-12-31 | 18+ | Ajustes antes da fase 19, escolhidos pelo André (D67): `ffprobe` fora do `allowed-tools` (P-009), `retime.py` na `transcription` com ponteiros nas skills (P-006) e comandos de instalação iguais aos do README (P-008); revisão `high` com 9 achados, nenhum alto (D68); push para `origin/feature/video-production` com o ok dele | suíte verde (18 arquivos), `check-assertions` OK; `develop` intocada; sem PR | Fase 19, no computador do André |
 | 2026-12-31 | 18 | Push de `20d2708` e `80ee3a3` para `origin/feature/video-production` com o ok do André | `origin/feature/video-production` = `80ee3a3` antes deste commit; `develop` intocada; sem PR | Decisões do André (P-009, P-006) |
@@ -103,7 +104,7 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] `check-real-hook.sh` e casos de falha no `test-tools.sh real-hook`
 - [x] Inventário dos 2 vídeos comparado com o `ffprobe`; `notes/real-env.md`
 - [x] Provas por comando do *Critério de pronto* (`check-proofs --run`)
-- [ ] Prova manual do inventário, com o André
+- [x] Prova manual do inventário, com o André (2026-12-31)
 - [x] Checagem de impacto
 
 ### Fase 06

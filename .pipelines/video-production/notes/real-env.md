@@ -27,7 +27,7 @@ Inventário feito com os comandos da `video-base`; conferência com `ffprobe -sh
 | Pixel e cor | `yuvj420p`, faixa cheia, BT.601 (`bt470bg`, transferência `smpte170m`) | `yuv420p`, faixa limitada, BT.709 |
 | Áudio | AAC estéreo 48 kHz; −22,2 LUFS; pico de +3,3 dBFS | AAC estéreo 48 kHz; −24,5 LUFS; pico de −9,0 dBFS |
 
-A prova manual do inventário é do André (critério 3 da fase).
+Prova manual do inventário (critério 3 da fase): o André conferiu a análise do vídeo do celular em 2026-12-31.
 
 ## Estação × real
 
@@ -46,6 +46,6 @@ A prova manual do inventário é do André (critério 3 da fase).
 
 ## O que não dá para saber
 
-- **O vídeo do celular não parece ser o original da câmera.** Sinais: 1242×560 não é resolução de câmera; a data interna é 21 minutos posterior à hora que o nome dado pela câmera traz; não há marca do aparelho nem de versão do Android. O arquivo parece ter sido recodificado no aparelho, por um aplicativo ou no envio. Não dá para saber qual, nem se o VFR e a cor já estavam no original.
+- **O vídeo do celular não parece ser o original da câmera.** Sinais: 1242×560 não é resolução de câmera; a data interna é 21 minutos posterior à hora que o nome dado pela câmera traz; não há marca do aparelho nem de versão do Android. O André informou (2026-12-31) que o vídeo foi gravado no smartphone e baixado do Google Fotos. Isso é compatível com a recodificação, mas não prova em que ponto ela aconteceu (aparelho, serviço ou download), nem se o VFR e a cor já estavam no original.
 - Por isso, HEVC, HDR, 1080p ou 4K de câmera e os metadados originais continuam não exercitados com vídeo real. A fase 20 repete o roteiro com vídeos do computador do André.
 - A gravação de tela traz a marca do encoder da placa de vídeo e do multiplexador do gravador, sem sinal de recodificação posterior.
