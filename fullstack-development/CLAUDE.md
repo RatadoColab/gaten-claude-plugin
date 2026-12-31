@@ -73,7 +73,7 @@ Todo prompt de delegação traz a stack detectada, os caminhos exatos das skills
 ## Organização das Skills
 
 - **Base** (`skills/base/`): carregadas automaticamente por cada agente ao iniciar (inclui `devops-base` e `mobile-base`)
-- **Domínio** (`skills/domains/`): `spec-review`, `spec-writing`, `api-rest`, `database`, `security`, `debugging`, `forms`, `glpi-10`, `glpi-11`, `glpi-12`, `ui-components`, `user-experience`, `ci-cd`, `containers`, `podman`, `kubernetes`, `openshift`, `azure-devops`, `iac`, `observability`, `devsecops`, `android-architecture`, `jetpack-compose`, `flutter`
+- **Domínio** (`skills/domains/`): `spec-review`, `spec-writing`, `api-rest`, `database`, `security`, `debugging`, `forms`, `glpi-10`, `glpi-11`, `glpi-12`, `ui-components`, `user-experience`, `ci-cd`, `containers`, `podman`, `kubernetes`, `openshift`, `azure-devops`, `iac`, `observability`, `devsecops`, `android-architecture`, `room`, `jetpack-compose`, `flutter`
   - `glpi-10`, `glpi-11` e `glpi-12` têm sub-skills aninhadas em `skills/domains/glpi-10/`, `skills/domains/glpi-11/` e `skills/domains/glpi-12/`, respectivamente: `ajax-handlers`, `form-templates`, `plugin-creation`, `vue` em cada uma — três árvores paralelas completas, carregadas de forma mutuamente exclusiva conforme a versão-alvo detectada
 - **Linguagem** (`skills/languages/`): `python`, `php`, `javascript`, `nodejs`, `golang`, `vue`, `twig`, `html`, `kotlin`, `gradle`, `dart`
 
@@ -93,7 +93,7 @@ ${CLAUDE_PLUGIN_ROOT}/skills/languages/<linguagem>/SKILL.md      ← conforme st
 
 Quando múltiplas skills são candidatas, a ordem de prioridade é: **GLPI > Languages > Domains**. Skills de domínio GLPI têm precedência sobre skills de linguagem, que têm precedência sobre domínios genéricos. "GLPI" aqui significa a árvore da versão detectada (`glpi-10`, `glpi-11` ou `glpi-12`) — nunca mais de uma simultaneamente, exceto em tarefa explícita de migração (10→11 ou 11→12), onde a árvore de destino é autoritativa e a de origem serve apenas de referência do código-fonte. O salto 10→12 direto não é suportado — a migração passa obrigatoriamente pelo 11.
 
-> O conjunto mobile (`mobile-base`, `kotlin`, `gradle`, `dart`, `android-architecture`, `jetpack-compose`, `flutter`) está **fora deste conflito de precedência**: não há sub-skills GLPI mobile, portanto a regra GLPI > Languages > Domains não se aplica a projetos exclusivamente mobile.
+> O conjunto mobile (`mobile-base`, `kotlin`, `gradle`, `dart`, `android-architecture`, `room`, `jetpack-compose`, `flutter`) está **fora deste conflito de precedência**: não há sub-skills GLPI mobile, portanto a regra GLPI > Languages > Domains não se aplica a projetos exclusivamente mobile.
 
 As skills de plataforma do domínio devops (`openshift`, `azure-devops`) **complementam** as genéricas, não as substituem: ao detectar OpenShift, carregar `kubernetes` + `openshift` (+ `containers` se houver build de imagem); ao detectar Azure DevOps, carregar `ci-cd` + `azure-devops`. As específicas trazem só as diferenças da plataforma.
 
@@ -121,9 +121,9 @@ As skills de plataforma do domínio devops (`openshift`, `azure-devops`) **compl
 
 ### Assimetrias intencionais do conjunto mobile
 
-- **`android-architecture` e `jetpack-compose` são distintas por camada:** `android-architecture` cobre a camada de dados e domínio (ViewModel, Hilt, Room, Navigation, Repository); `jetpack-compose` cobre exclusivamente a camada de UI (composables, state, Modifier, listas lazy). Carregar ambas em tarefas de tela Android.
+- **`android-architecture` e `jetpack-compose` são distintas por camada:** `android-architecture` cobre a camada de dados e domínio (ViewModel, Hilt, Navigation, Repository); `jetpack-compose` cobre exclusivamente a camada de UI (composables, state, Modifier, listas lazy). Carregar ambas em tarefas de tela Android.
 - **`flutter` cobre widgets + estado + navegação**, enquanto `dart` (linguagem) cobre null safety, async, Streams e idioms. Compose e Flutter são **mutuamente exclusivos por contexto** — nunca carregar ambos ao mesmo tempo.
-- **Room fica inline em `android-architecture`** com reference próprio (`references/room.md`) — não há domínio `database` mobile separado para evitar fragmentação prematura.
+- **`room` é separada de `android-architecture`** (extraída em dez/2026, quando a referência de Room passou de ~180 linhas com a chegada do Room 3): `room` cobre o banco local (entities, DAOs, setup, migrações, Room 3 × 2.x, testes de DAO); `android-architecture` cobre o Repository que consome os DAOs e o provimento do banco via Hilt, e só aponta para `room`. Carregar as duas quando a tarefa tocar o Repository e o banco. `domains/database` segue sendo a skill de modelagem relacional genérica; `room` é específica da biblioteca.
 
 ### Assimetrias intencionais do conjunto JavaScript/Node
 
@@ -152,7 +152,6 @@ Manter unido até o conteúdo amadurecer; extrair quando:
 - **`helm`** ← separar de `kubernetes` se o empacotamento via Helm ganhar profundidade equivalente à de `azure-devops` (templating avançado, hooks, subcharts, testes de chart).
 - **`gitops`** ← separar de `iac` se ArgoCD/Flux crescer (App-of-apps, ApplicationSets, progressive sync, multi-cluster).
 - **`github-actions`** ← extrair de `ci-cd` se ganhar profundidade equivalente à de `azure-devops` (reusable workflows, OIDC, matrix, environments).
-- **`room`** ← separar de `android-architecture` se migrações, FTS, relações e TypeConverters crescerem para além das ~80 linhas atuais de referência.
 - **`flutter-state`** ← separar de `flutter` se a seção de gerenciamento de estado (Provider/Riverpod/BLoC) crescer e precisar de skill própria como `azure-devops`.
 - **`typescript`** ← separar de `nodejs` se a seção de type stripping/`tsconfig.json` crescer além do essencial (hoje cabe em §TypeScript Nativo + `references/typescript-runtime.md`); relevante também se TypeScript passar a ser usado fora do runtime Node (ex.: build para frontend).
 - **`ai-security`** ← extrair de `domains/security` se `references/llm-security.md` (OWASP Top 10 for LLM Applications) crescer além do essencial — RAG, agentes/tool calling, guardrails, avaliação adversarial. Hoje cabe como reference único apontado pela §Segurança de Aplicações com LLM.

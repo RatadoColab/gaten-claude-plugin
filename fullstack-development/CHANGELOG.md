@@ -66,6 +66,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   escrever código, identifica qual das duas o projeto usa e, na dúvida, pergunta. Inclui as novidades
   do 3.15 (imports adiados, dicionário imutável, valor sentinela, UTF-8 como padrão, novo profiler) e
   um guia do que muda ao atualizar de 3.14 para 3.15.
+- **Skill própria para Room:** a persistência local com Room no Android sai da skill de arquitetura
+  Android e ganha guia próprio, com o Room 3, as diferenças para o Room 2, migrações, testes de banco e
+  o passo a passo para atualizar do Room 2 para o 3. O índice de skills passa a indicá-la quando o
+  projeto usa Room.
 
 ### Alterado
 

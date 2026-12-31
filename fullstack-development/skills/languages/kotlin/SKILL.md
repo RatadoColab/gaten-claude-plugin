@@ -203,5 +203,6 @@ Para lazy evaluation em coleções grandes, usar `asSequence()` antes da cadeia 
 
 ## Também consultar
 
-- `domains/android-architecture/SKILL.md` — ViewModel, Hilt, Room, Navigation com Kotlin
+- `domains/android-architecture/SKILL.md` — ViewModel, Hilt, Navigation com Kotlin
+- `domains/room/SKILL.md` — DAOs `suspend`/`Flow` com Room
 - `domains/jetpack-compose/SKILL.md` — uso de Kotlin no contexto Compose (remember, state, recomposição)

@@ -148,4 +148,4 @@ LazyColumn {
 }
 ```
 
-> Com Room como fonte (`PagingSource` vindo do DAO), o Room 3 exige registrar `PagingSourceDaoReturnTypeConverter` (artefato `androidx.room3:room3-paging`) — ver `room.md`.
+> Com Room como fonte (`PagingSource` vindo do DAO), o Room 3 exige registrar `PagingSourceDaoReturnTypeConverter` (artefato `androidx.room3:room3-paging`) — ver `domains/room/references/queries.md`.

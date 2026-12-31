@@ -181,6 +181,11 @@
       "last_reviewed": null
     },
     {
+      "name": "room",
+      "path": "skills/domains/room/SKILL.md",
+      "last_reviewed": "2026-12-27"
+    },
+    {
       "name": "security",
       "path": "skills/domains/security/SKILL.md",
       "last_reviewed": null

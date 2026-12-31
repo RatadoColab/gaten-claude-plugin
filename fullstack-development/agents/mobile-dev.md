@@ -20,7 +20,8 @@ Ao iniciar, leia os seguintes arquivos para obter contexto completo:
 **Para Android nativo (Kotlin/Compose):** identificar pela presença de `@Composable`, `.kt` com imports Jetpack, `AndroidManifest.xml`:
 - `${CLAUDE_PLUGIN_ROOT}/skills/languages/kotlin/SKILL.md`
 - `${CLAUDE_PLUGIN_ROOT}/skills/languages/gradle/SKILL.md` (quando tocar build, dependências ou flavors)
-- `${CLAUDE_PLUGIN_ROOT}/skills/domains/android-architecture/SKILL.md` (para ViewModel, Room, Hilt, Navigation)
+- `${CLAUDE_PLUGIN_ROOT}/skills/domains/android-architecture/SKILL.md` (para ViewModel, Hilt, Navigation, Repository)
+- `${CLAUDE_PLUGIN_ROOT}/skills/domains/room/SKILL.md` (quando tocar persistência local com Room)
 - `${CLAUDE_PLUGIN_ROOT}/skills/domains/jetpack-compose/SKILL.md` (quando a UI for Compose)
 
 **Para Flutter (Dart):** identificar pela presença de `pubspec.yaml`, arquivos `.dart`, import `flutter/material.dart`:

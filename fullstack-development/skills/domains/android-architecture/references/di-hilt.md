@@ -168,7 +168,7 @@ abstract class RepositoryModule {
 object DatabaseModule {
     @Provides @Singleton
     fun provideDatabase(@ApplicationContext ctx: Context): AppDatabase =
-        Room.databaseBuilder(ctx, AppDatabase::class.java, "app.db").build()
+        Room.databaseBuilder<AppDatabase>(ctx, "app.db").build()  // see domains/room
 
     @Provides
     fun provideProductDao(db: AppDatabase): ProductDao = db.productDao()

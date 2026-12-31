@@ -1,11 +1,11 @@
 ---
 name: android-architecture
-description: This skill should be used when implementing Android app architecture with Jetpack components. Covers ViewModel, StateFlow and UI state, Lifecycle, Navigation (Navigation 3 and Navigation Compose), dependency injection with Hilt, Repository pattern, and Room persistence. Use when the user asks to "implement ViewModel", "set up Hilt", "configure Room database", "add Navigation component", "implement repository pattern", "set up dependency injection Android", "create DAO", "configure Room entities", "implement clean architecture Android", "set up type-safe navigation", or "migrate to Navigation 3".
+description: This skill should be used when implementing Android app architecture with Jetpack components. Covers ViewModel, StateFlow and UI state, Lifecycle, Navigation (Navigation 3 and Navigation Compose), dependency injection with Hilt, and the Repository pattern (Room itself is in the room skill). Use when the user asks to "implement ViewModel", "set up Hilt", "add Navigation component", "implement repository pattern", "set up dependency injection Android", "implement clean architecture Android", "set up type-safe navigation", or "migrate to Navigation 3".
 ---
 
 # Android Architecture — Jetpack e Clean Architecture
 
-Boas práticas de arquitetura para apps Android com Jetpack, Hilt e Room.
+Boas práticas de arquitetura para apps Android com Jetpack e Hilt. Room (entities, DAOs, migrações) está em `domains/room/SKILL.md`.
 
 ---
 
@@ -222,44 +222,7 @@ class ProductRepositoryImpl @Inject constructor(
 
 ## Room — Persistência Local
 
-> Atualizado (dez/2026): **Room 3.0** (pacote `androidx.room3`, artefatos `androidx.room3:room3-*`) é estável desde 01/07/2026. Kotlin e KSP apenas, sem SupportSQLite, DAOs `suspend` ou `Flow`. Room 2.x (`androidx.room`) está em modo de manutenção. Projetos novos começam no Room 3; existentes migram em duas fases (modernizar no Room 2.8, depois trocar pacote) — ver `references/room.md` e o [guia de migração](https://developer.android.com/training/data-storage/room/migration-2-to-3).
-
-```kotlin
-// Room 3: import androidx.room3.*  (Room 2.x: androidx.room.*)
-@Entity(tableName = "products")
-data class ProductEntity(
-    @PrimaryKey val id: Int,
-    val name: String,
-    val price: Double,
-    val updatedAt: Long = System.currentTimeMillis()
-)
-
-@Dao
-interface ProductDao {
-    @Query("SELECT * FROM products ORDER BY name ASC")
-    fun observeAll(): Flow<List<ProductEntity>>  // Flow para reatividade
-
-    @Query("SELECT * FROM products WHERE id = :id")
-    suspend fun findById(id: Int): ProductEntity?
-
-    @Upsert
-    suspend fun upsertAll(items: List<ProductEntity>)
-
-    @Query("DELETE FROM products")
-    suspend fun clear()
-}
-
-@Database(entities = [ProductEntity::class], version = 1, exportSchema = true)
-abstract class AppDatabase : RoomDatabase() {
-    abstract fun productDao(): ProductDao
-}
-```
-
-- `@Upsert` insere ou atualiza — preferir a `@Insert(onConflict = REPLACE)`
-- `exportSchema = true` + plugin Gradle do Room (`room3 { schemaDirectory("$projectDir/schemas") }`); **commitar** `schemas/` no controle de versão — é o histórico que permite testar e gerar migrações
-- DAOs `suspend` e `Flow` já rodam fora da main thread (Room usa seu próprio contexto, ajustável com `setQueryCoroutineContext`); o `Flow` chega à UI via `collectAsStateWithLifecycle`
-
-Para migrações (`@AutoMigration` e `Migration`), type converters, relações (`@Relation`) e testes com banco in-memory, ver **`references/room.md`**.
+O `ProductDao` usado acima (`observeAll()`, `upsertAll()`), entities, setup do banco, Room 3 × 2.x, migrações e testes de DAO estão em **`domains/room/SKILL.md`**. O banco é provido como `@Singleton` no módulo Hilt (`references/di-hilt.md`).
 
 ---
 
@@ -298,7 +261,6 @@ WindowCompat.enableEdgeToEdge(window)
 | Arquivo | Conteúdo |
 |---|---|
 | **`references/jetpack.md`** | Lifecycle observers, WorkManager com Hilt, DataStore, Paging 3, SavedStateHandle |
-| **`references/room.md`** | Room 3 vs 2.x, migrations (auto e manual), type converters, @Relation, @Junction, FTS, testing in-memory |
 | **`references/di-hilt.md`** | Setup KSP, `hiltViewModel()` no Compose, assisted injection, ViewModelComponent, @EntryPoint, qualifiers, testing with HiltRule |
 
 ---
@@ -306,5 +268,6 @@ WindowCompat.enableEdgeToEdge(window)
 ## Também consultar
 
 - `languages/kotlin/SKILL.md` — null safety, coroutines, sealed classes usadas na arquitetura
+- `domains/room/SKILL.md` — Room: entities, DAOs, migrações, Room 3
 - `languages/gradle/SKILL.md` — configurar dependências Jetpack, Hilt e Room no Gradle
 - `domains/jetpack-compose/SKILL.md` — UI layer que consome os ViewModels aqui documentados
