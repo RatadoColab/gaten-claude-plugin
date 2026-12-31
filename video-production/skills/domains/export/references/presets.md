@@ -325,8 +325,11 @@ def main():
             if a.codec == 'h264':
                 gop = max(1, int(round((fps if vfr else (avg or fps)) / 2)))
                 vcodec += ['-bf', '2', '-g', str(gop), '-keyint_min', str(gop)]
+        if tag709 and str(v.get('pix_fmt')).startswith(('gbr', 'rgb', 'bgr')):
+            # RGB sources are converted with the BT.709 matrix, matching the tag set below
+            vf.append('scale=out_color_matrix=bt709:out_range=tv')
         chain = vf + ['format=' + pix]
-        if tag709:  # FFmpeg 7.1 ignora -color_primaries e -color_trc: a marca vai nos quadros
+        if tag709:  # FFmpeg 7.1 ignores -color_primaries and -color_trc: the frames carry the tags
             chain.append('setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709')
         vmap = ['-map', '0:v:0', '-vf', ','.join(chain)] + vcodec
         if vfr and cont != 'mov':

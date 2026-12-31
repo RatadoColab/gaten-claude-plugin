@@ -37,6 +37,7 @@ print(head + 'p ' * (words - len(head.split())))
 PY
 }
 
+# The 9 positive and 3 negative cases, their texts and graders
 case_cases() {
   local s
   for s in cutting transcription captions audio quality export color effects motion-graphics; do
@@ -54,6 +55,7 @@ case_cases() {
   done
 }
 
+# Router size limits, with the values just above them failing
 case_limits() {
   assert "o router está dentro dos limites" within_limits "$router"
   sized 1024 800
@@ -64,6 +66,7 @@ case_limits() {
   assert "801 palavras reprovam" must_fail within_limits "$T_TMP/sized.md"
 }
 
+# Query set, iteration log and chosen description
 case_run_loop() {
   local log="$evals/router-description-log.md" n
   assert "conjunto com 20 consultas, 8 a 10 de cada lado" python3 -I -c '
@@ -80,6 +83,7 @@ assert 8 <= pos <= 10 and 8 <= neg <= 10, (pos, neg)
   assert "a description do router é a registrada no log" grep -qxF -- "> $(description_of "$router")" "$log"
 }
 
+# Alias with the case name used by the phase proof
 case_run-loop() { case_run_loop; }
 
 run_cases "cases limits run-loop" "$@"

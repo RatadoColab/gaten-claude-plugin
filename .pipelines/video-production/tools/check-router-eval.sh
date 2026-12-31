@@ -55,25 +55,30 @@ with open(out, 'w', encoding='utf-8') as handle:
 PY
 }
 
-# Prints the rates of a summary and applies the target
+# Prints the rates of a summary and applies the target; a summary of another description is stale
 check() {
-  python3 -I - "$1" <<'PY'
-import json, sys
+  python3 -I - "$1" "$router" <<'PY'
+import hashlib, json, sys
 
 try:
-    cases = json.load(open(sys.argv[1], encoding='utf-8'))['cases']
+    summary = json.load(open(sys.argv[1], encoding='utf-8'))
+    cases = summary['cases']
+    line = [l for l in open(sys.argv[2], encoding='utf-8') if l.startswith('description:')][0]
+    if summary.get('description_sha256') != hashlib.sha256(line.split(':', 1)[1].strip().encode()).hexdigest():
+        print('ERRO: o resumo foi medido com outra description do router; medir de novo')
+        sys.exit(2)
     pos = [c for c in cases if c['kind'] == 'positive']
     neg = [c for c in cases if c['kind'] == 'negative']
     for c in cases:
         print('%-28s %s %d/%d' % (c['name'], c['kind'], c['fired'], c['runs']))
-    if len(pos) != 9 or len(neg) != 3 or any(c['runs'] < 1 for c in cases):
-        print('ERRO: esperados 9 casos positivos e 3 negativos com execuções')
+    if len(pos) != 9 or len(neg) != 3 or any(c['runs'] < 3 for c in cases):
+        print('ERRO: esperados 9 casos positivos e 3 negativos com 3 execuções ou mais')
         sys.exit(2)
     fired = sum(c['fired'] for c in pos)
     total = sum(c['runs'] for c in pos)
     false = sum(c['fired'] for c in neg)
     neg_total = sum(c['runs'] for c in neg)
-except (OSError, ValueError, KeyError, TypeError) as error:
+except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
     print('ERRO: resumo ausente ou ilegível: %s' % type(error).__name__)
     sys.exit(2)
 print('positivos: %d/%d (%.1f%%, meta >= 80%%); negativos disparados: %d/%d (meta 0)'

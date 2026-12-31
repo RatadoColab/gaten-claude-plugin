@@ -31,18 +31,18 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-21 | RF-20 | 01 (de novo na 18) | `tests/test-allow-skill-read.sh` | provado (fase 01, 2026-12-22) |
 | CT-22 | RF-21 | 15 | `check-e2e.sh new-edit ct-22` | provado (fase 15, 2026-12-25) |
 | CT-23 | RF-22 | 19 (computador do André) | manual (D7) | pendente |
-| CT-24 | RF-27, RF-28 | 16 (de novo na 19) | `tools/check-router-eval.sh --read notes/router-eval-16.json` (D7) | pendente |
+| CT-24 | RF-27, RF-28 | 16 (de novo na 19) | `tools/check-router-eval.sh --read notes/router-eval-16.json` (D7) | provado (fase 16, 2026-12-30: 27/27 e 0/9) |
 | CT-25 | Invariantes, D-15 | 11 + 19 (D22) | `check-e2e.sh export ct-25` (nome especial) e prova manual da fase 19 (pasta somente leitura) | pendente (metade nuvem provada na fase 11, 2026-12-24; pasta somente leitura na fase 19) |
 | CT-26 | RF-8, D-15 | 07 + 20 (D23) | `check-e2e.sh transcription ct-26` (cache semeado; com motor na fase 20) | provado sem motor (fase 07, 2026-12-23); com motor pendente (fase 20) |
 | CT-27 | RF-1, RF-2 | 01 | `tests/test-packaging.sh` | provado (fase 01, 2026-12-22) |
-| CT-28 | RF-3, RNF-1 | 16 | `tests/test-router-limits.sh` | pendente |
+| CT-28 | RF-3, RNF-1 | 16 | `tests/test-router-limits.sh` | provado (fase 16, 2026-12-30) |
 | CT-29 | RF-31 | 17 | `tests/test-docs.sh` | pendente |
 | CT-30 | RF-30 | 02 | `tests/test-check-evals.sh` | provado (fase 02, 2026-12-22) |
 | CT-31 | RF-6 | 04 | `check-e2e.sh video-base ct-31` | provado (fase 04, 2026-12-22) |
 | CT-32 | RNF-2 | 19 (computador do André) | manual | pendente |
 | CT-33 | RF-12 | 12 | `check-e2e.sh color ct-33-lut`, `ct-33-invalid`, `ct-33-missing` | provado (fase 12, 2026-12-24) |
 | CT-34 | RF-23 | 15 | `check-e2e.sh new-edit ct-34` | provado (fase 15, 2026-12-25) |
-| CT-35 | D-16, CA-14 | 16 (de novo na 19) | `tools/smoke-coexist.sh` | pendente |
+| CT-35 | D-16, CA-14 | 16 (de novo na 19) | `tools/smoke-coexist.sh` | provado (fase 16, 2026-12-30) |
 | CT-36 | RF-11 | 10 | `check-e2e.sh quality ct-36` | provado (fase 10, 2026-12-23) |
 | CT-37 | RF-13 | 13 | `check-e2e.sh effects ct-37` | provado (fase 13, 2026-12-24) |
 | CT-38 | D-13, CA-15 | 06 | `check-e2e.sh cutting ct-38` | provado (fase 06, 2026-12-22) |

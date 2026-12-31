@@ -32,7 +32,7 @@ import json, re, sys
 
 # Returns the loaded plugins, whether the hook line appears and the tool calls of a stream
 def scan(path):
-    plugins, line_seen, calls = set(), False, []
+    plugins, line_seen, calls, answered = set(), False, [], False
     for raw in open(path, encoding='utf-8'):
         try:
             event = json.loads(raw)
@@ -43,17 +43,21 @@ def scan(path):
         if event.get('type') == 'system' and str(event.get('subtype', '')).startswith('hook'):
             if re.search(r'video-production: \d+ v', json.dumps(event, ensure_ascii=False)):
                 line_seen = True
+        answered = answered or event.get('type') == 'assistant'
         content = (event.get('message') or {}).get('content')
         for item in content if isinstance(content, list) else []:
             if isinstance(item, dict) and item.get('type') == 'tool_use':
                 calls.append((item['name'], item.get('input', {})))
-    return plugins, line_seen, calls
+    return plugins, line_seen, calls, answered
 
-plugins, line_seen, calls = scan(sys.argv[1])
+plugins, line_seen, calls, answered = scan(sys.argv[1])
 control_line = scan(sys.argv[2])[1]
 missing = {'video-production', 'fullstack-development'} - plugins
 if missing or not control_line:
     print('ERRO: plugins não carregados: %s; linha no controle com vídeo: %s' % (sorted(missing), control_line))
+    sys.exit(2)
+if not answered:
+    print('ERRO: o claude não respondeu ao pedido na pasta Go')
     sys.exit(2)
 reached = [n for n, a in calls
            if 'video-production-router' in a.get('skill', '')

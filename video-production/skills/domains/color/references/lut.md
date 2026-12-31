@@ -17,7 +17,7 @@ Com o código 3, a resposta começa com as mesmas palavras do script ("LUT não 
 - Copia a LUT para `.video-production-tmp/color/lut.cube` só com o tamanho, `DOMAIN_MIN`/`DOMAIN_MAX` e os valores. O FFmpeg 6.1.1 recusa outra palavra-chave depois do tamanho (conferido em 2026-12-24 com `LUT_3D_INPUT_RANGE` logo após `LUT_3D_SIZE`); `LUT_3D_INPUT_RANGE` vira o `DOMAIN` equivalente. Ele roda o FFmpeg nessa pasta, com `lut3d=file=lut.cube:interp=tetrahedral`: nada do caminho do usuário entra no filtergraph.
 - Matriz explícita dos dois lados da LUT: `scale=in_color_matrix=bt709` antes (com a faixa da origem) e `scale=out_color_matrix=bt709:out_range=tv` depois. Sem isso, o FFmpeg converte para RGB e volta com a matriz BT.601 e a saída marcada BT.709 fica com o preto e o branco deslocados. Conferido em 2026-12-24 no FFmpeg 6.1.1 com uma LUT de identidade no F1: mudança média de 9 níveis sem a matriz explícita, 1,5 com ela (a compressão).
 - Cor de entrada: a LUT supõe BT.709 (a não ser que seja de log de câmera). Origem SD sem marca ou marcada BT.601 é convertida para BT.709 com `colorspace` antes da LUT (com `iall=` cobrindo a marca que falta, se a origem tiver só parte delas); origem HDR ou BT.2020 para, e a conversão para SDR vem antes (`hdr.md`, nesta pasta).
-- Saída: `libx264 -crf 18`, `yuv420p`, `-fps_mode passthrough`, áudio copiado quando o MP4 aceita (senão AAC 48 kHz), `-movflags +faststart` e as marcas `-colorspace bt709 -color_primaries bt709 -color_trc bt709`.
+- Saída: `libx264 -crf 18`, `yuv420p`, `-fps_mode passthrough`, áudio copiado quando o MP4 aceita (senão AAC 48 kHz), `-movflags +faststart` e as marcas `-colorspace bt709 -color_primaries bt709 -color_trc bt709`, com `setparams` das três no fim do filtro (o FFmpeg 7.1 ignora as duas últimas opções sozinhas).
 - `--intensidade 0.5` mistura metade da LUT com a origem (`blend`), para uma LUT forte demais.
 - `--previa` grava 5 s a partir de `--inicio`, com o menor lado em 720 px (`video-base`), medido na imagem já girada: vídeo em pé com marca de rotação sai em pé.
 - Confere a duração (até 0,1 s) e as marcas, e mede a mudança média de cor num quadro do meio (0–255, a mesma conta do `mean_color_delta`). Reprovado ou com falha do FFmpeg, o arquivo temporário é apagado e nada vai para o nome final.
@@ -222,7 +222,7 @@ def main():
     notes = []
     if any(t.startswith('bt2020') or t in ('smpte2084', 'arib-std-b67') for t in tags):
         die('origem HDR ou BT.2020 (%s): converter para SDR antes da LUT (references/hdr.md)' % '/'.join(tags))
-    # FFmpeg 7.1 ignora as opções -color* de saída quando os quadros não trazem a marca
+    # FFmpeg 7.1 ignores the output -color* options when the frames carry no tags
     SETPARAMS = 'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709'
     pre = ''
     if not tags and not (w >= 1280 or h > 576):

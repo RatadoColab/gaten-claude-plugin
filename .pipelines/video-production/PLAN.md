@@ -94,7 +94,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 13 | concluída | 2026-12-24 | `10c0736`, `f3bfc62` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 9 achados corrigidos (D57); 2 iterações e 1 confirmação do skill-creator (D56) | sem gasto externo; cerca de 7,5 milhões de tokens em subagentes (40 executores, 9 graders e 1 analyzer; sem a revisão) |
 | 14 | concluída | 2026-12-25 | `81c76f1`, `0e0b07d` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D59); 2 iterações e 1 confirmação do skill-creator (D58) | sem gasto externo; cerca de 6,1 milhões de tokens em subagentes (31 executores e 7 graders; sem a revisão) |
 | 15 | concluída | 2026-12-25 | `66cc214`, `6cf4768` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D61); 2 iterações e 1 confirmação do skill-creator (D60) | sem gasto externo; cerca de 7,8 milhões de tokens em subagentes (40 executores e 7 graders; sem a revisão) |
-| 16 | pendente | | | | |
+| 16 | concluída | 2026-12-30 | `3952906`, `09b1550` e o commit de fechamento seguinte | `medium` (R8), 1 rodada: 2 importantes, 1 anterior à fase e 4 menores, todos corrigidos; `run_loop` com 3 iterações, `description` mantida; P-007 corrigida (D62) | sem gasto externo; medição do disparo e `run_loop` consumiram o limite de 5 horas |
 | 17 | pendente | | | | |
 | 18 | pendente | | | | |
 | 19 | pendente | | | | |

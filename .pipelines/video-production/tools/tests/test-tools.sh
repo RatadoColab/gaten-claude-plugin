@@ -164,17 +164,19 @@ case_evidence() {
 router_result() {
   python3 -I -c '
 import json, sys
-pos, neg = int(sys.argv[1]), int(sys.argv[2])
+pos, neg, runs = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
 def case(name, grader, passed):
-    return {"name": name, "arms": {"with": [{"error": None, "graders": [{"name": grader, "passed": passed}]}]}}
+    return {"name": name, "arms": {"with": [{"error": None, "graders": [{"name": grader, "passed": passed}]}] * runs}}
 cases = [case("router-s%d" % i, "criteria", i < pos) for i in range(9)]
 cases += [case("router-neg-%d" % i, "not-fired", i >= neg) for i in range(3)]
 json.dump({"cases": cases, "startedAt": "2026-01-01", "claudeVersion": "x", "partial": False}, sys.stdout)
-' "$1" "$2" > "$T_TMP/result.json"
+' "$1" "$2" "${3:-3}" > "$T_TMP/result.json"
 }
 
+# Runs the tool under test
 router() { bash "$tools/check-router-eval.sh" "$@"; }
 
+# Target, stale description, missing data and short sample
 case_router() {
   local sum="$T_TMP/summary.json"
   router_result 9 0
@@ -186,6 +188,12 @@ case_router() {
   assert "7 de 9 positivos saem 1" fails_with 1 router --from "$T_TMP/result.json" "$sum"
   router_result 9 1
   assert "negativo disparado sai 1" fails_with 1 router --from "$T_TMP/result.json" "$sum"
+  router_result 9 0 1
+  assert "uma só execução por caso sai 2" fails_with 2 router --from "$T_TMP/result.json" "$sum"
+  router_result 9 0
+  router --from "$T_TMP/result.json" "$sum" >/dev/null
+  sed 's/"description_sha256": "[0-9a-f]*"/"description_sha256": "0"/' "$sum" > "$T_TMP/stale.json"
+  assert "resumo de outra description sai 2" fails_with 2 router --read "$T_TMP/stale.json"
   assert "resumo ausente sai 2" fails_with 2 router --read "$T_TMP/nao-existe.json"
   printf '{"cases":[]}\n' > "$sum"
   assert "resumo sem casos sai 2" fails_with 2 router --read "$sum"

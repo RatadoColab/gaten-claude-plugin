@@ -450,7 +450,7 @@ def main():
         y0 += step * len(lines) + (gap if i == 0 else 0)
 
     square = 'scale=%d:%d:flags=lanczos%s,setsar=1,format=yuv420p' % (W, H, ':out_color_matrix=bt709:out_range=tv' if is_rgb else '')
-    if is_rgb:   # FFmpeg 7.1 ignora -color_primaries e -color_trc: a marca vai nos quadros
+    if is_rgb:   # FFmpeg 7.1 ignores -color_primaries and -color_trc: the frames carry the tags
         square += ',setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709'
     part = os.path.join(TMP, 'parcial' + ext)
     if os.path.exists(part):
@@ -475,7 +475,7 @@ def main():
                       'aformat=sample_fmts=fltp:channel_layouts=%s,apad,atrim=end=%.6f[snd];[card][sil][main][snd]concat=n=2:v=1:a=1[v][a]' % (cl, card, cl, clip))
         else:
             graph += '[card][main]concat=n=2:v=1:a=0[v]'
-        # O cartão nasce sem marca e vem primeiro no concat: a marca da origem é reposta na saída
+        # The card is untagged and comes first in concat: the source tags are set again on the output
         keys = (('color_space', 'colorspace'), ('color_primaries', 'color_primaries'), ('color_transfer', 'color_trc'))
         mark = ':'.join('%s=%s' % (o, v[k]) for k, o in keys if v.get(k) and v[k] not in ('unknown', 'reserved'))
         if mark:
