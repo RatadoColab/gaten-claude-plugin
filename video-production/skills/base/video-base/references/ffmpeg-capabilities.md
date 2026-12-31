@@ -41,6 +41,7 @@ Quando um recurso cai na alternativa, dizer ao usuário qual recurso ficou de fo
 |---|---|---|
 | Ubuntu, Debian, Mint | `/etc/os-release` com `ID` ou `ID_LIKE` contendo `ubuntu` ou `debian` | `sudo apt install ffmpeg` (6.1 ou mais novo só no Ubuntu 24.04+ e no Debian 13+; Ubuntu 22.04 traz 4.4 e Debian 12 traz 5.1: oferecer a compilação estática) |
 | Fedora | `ID=fedora` | `sudo dnf install ffmpeg` (pede o repositório RPM Fusion) |
+| AlmaLinux, Rocky, RHEL, CentOS Stream | `ID_LIKE` contendo `rhel`, ou `ID=rhel` | `sudo dnf install ffmpeg` (pede os repositórios EPEL e RPM Fusion; no AlmaLinux 10 traz 7.1; nas versões 8 e 9, conferir antes com `dnf info ffmpeg` se é 6.1 ou mais novo, senão oferecer a compilação estática) |
 | Arch | `ID=arch` | `sudo pacman -S ffmpeg` |
 | macOS | `uname -s` = `Darwin` | `brew install ffmpeg-full` (Homebrew), mais a linha do `PATH` abaixo |
 | Windows | Git Bash: `uname -s` começa com `MINGW` ou `MSYS` (`$OSTYPE` = `msys`); Cygwin: `CYGWIN_NT`; PowerShell: `$env:OS` = `Windows_NT` | `winget install -e --id Gyan.FFmpeg` (9.1 em 2026-12-22) |

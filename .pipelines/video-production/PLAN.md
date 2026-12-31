@@ -44,7 +44,7 @@ Portão: aprovado em 2026-12-22
 | PR, merge, bump de versão, tag, issues no GitHub | Não autorizados: só a pedido do André |
 | Gasto externo | Nenhum. Tokens: não medido |
 | Enfraquecer oráculo | — motivo: nenhum caminho autorizado |
-| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79) |
+| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83) |
 
 ## Fases em visão geral
 
@@ -826,3 +826,11 @@ Pontos a validar com o André no portão:
 - Decisão: corrigir todos, menos a tabela "Baselines", refeita depois da iteração `homolog`. Atraso da imagem até 40 ms fica como está: o AAC em MKV já dá cerca de 20 ms em qualquer arquivo. Sem terceira rodada de revisão: a prova é a suíte no 8.1.4 e os testes de vídeo no 7.1.6.
 - achado → teste: `tests/test-sources.sh` e `tests/test-security.sh metadata`, com os casos novos falhando antes da correção.
 - Arquivos afetados: `video-base`, `cutting`, `export`, `audio`, `effects`, `captions`, `quality`, `new-edit`, README e `CLAUDE.md` do plugin.
+
+## D83 — `dnf` no check do `ca-09`
+- Data: 2026-12-31
+- Origem: iteração `homolog` (`ca-09` reprovado nas 2 execuções)
+- Descrição: o check exigia `apt`, `brew` ou `winget`; no AlmaLinux as respostas dão `sudo dnf install ffmpeg`, o comando certo.
+- Opções: A) aceitar `dnf`; B) deixar o caso reprovado nesta máquina.
+- Decisão: A, do André. O check continua exigindo um comando de instalação. A tabela de instalação da `video-base` ganha AlmaLinux, Rocky, RHEL e CentOS Stream. As 2 execuções não são refeitas: o check é relido sobre as mesmas respostas.
+- Arquivos afetados: `evals/skills/video-base/evals.json`, `tests/test-evals-values.sh`, `video-base/references/ffmpeg-capabilities.md`.

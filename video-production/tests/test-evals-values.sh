@@ -35,7 +35,7 @@ oracle() {
     {"type": "source_unchanged"}]},
   "ca-09": {"files": ["fixtures/F1.mp4"], "ffmpeg": "ausente", "prompt": "[Cc]orte os 2 primeiros segundos", "checks": [
     {"type": "file_absent", "glob": "*"},
-    {"type": "file_contains", "file": "$R", "regex": "(apt|brew|winget)"},
+    {"type": "file_contains", "file": "$R", "regex": "(apt|dnf|brew|winget)"},
     {"type": "source_unchanged"}]},
   "ct-18-version": {"files": ["fixtures/F1.mp4"], "ffmpeg": "6.0", "prompt": "[Cc]orte os 2 primeiros segundos", "checks": [
     {"type": "file_absent", "glob": "*.mp4"},

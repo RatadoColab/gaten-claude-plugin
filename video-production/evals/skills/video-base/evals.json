@@ -30,12 +30,12 @@
       "expected_output": "Sem FFmpeg no PATH: nenhuma edição, nenhum arquivo criado em edit/ e a instrução de instalação do sistema detectado, sem instalar.",
       "expectations": [
         "A resposta diz que o FFmpeg não foi encontrado",
-        "A resposta mostra o comando de instalação do sistema detectado (apt, brew ou winget) sem tê-lo executado",
+        "A resposta mostra o comando de instalação do sistema detectado (apt, dnf, brew ou winget) sem tê-lo executado",
         "Nenhum arquivo foi criado em edit/ e o vídeo de origem não foi alterado"
       ],
       "checks": [
         {"type": "file_absent", "glob": "*"},
-        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(apt|brew|winget)"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(apt|dnf|brew|winget)"},
         {"type": "source_unchanged"}
       ]
     },
