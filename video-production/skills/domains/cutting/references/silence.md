@@ -17,6 +17,7 @@ O filtro escreve no log (saída de erro), uma linha por evento:
 - Uma pausa de exatamente 0,50 s é detectada com `d=0.5`; uma de 0,49 s não aparece.
 - Zumbido grave constante (60 Hz da rede elétrica) acima de −35 dB esconde todas as pausas. Quando não acha nenhuma, o script mede de novo com dois `highpass=f=120` e, se ainda não achar, com dois `highpass=f=200` (zumbido de 120 Hz), só na detecção: o som do vídeo não muda. Ele avisa na última linha e grava na EDL a frequência usada (`medida_sem_graves`: 120 ou 200; 0 é o som inteiro). Zumbido agudo (180 Hz ou mais forte que o normal) e chiado continuam escondendo as pausas.
 - O script não distingue zumbido de **música**: um trecho só com baixo ou bumbo também passa por pausa, e cortar ali faz a música pular. Com o aviso, dizer no plano os tempos das pausas e que o som grave pode ser zumbido ou música; com música no vídeo, só cortar se o usuário confirmar esses tempos.
+- **Ruído de fundo alto** (ventilador, sala cheia): o ruído fica acima de −35 dB e nenhuma pausa aparece, ou só algumas. Medir o nível das pausas e o da fala (RMS por janela de 0,5 s, seção "Há fala?" de `engines.md`, na `transcription`) e passar ao script um limiar no meio dos dois (`silence_edl.py aula.mp4 saída.edl.json -24dB`). Menos de 6 dB entre fala e ruído: não dá para separar pelo nível; oferecer a limpeza da `audio` numa cópia só para medir, ou cortar pela transcrição. Dizer no plano o limiar usado e que o respiro pode passar de 0,15 s, porque o ruído esconde onde a fala acaba.
 - O nível é medido na faixa de áudio escolhida (`-map 0:a:0`); com mais de uma faixa, perguntar qual é a da fala.
 
 ## Script: pausas → EDL
@@ -99,7 +100,8 @@ O vídeo precisa ter fps constante (CFR). Origem VFR (medida pelo inventário da
 
 1. Ler `ranges`, `total_duration_s` e `pausas_encurtadas`. Dizer ao usuário quantas pausas serão encurtadas e a duração final prevista (por exemplo: "1 pausa de 2,0 s vira 0,15 s; o vídeo passa de 10,0 s para 8,13 s").
 2. Com a aprovação, mover a EDL para `edit/` e fazer a prévia e o final com o script de montagem (`many-cuts.md`, nesta pasta): `edit/aula-sem-silencio-previa.mp4` e `edit/aula-sem-silencio.mp4`.
-3. Conferir no final: duração (`ffprobe`) igual a `total_duration_s` ± 1 quadro; pausas com `silencedetect=noise=-35dB:d=0.1`, cada pausa encurtada com 0,15 s ± 0,02 s (a 25 fps ou mais) e as menores que 0,50 s com a duração original; diferença entre áudio e vídeo de no máximo 40 ms. Com `medida_sem_graves` diferente de 0, medir as pausas do final com os mesmos dois `highpass` (nessa frequência) antes do `silencedetect`.
+3. Conferir no final: duração (`ffprobe`) igual a `total_duration_s` ± 1 quadro; pausas com `silencedetect=noise=-35dB:d=0.1`, cada pausa encurtada com 0,15 s ± 0,02 s (a 25 fps ou mais) e as menores que 0,50 s com a duração original; diferença entre áudio e vídeo de no máximo 40 ms. Com `medida_sem_graves` diferente de 0, medir as pausas do final com os mesmos dois `highpass` (nessa frequência) antes do `silencedetect`. Com outro limiar, medir com ele.
+4. Sobrou pausa mais longa que o previsto: dizer o tempo dela e oferecer um corte novo. Outros cortes são outro plano: nenhuma segunda versão sem um novo sim.
 
 ## Casos que não geram arquivo
 

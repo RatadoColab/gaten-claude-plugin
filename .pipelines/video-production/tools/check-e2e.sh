@@ -57,7 +57,7 @@ iteration_dir() {
 
 # Prints the case ids of an evals.json, one per line; fails on an unreadable file or no case
 case_ids() {
-  python3 -c 'import json, sys
+  python3 -I -c 'import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 ids = [str(c.get("id")) for c in d.get("evals", []) if isinstance(c, dict)] if isinstance(d, dict) else []
 print("\n".join(ids))

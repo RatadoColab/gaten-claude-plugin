@@ -4,7 +4,7 @@
 
 - Etapa: 2 — Execução. Fases 01 a 19 concluídas (a 19 em 2026-12-31, com CT-23 e CT-32 não exercitados, D76).
 - Fase em andamento: 20 (assistida), aberta em 2026-12-31. Pré-voo e decisões do André feitos (D77, D78).
-- Próximo passo exato: revisão final (`/code-review xhigh` da branch contra a `develop`, `/security-review`, `security-reviewer`, `release-review`), triagem em `notes/release-review-20.md` e correções; depois, a iteração `homolog` com 2 execuções por caso (D78). Sessão com o FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`. Vídeos reais, só leitura, em `/tmp/video-edit` (some ao reiniciar).
+- Próximo passo exato: `/security-review` da branch e `release-review` (escopo `origin/develop..HEAD`), com os achados novos acrescentados a `notes/release-review-20.md`; segunda rodada de revisão só no commit das correções (D80); depois a iteração `homolog` com 2 execuções por caso (D78). FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`. Vídeos reais em `/tmp/video-edit`.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
@@ -19,6 +19,9 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 20 | R1 a R19, S1 a S8, P-014, P-016 e P-017 corrigidos (D79, D80); `test-sources.sh` novo, que falha em `065bc2c` | 20 suítes verdes no 8.1.4; `test-sources.sh` também no 7.1.6 | `/security-review` e `release-review` |
+| 2026-12-31 | 20 | `/code-review xhigh` (19 achados) e `security-reviewer` (3 médios, 5 baixos) recebidos; André escolheu tirar `Write` e `Edit` do comando e incluir P-014, P-016 e P-017 | nenhum crítico ou alto; nada corrigido ainda | Correções com teste |
+| 2026-12-31 | 20 | F11 transcrito de verdade pelo filtro `whisper` e pelo `faster-whisper`; `/code-review xhigh` e `security-reviewer` iniciados sobre `065bc2c` | filtro: 3 segmentos com o texto certo; `faster-whisper`: 4 segmentos, 23 palavras com tempo, uma frase ouvida errada (voz sintética) | Triagem das revisões |
 | 2026-12-31 | 20 | Suíte corrigida para o FFmpeg 8.1.4 (D77) com o ok do André; `ggml-small.bin` e VAD baixados com o ok dele, SHA-256 conferidos; `check-e2e.sh --runs 2` (D78); hook conferido com o vídeo original do celular e uma gravação de tela | suíte verde (19 arquivos), `check-assertions` OK, `test-tools.sh` 102, `check-real-hook.sh` OK nos dois vídeos | Revisão final |
 | 2026-12-31 | 20 | Pré-voo: FFmpeg 8.1.4 com `whisper`, `espeak-ng`, `shellcheck`, Pillow 11.0.0, `faster-whisper` no ambiente do plugin e modelo `small` presentes; falta o `ggml-small.bin`; retrato das assertivas gravado; suíte rodada | 15 de 19 arquivos verdes; falham `check-evals` (o `ffprobe` 8 informa início 0 no AAC em MKV), `fake-ffmpeg` (o `-h` do 8.1 imprime uma linha a mais), `session-start` (o falso herda o `whisper` real) e `fixtures` (gerados no 7.1; no 8.1 duas gerações são iguais entre si) | Decisões do André |
 | 2026-12-31 | 19 | Fechamento da fase com o ok do André (D76); checagem de impacto | suíte verde (19 arquivos), `check-proofs --run` sem falha, `check-assertions` OK; impacto só na fase 20 (emenda no *Método*), nenhuma fase fechada reaberta | Fase 20 |
@@ -220,7 +223,7 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 ### Fase 20
 - [x] Pré-voo, modelos, fixtures no 8.1.4 e suíte verde (D77)
 - [ ] Revisão final (`/code-review xhigh`, `/security-review`, `security-reviewer`, `release-review`) e triagem
-- [ ] Transcrição real do F11 pelos dois motores
+- [x] Transcrição real do F11 pelos dois motores (`notes/real-env.md`)
 - [ ] Iteração `homolog` (41 casos, 2 execuções) e `homolog-repeat`
 - [ ] Vídeos reais e dados adversariais
 - [ ] Matriz, provas do *Critério de pronto* e checagem de impacto

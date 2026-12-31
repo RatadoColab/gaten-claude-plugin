@@ -214,8 +214,11 @@ def main():
     write_clean(lut, os.path.join(tmpdir, 'lut.cube'), kind, size, dom)
     lutf = '%s=file=lut.cube:interp=tetrahedral' % filt if kind == '3d' else '%s=file=lut.cube' % filt
     # Matriz explícita na entrada e na saída da LUT: sem isso o FFmpeg lê e grava em BT.601 e a cor desloca
+    is_rgb = v.get('color_space') == 'gbr' or str(v.get('pix_fmt')).startswith(('gbr', 'rgb', 'bgr'))
+    def entry(pre, rng):   # origem já em RGB entra direto: não há matriz a desfazer
+        return '[0:v:0]format=gbrp,' if is_rgb else '[0:v:0]%sscale=in_color_matrix=bt709:in_range=%s,format=gbrp,' % (pre, rng)
     def build(pre, rng):
-        head = '[0:v:0]%sscale=in_color_matrix=bt709:in_range=%s,format=gbrp,' % (pre, rng)
+        head = entry(pre, rng)
         if a.intensidade < 1:
             return head + 'split[a][b];[b]%s[l];[a][l]blend=all_expr=A*(1-%g)+B*%g,' % (lutf, a.intensidade, a.intensidade)
         return head + '%s,' % lutf
@@ -230,7 +233,9 @@ def main():
     # FFmpeg 7.1 ignores the output -color* options when the frames carry no tags
     SETPARAMS = 'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709'
     pre = ''
-    if not tags and not (w >= 1280 or h > 576):
+    if is_rgb:
+        notes.append('origem em RGB: a LUT é aplicada direto, e a saída sai em BT.709')
+    elif not tags and not (w >= 1280 or h > 576):
         pre = 'colorspace=all=bt709:iall=%s:fast=1,' % ('bt601-6-525' if h in (480, 486) else 'bt601-6-625')
         notes.append('origem SD sem marca: lida como BT.601 e convertida para BT.709 antes da LUT')
     elif tags and not all(t == 'bt709' for t in tags):
@@ -244,7 +249,7 @@ def main():
         notes.append('origem marcada %s: convertida para BT.709 antes da LUT' % '/'.join(tags))
     elif not tags:
         notes.append('origem HD sem marca: lida como BT.709 (o que o player supõe) e marcada BT.709 na saída')
-    if v.get('color_range') == 'pc':
+    if v.get('color_range') == 'pc' and not is_rgb:
         notes.append('origem em faixa cheia (pc): saída em faixa limitada (tv), com a conversão')
     rng = 'pc' if v.get('color_range') == 'pc' else 'tv'
     chain = build(pre, rng)
@@ -254,7 +259,7 @@ def main():
     def one_frame(ch):
         return run(['ffmpeg', '-v', 'error', '-nostdin', '-i', src, '-frames:v', '1', '-filter_complex',
                     ch + post + 'format=yuv420p[v]', '-map', '[v]', '-f', 'null', '-'], cwd=tmpdir)
-    rc, _, err = one_frame('[0:v:0]%sscale=in_color_matrix=bt709:in_range=%s,format=gbrp,' % (pre, rng))
+    rc, _, err = one_frame(entry(pre, rng))
     if rc != 0:
         die('a origem não passou pela conversão de cor (a LUT não chegou a ser usada): %s'
             % (err.strip().splitlines() or ['sem mensagem'])[-1][:200])

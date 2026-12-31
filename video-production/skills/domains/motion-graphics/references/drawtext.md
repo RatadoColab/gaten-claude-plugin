@@ -89,6 +89,15 @@ def frac(s):
     return num(a) / num(b, 1.0) if num(b or 1) else 0.0
 
 
+def last_packet(f):
+    # Fim do último pacote de vídeo ou de som, em segundos: um cabeçalho com duração falsa não vale
+    _, out, _ = run(['ffprobe', '-v', 'error', '-show_entries', 'packet=codec_type,pts_time,duration_time:format=start_time', '-of', 'json', f])
+    d = json.loads(out or '{}')
+    ends = [num(p.get('pts_time')) + num(p.get('duration_time')) for p in d.get('packets', [])
+            if p.get('codec_type') in ('video', 'audio') and p.get('pts_time')]
+    return max(ends) - num(d.get('format', {}).get('start_time')) if ends else 0.0
+
+
 def track_end(f, info, st):
     # Fim da faixa em segundos, contado do começo do arquivo. MKV e WebM não têm duração por faixa:
     # vale a etiqueta DURATION e, sem ela, o último pacote
@@ -394,8 +403,16 @@ def main():
         rate = min(STD_FPS, key=lambda r: abs(frac(r) - want))
         if not abs(frac(rate) - want) <= 0.005:   # também recusa nan
             die('--fps %s: usar o destino do inventário, um destes: %s' % (a.fps, ', '.join(STD_FPS)))
-        if aus:   # tela parada no fim: o som pode ir além do último quadro
-            total = max(total, track_end(a.origem, info, aus[0]))
+    hold = ''
+    if a.modo == 'abertura':   # tela parada no fim: o som pode ir além do último quadro, que então se repete
+        real = last_packet(a.origem)
+        if real and total > real + 1.0:
+            die('o cabeçalho diz %.1f s, mas o último quadro ou som está em %.1f s: arquivo cortado ou adulterado' % (total, real))
+        som = track_end(a.origem, info, aus[0]) if aus else 0.0
+        if real:
+            som = min(som, real)
+        if a.fps or som > total + 0.05:
+            total, hold = max(total, som), ',tpad=stop=-1:stop_mode=clone'
     seek, clip = 0.0, total
     if a.modo == 'abertura':
         if a.inicio is not None:
@@ -492,7 +509,6 @@ def main():
         else:
             graph = still + ',split=2[s][b];[s]trim=end_frame=%d[still];[b]gblur=sigma=%d,eq=brightness=-0.25:contrast=0.55:saturation=0.8[base];' % (nd, max(10, side // 30))
         graph += chain + '%s[still]xfade=transition=fade:duration=%.4f:offset=%.4f,setsar=1,format=yuv420p[card];' % (cur, nd / frac(rate), (n - nd) / frac(rate))
-        hold = ',tpad=stop=-1:stop_mode=clone' if a.fps else ''
         graph += '[0:v:0]fps=%s:start_time=0%s,trim=end=%.4f,%s[main];' % (rate, hold, clip, square)
         cmd += ['-i', a.origem, '-t', '1', '-i', a.origem] + inputs
         if aus:

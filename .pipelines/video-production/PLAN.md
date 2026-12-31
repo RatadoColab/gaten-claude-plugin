@@ -44,7 +44,7 @@ Portão: aprovado em 2026-12-22
 | PR, merge, bump de versão, tag, issues no GitHub | Não autorizados: só a pedido do André |
 | Gasto externo | Nenhum. Tokens: não medido |
 | Enfraquecer oráculo | — motivo: nenhum caminho autorizado |
-| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77) |
+| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79) |
 
 ## Fases em visão geral
 
@@ -794,3 +794,19 @@ Pontos a validar com o André no portão:
 - Opções: A) revisão antes, para os casos rodarem sobre o código final; B) a ordem da spec; C) só a revisão nesta sessão.
 - Decisão: A, do André, com 2 execuções por caso no lugar de 3. O mínimo de 2 aprovadas não muda, então o caso só passa com 2 de 2. `check-e2e.sh` ganha `--runs 2` (padrão: 3), e as provas da fase 20 passam a usá-lo.
 - Arquivos afetados: fase 20, `tools/check-e2e.sh`, `tools/tests/test-tools.sh`.
+
+## D79 — `new-edit` sem `Write` e `Edit` aprovados de antemão
+- Data: 2026-12-31
+- Origem: segurança (S3)
+- Descrição: com as duas na lista `allowed-tools`, o comando gravava em qualquer pasta sem perguntar.
+- Opções: A) tirar as duas; B) manter e registrar o risco como aceito.
+- Decisão: A, do André. D-17 da spec emendada, e o literal de `test-new-edit-frontmatter.sh` acompanha.
+- Arquivos afetados: `commands/new-edit.md`, `.claude/specs/video-production.md`, `tests/test-new-edit-frontmatter.sh`.
+
+## D80 — Correções da revisão final e das pendências P-014, P-016 e P-017
+- Data: 2026-12-31
+- Origem: revisão (R1 a R19, S1 a S8) e escolha do André (pendências)
+- Descrição: triagem em `notes/release-review-20.md`. A P-015 não foi escolhida e continua aberta.
+- Decisão: corrigir todos os achados antes da iteração `homolog`. Escolhas de comportamento: HDR é recusado nos efeitos, no corte e na estabilização, em vez de convertido ali (a conversão é da `color`); a legenda tradicional queimada em vertical ou quadrado usa linha de até 28 caracteres; FFmpeg com a CVE-2026-8461 gera aviso só para vídeo de terceiros, sem bloquear.
+- achado → teste: `tests/test-sources.sh`, que falha no código de `065bc2c`.
+- Arquivos afetados: skills `video-base`, `cutting`, `effects`, `export`, `color`, `captions`, `audio`, `quality`, `transcription` e `motion-graphics`; `new-edit`; hook; README do plugin; `check-evals.sh`; `tools/check-e2e.sh`.

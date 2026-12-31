@@ -68,6 +68,21 @@ n_audio = len(probe(src_a, 'a', 'stream=index'))
 if n_audio == 0: sys.exit('ERRO: o vídeo não tem faixa de áudio; nada a normalizar')
 if track >= n_audio: sys.exit('ERRO: --faixa %d não existe (o vídeo tem %d faixa(s) de áudio)' % (track, n_audio))
 if n_audio > 1: print('AVISO: o vídeo tem %d faixas de áudio; só a faixa %d entra na saída (dizer isso ao usuário)' % (n_audio, track))
+def ends(f, sel):  # começo e fim da faixa pelos pacotes; None sem tempos
+    rows = [r.split(',') for r in probe(f, sel, 'packet=pts_time,duration_time')]
+    ts = [(float(r[0]), float(r[1]) if len(r) > 1 and r[1] not in ('', 'N/A') else 0.0) for r in rows if r[0] not in ('', 'N/A')]
+    return (min(t for t, _ in ts), max(t + d for t, d in ts)) if ts else None
+def offsets(f, a):  # quanto o som começa e termina depois da imagem
+    v, s = ends(f, 'v:0'), ends(f, a)
+    return (s[0] - v[0], s[1] - v[1]) if v and s else None
+# Legenda: o MP4 só aceita texto como mov_text; legenda em imagem (PGS, DVD) fica de fora
+subs, sub_maps, sub_codec = probe(src_a, 's', 'stream=codec_name'), [], 'copy'
+if os.path.splitext(out)[1].lower() in ('.mp4', '.mov', '.m4v'):
+    sub_codec = 'mov_text'
+    keep = [n for n, c in enumerate(subs) if c.strip(',') in ('mov_text', 'subrip', 'ass', 'ssa', 'webvtt', 'text')]
+    if len(keep) < len(subs): print('AVISO: %d faixa(s) de legenda em imagem ficam de fora: o MP4 não aceita (dizer ao usuário)' % (len(subs) - len(keep)))
+else: keep = range(len(subs))
+for n in keep: sub_maps += ['-map', '0:s:%d' % n]
 chain = (pre + ',' if pre else '')
 rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', src_a, '-map', '0:a:%d' % track,
                   '-af', chain + 'loudnorm=I=%g:TP=%g:LRA=%g:print_format=json' % (target, peak, lra), '-f', 'null', '-'])
@@ -89,7 +104,7 @@ def second(i_target):
                                                  me['input_thresh'], me['target_offset']))
     if os.path.lexists(tmp): os.remove(tmp)
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-n', '-i', src_a, '-map', '0:v?', '-map', '0:a:%d' % track,
-           '-map', '0:s?', '-c:v', 'copy', '-c:s', 'copy', '-af', chain + ln + ',aresample=48000,asetpts=N/SR/TB+STARTPTS',
+           *sub_maps, '-c:v', 'copy', '-c:s', sub_codec, '-af', chain + ln + ',aresample=48000,asetpts=N/SR/TB+STARTPTS',
            '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]
     rc, _, err = run(cmd)
     if rc != 0:
@@ -113,7 +128,9 @@ rows = [(float(a), float(b)) for a, b in (g[:2] for g in gaps)]
 gap = max((b[0] - a[0] - a[1] for a, b in zip(rows, rows[1:])), default=0.0)
 rate = (probe(tmp, 'a:0', 'stream=sample_rate') or ['0'])[0]
 da, dv = (probe(tmp, 'a:0', 'stream=duration') or ['N/A'])[0], (probe(tmp, 'v:0', 'stream=duration') or ['N/A'])[0]
-sync = gap <= 0.005 and ('N/A' in (da, dv) or abs(float(da) - float(dv)) <= 0.05)
+o0, o1 = offsets(src_a, 'a:%d' % track), offsets(tmp, 'a:0')   # a origem pode já ter som mais curto ou atrasado: só não pode mudar
+sync = gap <= 0.005 and (not o0 or not o1 or all(abs(x - y) <= 0.05 for x, y in zip(o0, o1)))
+if o0 and abs(o0[1]) > 0.1: print('AVISO: na origem o som termina %.2f s %s da imagem; ficou assim (dizer ao usuário)' % (abs(o0[1]), 'antes' if o0[1] < 0 else 'depois'))
 ok = abs(i - target) <= 1.0 and tp <= -1.0 and rate == '48000' and sync
 print('sincronia: maior salto no áudio %.3f s; áudio %s s, vídeo %s s' % (gap, da, dv))
 print('final (ebur128=peak=true): %.1f LUFS (alvo %g), pico %.1f dBTP (aceito até -1,0), %s Hz, modo %s' % (i, target, tp, rate, mode))

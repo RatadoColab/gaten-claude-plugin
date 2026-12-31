@@ -99,6 +99,15 @@ def frac(s):
         return 0.0
 
 
+def last_packet(f):
+    # Fim do último pacote de vídeo ou de som, em segundos, contado do começo do arquivo
+    rc, out, _ = run(['ffprobe', '-v', 'error', '-show_entries', 'packet=codec_type,pts_time,duration_time:format=start_time', '-of', 'json', f])
+    d = json.loads(out) if rc == 0 and out.strip() else {}
+    ends = [float(p['pts_time']) + float(p.get('duration_time') or 0) for p in d.get('packets', [])
+            if p.get('codec_type') in ('video', 'audio') and p.get('pts_time')]
+    return max(ends) - float(d.get('format', {}).get('start_time') or 0) if ends else 0.0
+
+
 def parse_fps(s):
     x = frac(s if '/' in s else s.replace(',', '.') + '/1')
     best = min(STD_FPS, key=lambda r: abs(r - x))
@@ -174,6 +183,8 @@ def main():
     ext = os.path.splitext(out)[1].lower().lstrip('.')
     if ext != cont:
         die('destino %s pede .%s (saída: .%s)' % (a.destino, cont, ext))
+    if a.hw and (a.codec != 'h264' or cont != 'mp4'):
+        die('--hw só com H.264 em MP4: para H.265 ou AV1, tirar o --hw (codificação em software)')
     if a.tamanho and (a.codec != 'h264' or a.hw or cont != 'mp4'):
         die('tamanho-alvo só com H.264 em software (libx264) e MP4, em duas passadas')
 
@@ -188,6 +199,8 @@ def main():
             abr = YT_AUDIO.get(chans, 384)
         elif chans == 1:
             abr = abr // 2
+    is_rgb = v.get('color_space') == 'gbr' or str(v.get('pix_fmt')).startswith(('gbr', 'rgb', 'bgr'))
+    full_range = v.get('color_range') == 'pc' or str(v.get('pix_fmt')).startswith('yuvj')
     others = [s for s in info['streams'] if s.get('codec_type') not in ('video', 'audio')]
     extra_audio = len([s for s in info['streams'] if s.get('codec_type') == 'audio']) - (1 if aud else 0)
     dur = float(info['format'].get('duration') or v.get('duration') or 0)
@@ -219,6 +232,8 @@ def main():
         pass
     elif any(t in ('smpte2084', 'arib-std-b67', 'bt2020nc', 'bt2020c', 'bt2020') for t in known):
         die('origem HDR ou BT.2020 (%s): converter para SDR é da skill color (tonemap), não da exportação' % '/'.join(known))
+    elif is_rgb:
+        notes.append('origem em RGB: convertida para BT.709')
     elif not known:
         if w >= 1280 or h > 576:
             notes.append('origem sem marca de cor em HD: marcada BT.709 sem converter (o player já lê HD sem marca como BT.709)')
@@ -342,13 +357,25 @@ def main():
             if a.codec == 'h264':
                 gop = max(1, int(round((fps if vfr else (avg or fps)) / 2)))
                 vcodec += ['-bf', '2', '-g', str(gop), '-keyint_min', str(gop)]
-        if tag709 and str(v.get('pix_fmt')).startswith(('gbr', 'rgb', 'bgr')):
+        if tag709 and full_range and not is_rgb:
+            # celular grava em faixa cheia (yuvj420p): só o format não converte, e a saída seria reprovada
+            vf.append('scale=out_range=tv')
+            notes.append('faixa de cor cheia convertida para limitada')
+        if tag709 and is_rgb:
             # RGB sources are converted with the BT.709 matrix, matching the tag set below
             vf.append('scale=out_color_matrix=bt709:out_range=tv')
+        late = max(0.0, float(v.get('start_time') or 0) - float(info['format'].get('start_time') or 0))
+        if a.destino == 'youtube' and late > 0.02 and not a.previa:   # sem lista de edição, o atraso da imagem sumiria
+            vf += ['setpts=PTS-STARTPTS', 'tpad=start_duration=%.6f:start_mode=clone' % late]
         chain = vf + ['format=' + pix]
         if tag709:  # FFmpeg 7.1 ignores -color_primaries and -color_trc: the frames carry the tags
-            chain.append('setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709')
+            chain.append('setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709')
         to_cfr = vfr and (a.fps or cont != 'mov')
+        if to_cfr:   # uma duração falsa no cabeçalho faria o último quadro se repetir por horas
+            fim = last_packet(src)
+            if fim and full > fim + 1.0:
+                die('o cabeçalho diz %.1f s, mas o último quadro ou som está em %.1f s: arquivo cortado ou adulterado; '
+                    'refazer o contêiner antes (ffmpeg -n -i ORIGEM -c copy COPIA.mkv)' % (full, fim))
         if to_cfr:   # tela parada no fim: o último quadro se repete até o fim do som
             chain += ['fps=' + FPS_EXATO.get(fps, '%g' % fps), 'tpad=stop=-1:stop_mode=clone']
         vmap = ['-map', '0:v:0', '-vf', ','.join(chain)] + vcodec
@@ -373,6 +400,8 @@ def main():
         if a.destino == 'youtube':
             # O YouTube pede MP4 sem lista de edição: offsets negativos mantêm o vídeo começando em 0
             tail += ['-movflags', '+faststart+negative_cts_offsets', '-use_editlist', '0']
+            if aud:   # som que começa depois da imagem: o silêncio entra no lugar do atraso
+                amap += ['-af', 'aresample=48000:async=1:first_pts=0']
             notes.append('MP4 sem lista de edição (recomendação do YouTube); o áudio fica até 21 ms atrás do vídeo')
         elif cont in ('mp4', 'mov'):
             tail += ['-movflags', '+faststart']

@@ -23,12 +23,13 @@ if os.path.lexists(out):
 edl = json.load(open(edl_path, encoding='utf-8'))
 base = os.path.dirname(os.path.dirname(os.path.abspath(edl_path)))  # para caminho relativo
 nomes = list(edl['sources'])
-cmd, info = ['ffmpeg', '-nostdin', '-hide_banner', '-n'], {}
+cmd, info, rgb = ['ffmpeg', '-nostdin', '-hide_banner', '-n'], {}, {}
 for k in nomes:
     src = os.path.join(base, edl['sources'][k])   # caminho absoluto fica como está
     cmd += ['-i', src]
     p = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries',
-                                   'stream=codec_type,avg_frame_rate,r_frame_rate,start_time,channels:stream_disposition=attached_pic',
+                                   'format=start_time:stream=codec_type,avg_frame_rate,r_frame_rate,start_time,channels,pix_fmt,color_space,'
+                                   'color_transfer:stream_disposition=attached_pic',
                                    src], capture_output=True, text=True).stdout or '{}')
     vids = [s for s in p.get('streams', []) if s['codec_type'] == 'video'
             and not s.get('disposition', {}).get('attached_pic')]
@@ -36,7 +37,10 @@ for k in nomes:
         sys.exit('sem faixa de vídeo: %s' % src)
     taxa = vids[0]['avg_frame_rate'] if vids[0]['avg_frame_rate'] != '0/0' else vids[0]['r_frame_rate']
     n, d = taxa.split('/')
-    info[k] = (int(n) / int(d), float(vids[0].get('start_time') or 0),
+    if vids[0].get('color_transfer') in ('smpte2084', 'arib-std-b67'):
+        sys.exit('%s é HDR: converter antes para SDR com a skill color (hdr.md); aqui viraria 8 bits com marca de HDR' % src)
+    rgb[k] = vids[0].get('color_space') == 'gbr' or str(vids[0].get('pix_fmt')).startswith(('gbr', 'rgb', 'bgr'))
+    info[k] = (int(n) / int(d), max(0.0, float(vids[0].get('start_time') or 0) - float(p.get('format', {}).get('start_time') or 0)),
                next((s.get('channels') or 2 for s in p['streams'] if s['codec_type'] == 'audio'), 0))
 audio = all(v[2] for v in info.values())
 partes, pares, F = [], '', 0.03
@@ -45,18 +49,24 @@ for i, r in enumerate(edl['ranges']):
     fps, v0, _ = info[k]
     va = v0 + (round((a - v0) * fps) - 0.5) / fps   # meio quadro antes: pega o quadro inteiro
     vb = v0 + (round((b - v0) * fps) - 0.5) / fps
-    partes.append('[%d:v]trim=start=%.6f:end=%.6f,setpts=PTS-STARTPTS[v%d]' % (j, max(va, 0), vb, i))
+    falta = v0 - a if v0 - a > 0.5 / fps else 0   # a imagem começa depois do som: o primeiro quadro cobre a falta
+    cor = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,' if rgb[k] else ''
+    partes.append('[%d:v]%strim=start=%.6f:end=%.6f,setpts=PTS-STARTPTS%s[v%d]' % (
+        j, cor, max(va, 0), vb, ',tpad=start_duration=%.6f:start_mode=clone' % falta if falta else '', i))
     pares += '[v%d]' % i
     if audio:
         fade = min(F, (b - a) / 2)
-        partes.append('[%d:a]atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS,afade=t=in:d=%.3f,'
+        partes.append('[%d:a]aresample=48000:async=1:first_pts=0,atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS,afade=t=in:d=%.3f,'
                       'afade=t=out:st=%.6f:d=%.3f[a%d]' % (j, a, b, fade, b - a - fade, fade, i))
         pares += '[a%d]' % i
 escala = ",scale='if(gt(iw,ih),-2,720)':'if(gt(iw,ih),720,-2)'" if previa else ''
-g = ';'.join(partes) + ';%sconcat=n=%d:v=1:a=%d[vc]%s;[vc]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p%s[v]' % (
-    pares, len(edl['ranges']), 1 if audio else 0, '[a]' if audio else '', escala)
+g = ';'.join(partes) + ';%sconcat=n=%d:v=1:a=%d[vc]%s;[vc]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p%s%s[v]' % (
+    pares, len(edl['ranges']), 1 if audio else 0, '[a]' if audio else '', escala,
+    ',setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709' if all(rgb.values()) else '')
 cmd += ['-filter_complex', g, '-map', '[v]', '-c:v', 'libx264', '-crf', '20']
 cmd += ['-map', '[a]', '-c:a', 'aac', '-b:a', '%dk' % max(192, 64 * max(v[2] for v in info.values())), '-ar', '48000'] if audio else []
+if all(rgb.values()):   # RGB convertido: a marca diz com que matriz
+    cmd += ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
 cmd += ['-movflags', '+faststart', out]
 rc = subprocess.run(cmd).returncode
 if rc != 0 and os.path.exists(out):

@@ -15,7 +15,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   echo "ERRO: python3 é necessário para o check-evals.sh"; exit 2
 fi
 
-exec python3 - "$@" <<'PY'
+exec python3 -I - "$@" <<'PY'
 import fnmatch, json, math, os, re, subprocess, sys
 
 VIDEO_EXT = ('.mp4', '.mov', '.mkv', '.webm', '.m4v', '.avi', '.mts', '.mxf', '.gif')

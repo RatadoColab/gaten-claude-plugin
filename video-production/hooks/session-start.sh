@@ -245,6 +245,14 @@ case "$py" in
   "0 1") fw=não; wx=sim ;;
   *) fw=não; wx=não ;;
 esac
+# The plugin's own virtual environment, where the README installs the engines: only looked at, never run
+venv="${HOME:-}/.cache/video-production/venv"
+if [ -n "${HOME:-}" ] && [ -d "$venv" ]; then
+  for d in "$venv"/lib/python*/site-packages "$venv"/Lib/site-packages; do
+    [ -d "$d/faster_whisper" ] && fw=sim
+    [ -d "$d/whisperx" ] && wx=sim
+  done
+fi
 
 msg="video-production: $videos vídeo(s); $ff; filtros:$filters_txt; encoders:$encoders_txt; ferramentas:$tools_txt; python: faster_whisper=$fw whisperx=$wx; remotion=$remotion"
 

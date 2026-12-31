@@ -54,3 +54,11 @@ echo "export PATH=\"$(brew --prefix ffmpeg-full)/bin:\$PATH\"" >> ~/.zprofile
 Num Mac que já tem o `ffmpeg` comum e onde falta `subtitles`, `drawtext`, `vidstabdetect` ou `zscale`: oferecer a `ffmpeg-full`, além da alternativa da matriz.
 
 O FFmpeg do `apt` no Ubuntu 24.04 é o 6.1 (suportado, sem o filtro `whisper`). Antes de oferecer o `apt`, conferir `VERSION_ID` em `/etc/os-release`: se o pacote da distribuição for anterior a 6.1, oferecer a compilação estática. Para 8.x ou 9.x no Linux, há as compilações estáticas indicadas em `ffmpeg.org/download.html`; oferecer, não baixar.
+
+## Falhas de segurança conhecidas
+
+Abrir um vídeo já é rodar o decodificador dele. A CVE-2026-8461 (codec MagicYUV) permite que um arquivo preparado grave fora da memória reservada. Está corrigida nas versões 8.1.2 e 7.1.5; não achei confirmação para o ramo 6.1 (conferido em 2026-12-31). Pacote de distribuição pode trazer a correção com um número antigo: vale o aviso de segurança dela.
+
+- Vídeo do próprio usuário: seguir, sem aviso.
+- Vídeo que veio de terceiros e FFmpeg anterior a essas versões: avisar numa frase e recomendar atualizar antes, sem bloquear.
+- `codec_name` `magicyuv` nessas versões: parar antes de extrair quadros e perguntar. Celular e gravador de tela não gravam nesse codec.

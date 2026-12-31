@@ -97,18 +97,20 @@ def item(name, verdict, text):
 m = re.findall(r'Multi frame detection: TFF:\s*(\d+) BFF:\s*(\d+) Progressive:\s*(\d+) Undetermined:\s*(\d+)', ff('idet'))
 tff, bff, prog, und = map(int, m[-1]) if m else (0, 0, 0, 0)
 total = tff + bff + prog + und
-item('entrelaçamento', 'SIM' if total and (tff + bff) / total > 0.5 else 'não',
+item('entrelaçamento', 'não medido' if not total else 'SIM' if (tff + bff) / total > 0.5 else 'não',
      'idet: %d TFF, %d BFF, %d progressivos, %d indefinidos; campo declarado: %s'
      % (tff, bff, prog, und, s.get('field_order', 'nenhum')))
 # Ruído: PSNR (luma) entre o quadro e ele mesmo com mediana 3x3; muito pixel isolado baixa o número
-m = re.findall(r'PSNR y:([0-9.]+|inf)', ff('%s,split[a][b];[b]median=radius=1[c];[a][c]psnr' % sel))
-noise = float(m[-1]) if m and m[-1] != 'inf' else 99.0
-item('ruído', 'SIM' if noise < 30 else ('talvez' if noise < 36 else 'não'),
+m = re.findall(r'PSNR y:([0-9.]+|inf)', ff('%s,format=yuv420p,split[a][b];[b]median=radius=1[c];[a][c]psnr' % sel))
+noise = (99.0 if m[-1] == 'inf' else float(m[-1])) if m else None
+if noise is None: item('ruído', 'não medido', 'o filtro psnr não respondeu')
+else: item('ruído', 'SIM' if noise < 30 else ('talvez' if noise < 36 else 'não'),
      'diferença para mediana 3x3: %.1f dB; abaixo de 30 é ruído provável, de 30 a 36 conferir nos quadros' % noise)
 # Borrão: blurdetect (0 = nítido)
 m = re.findall(r'blur mean:\s*([0-9.]+)', ff('%s,blurdetect' % sel))
+if not m: item('borrão', 'não medido', 'o filtro blurdetect não respondeu')
 blur = float(m[-1]) if m else 0.0
-item('borrão', 'SIM' if blur > 8 else 'não', 'blurdetect %.1f; acima de 8 é borrão provável' % blur)
+if m: item('borrão', 'SIM' if blur > 8 else 'não', 'blurdetect %.1f; acima de 8 é borrão provável' % blur)
 # Compressão: bits por pixel por quadro
 bpp = rate / (w * h * fps) if rate and fps else 0.0
 limit = 0.015 if codec in ('hevc', 'vp9', 'av1') else 0.03  # codecs modernos comprimem melhor
@@ -153,7 +155,9 @@ print('Diagnóstico de %s: %dx%d, %s fps, %s, %.1f s' % (os.path.basename(src), 
 print('\n'.join(lines))
 print('Quadros para conferir: %s' % (', '.join(shots) or 'nenhum'))
 if found and 'entrelaçamento' in found: print('Entrelaçado: desentrelaçar primeiro e diagnosticar de novo o resultado (o pente engana a medida de ruído).')
-verdict = 'DEFEITOS: ' + ', '.join(found) if found else 'SEM DEFEITO' if not check else ''
+image = {'entrelaçamento', 'ruído', 'borrão'} & set(unmeasured)
+if len(image) == 3: sys.exit('ERRO: nenhum quadro pôde ser medido: o vídeo não decodifica; não dizer que está sem defeito')
+verdict = 'DEFEITOS: ' + ', '.join(found) if found else 'INCONCLUSIVO' if image else 'SEM DEFEITO' if not check else ''
 if check: verdict += ('; ' if verdict else '') + 'A CONFERIR NOS QUADROS: ' + ', '.join(check)
 print('RESULTADO: ' + verdict + ('; não medido: ' + ', '.join(unmeasured) if unmeasured else ''))
 ```

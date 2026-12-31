@@ -1,7 +1,7 @@
 ---
 description: Guided video edit from start to finish with FFmpeg - inventory, up to 4 closed questions, a plain-language plan, explicit approval, preview, self-check, final render and a report with the measured numbers. The source file never changes and nothing is rendered before the plan is approved.
 argument-hint: <pasta-ou-arquivo> [o que você quer]
-allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion]
+allowed-tools: [Read, Grep, Glob, AskUserQuestion]
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,7 @@ Regras que nunca mudam:
 - **O arquivo de origem nunca muda.**
 - **Nada é instalado nem baixado** sem um sim só para isso; o sim ao plano não cobre.
 - **No máximo 3 correções** na edição inteira, prévia e final somadas (passo 7).
-- `ffprobe`, `ffmpeg` e `python3` seguem o pedido normal de permissão do Claude Code: avisar disso numa frase **antes** do primeiro comando do inventário, dizendo que são medidas e que nada é editado ainda. Permissão negada é resposta: parar e perguntar, sem outro caminho. O `ffprobe` só lê: nunca com `-o`, `-report`, `-f lavfi` ou endereço de rede, que gravam arquivo ou acessam a rede.
+- `ffprobe`, `ffmpeg`, `python3` e a gravação de arquivos seguem o pedido normal de permissão do Claude Code: avisar disso numa frase **antes** do primeiro comando do inventário, dizendo que são medidas e que nada é editado ainda. Permissão negada é resposta: parar e perguntar, sem outro caminho. O `ffprobe` só lê: nunca com `-o`, `-report`, `-f lavfi` ou endereço de rede, que gravam arquivo ou acessam a rede.
 
 ## 1. Entrada
 
@@ -75,6 +75,8 @@ Rodar só as etapas do plano, **nesta ordem**, com os scripts das skills. Cada u
 6. **Som** (`audio`): limpeza, música e `loudnorm` no alvo do destino, com `--pico -2` (a exportação codifica o som mais uma vez). Sem faixa de áudio, pular.
 7. **Legenda queimada** (`captions`): a última coisa desenhada.
 8. **Exportação** (`export`), depois da prévia aprovada na conferência: encerra o fluxo.
+
+Origem HDR (`color_transfer` `smpte2084` ou `arib-std-b67`): antes da etapa 1, a conversão para SDR da skill `color`; os outros scripts recusam HDR.
 
 Origem VFR: a primeira etapa que deixa o fps constante (passada antes do corte ou da junção, ou a abertura) usa o fps de destino do inventário; sem nenhuma delas no plano, a exportação leva `--fps`.
 

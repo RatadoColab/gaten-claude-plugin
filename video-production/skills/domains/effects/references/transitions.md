@@ -209,7 +209,12 @@ def main():
             die('sem vídeo: %s' % f)
         v = vs[0]
         aus = [s for s in info['streams'] if s.get('codec_type') == 'audio']
-        dur = frac(v.get('duration', '0') + '/1') or float(info['format'].get('duration', 0))
+        if v.get('color_transfer') in ('smpte2084', 'arib-std-b67'):
+            die('%s é HDR: converter antes para SDR com a skill color (hdr.md); aqui viraria 8 bits com marca de HDR' % f)
+        # a imagem pode começar depois do som: a duração conta do começo do arquivo
+        late = max(0.0, float(v.get('start_time') or 0) - float(info['format'].get('start_time') or 0))
+        dur = frac(v.get('duration', '0') + '/1')
+        dur = dur + late if dur else float(info['format'].get('duration', 0))
         fps = frac(v.get('avg_frame_rate')) or frac(v.get('r_frame_rate'))
         clips.append({'pre': rgb_prefix(v), 'f': f, 'v': v, 'dims': display_dims(v), 'dur': dur, 'fps': fps,
                       'ch': max([int(s.get('channels') or 0) for s in aus] or [0]), 'audio': bool(aus),
@@ -239,7 +244,8 @@ def main():
         cw, ch = (int(c['v']['height']), int(c['v']['width'])) if rotation(c['v']) in (90, 270) else (int(c['v']['width']), int(c['v']['height']))
         # pixel não quadrado (SAR diferente de 1, como 1440x1080 em HDV): primeiro para pixels quadrados no tamanho exibido
         square = '' if (cw, ch) == (sw, sh) else 'scale=%d:%d:flags=lanczos,setsar=1,' % (even(sw), even(sh))
-        if (cw, ch) != (W, H) or a.previa:
+        now = (even(sw), even(sh)) if square else (cw, ch)   # tamanho depois do acerto do pixel
+        if now != (W, H) or a.previa:
             if a.encaixe == 'corte':
                 s = max(W / sw, H / sh)
                 fit = 'scale=%d:%d:flags=lanczos,crop=%d:%d' % (even(sw * s), even(sh * s), W, H)
@@ -259,10 +265,11 @@ def main():
         fit = square + fit
         if abs(c['fps'] - fps) > 0.01:
             notes.append('%s: %.3f fps → %s fps' % (os.path.basename(c['f']), c['fps'], fps_s))
-        # setpts vem antes do fps: no FFmpeg 7.1, depois dele apaga a taxa constante que o xfade exige
-        parts.append('[%d:v:0]%ssetpts=PTS-STARTPTS,fps=%s,%s,setsar=1,format=yuv420p,settb=AVTB[v%d]' % (i, c['pre'], fps_s, fit, i))
+        # start_time=0 e first_pts=0 guardam o atraso de uma faixa em relação à outra; sem setpts depois do fps:
+        # no FFmpeg 7.1, ele apaga a taxa constante que o xfade exige
+        parts.append('[%d:v:0]%sfps=%s:start_time=0,%s,setsar=1,format=yuv420p,settb=AVTB[v%d]' % (i, c['pre'], fps_s, fit, i))
         if c['audio']:
-            parts.append('[%d:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=%s,'
+            parts.append('[%d:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=%s,'
                          'atrim=0:%.6f,apad=whole_dur=%.6f,asetpts=PTS-STARTPTS[a%d]' % (i, layout, c['dur'], c['dur'], i))
         else:
             parts.append('anullsrc=r=48000:cl=%s,atrim=0:%.6f,asetpts=PTS-STARTPTS[a%d]' % (layout, c['dur'], i))

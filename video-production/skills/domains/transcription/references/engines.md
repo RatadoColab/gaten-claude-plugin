@@ -20,10 +20,10 @@ Todo motor recebe um WAV mono de 16 kHz, a taxa que o Whisper usa, extraído par
 
 ```bash
 mkdir -p .video-production-tmp && rm -f ".video-production-tmp/aula-16k.wav" && ffmpeg -n -nostdin -v error \
-  -i "./aula.mp4" -map 0:a:0 -ac 1 -ar 16000 -c:a pcm_s16le ".video-production-tmp/aula-16k.wav" && echo ok
+  -i "./aula.mp4" -map 0:a:0 -af "aresample=16000:async=1:first_pts=0" -ac 1 -ar 16000 -c:a pcm_s16le ".video-production-tmp/aula-16k.wav" && echo ok
 ```
 
-O `rm -f` antes é obrigatório: com `-n`, o FFmpeg não regrava um WAV que sobrou de outra execução e mesmo assim sai com 0, e o texto de um áudio antigo iria para o cache do vídeo novo. O `./` antes do nome evita que um nome com `:` (`aula: parte 1.mp4`) seja lido como protocolo; com caminho absoluto, não precisa. Sem faixa de áudio (`-map 0:a:0` falha com "matches no streams"): não há fala para transcrever. Vídeo com várias faixas de áudio: perguntar qual tem a fala (ou usar a primeira e dizer isso), usar `-map 0:a:N` e passar `--faixa N` ao script. Apagar o WAV depois de gravar o JSON.
+O `aresample` com `first_pts=0` guarda o atraso de um áudio que começa depois da imagem; sem ele, todas as palavras sairiam adiantadas. O `rm -f` antes é obrigatório: com `-n`, o FFmpeg não regrava um WAV que sobrou de outra execução e mesmo assim sai com 0, e o texto de um áudio antigo iria para o cache do vídeo novo. O `./` antes do nome evita que um nome com `:` (`aula: parte 1.mp4`) seja lido como protocolo; com caminho absoluto, não precisa. Sem faixa de áudio (`-map 0:a:0` falha com "matches no streams"): não há fala para transcrever. Vídeo com várias faixas de áudio: perguntar qual tem a fala (ou usar a primeira e dizer isso), usar `-map 0:a:N` e passar `--faixa N` ao script. Apagar o WAV depois de gravar o JSON.
 
 ## Há fala?
 
@@ -59,6 +59,9 @@ while argv:
         track = int(argv.pop(0))
     else: args.append(a)
 video, wav, lang, model, device = args[:5]
+# o faster-whisper abre uma pasta com esse nome antes de procurar no cache: seria um modelo posto no projeto
+if not os.path.isabs(model) and os.path.lexists(model):
+    sys.exit('ERRO: existe "%s" nesta pasta, e o motor o abriria como modelo; avisar o usuário e rodar de outra pasta' % model)
 h = hashlib.sha256()
 with open(video, 'rb') as fh:
     for block in iter(lambda: fh.read(1 << 20), b''):
@@ -90,8 +93,9 @@ if out_dir is None:
 if out_dir != dirs[0]:
     print('AVISO: sem escrita ao lado do vídeo; o JSON vai para %s' % out_dir)
 import site
-# o -I esconde o que o usuário instalou com pip --user ou pôs no PYTHONPATH: volta logo depois da biblioteca padrão
-at = next((i for i, p in enumerate(sys.path) if p.endswith(('site-packages', 'dist-packages'))), len(sys.path))
+# o -I esconde o que o usuário instalou com pip --user ou pôs no PYTHONPATH: volta logo depois da biblioteca padrão;
+# num ambiente virtual, só no fim, para um pacote antigo de fora não passar na frente dos do ambiente
+at = len(sys.path) if sys.prefix != sys.base_prefix else next((i for i, p in enumerate(sys.path) if p.endswith(('site-packages', 'dist-packages'))), len(sys.path))
 sys.path[at:at] = [p for p in os.environ.get('PYTHONPATH', '').split(os.pathsep) + [site.getusersitepackages()] if os.path.isabs(p)]
 import wave
 import numpy as np
@@ -102,6 +106,8 @@ with wave.open(wav, 'rb') as wf:
         sys.exit('ERRO: o áudio precisa ser WAV de 16 kHz, mono, 16 bits (extrair como acima)')
     audio = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
 m = WhisperModel(model, device=device, compute_type='int8' if device == 'cpu' else 'float16')
+try: heard, prob = m.detect_language(audio, vad_filter=True)[:2]   # com language=, o transcribe só repete o pedido
+except Exception: heard, prob = '?', 0.0
 segs_it, info = m.transcribe(audio, language=lang, vad_filter=True, word_timestamps=True)
 segs, words = [], []
 for s in segs_it:
@@ -124,12 +130,15 @@ try:
     os.chmod(tmp, 0o644); os.replace(tmp, out)
 except BaseException:
     os.unlink(tmp); raise
-print('gravado %s: %d segmentos, %d palavras (idioma ouvido: %s)' % (out, len(segs), len(words), info.language))
+print('gravado %s: %d segmentos, %d palavras (idioma ouvido: %s, %.0f%%)' % (out, len(segs), len(words), heard, 100 * prob))
+if heard != '?' and heard.split('-')[0] != lang.split('-')[0].lower() and prob >= 0.5:
+    print('AVISO: a fala parece estar em "%s", e a transcrição foi pedida em "%s": confirmar com o usuário' % (heard, lang))
 ```
 
 - Se o modelo não está no cache do Hugging Face, o `WhisperModel(...)` **baixa** o modelo. Só rodar o script depois do sim do usuário ao download (`models.md`). Para conferir antes, sem baixar: `WhisperModel(model, local_files_only=True)` falha se o modelo não está no disco.
 - Com `cuda`, se der erro de biblioteca CUDA (cuBLAS, cuDNN), rodar o mesmo modelo em `cpu` e avisar que fica bem mais lento. Trocar para o `small` só se ele já estiver no disco (conferir com `local_files_only=True`) ou depois de um novo sim do usuário ao download dele, com tamanho e destino: o sim ao `large-v3-turbo` não cobre o `small`.
-- `info.language` e `info.language_probability` dizem o idioma que o modelo ouviu: se for outro, avisar o usuário (o idioma pedido pode estar errado).
+- `idioma ouvido` vem de uma detecção à parte, no começo da fala (`detect_language`); `info.language` só repete o idioma pedido. Com o `AVISO:` de outro idioma, confirmar com o usuário antes de usar o texto e, se for o caso, transcrever de novo com o idioma certo.
+- O nome do modelo é relativo: uma pasta `small/` no projeto seria aberta como modelo, com texto trocado ou arquivo malicioso. O script recusa; no `whisperx` e no teste com `local_files_only`, rodar de fora da pasta do projeto.
 
 ## whisperx
 

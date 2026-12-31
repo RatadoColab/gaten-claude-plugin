@@ -19,9 +19,11 @@ Chão de ruído a menos de 20 dB do nível médio (RMS) indica ruído audível. 
 4. Normalização só se foi pedida (`loudness.md`, nesta pasta): o `--filtros` do script recebe a cadeia acima. Pedido só de ruído mantém o volume:
 
 ```bash
-ffmpeg -nostdin -n -i "./aula.mp4" -map "0:v?" -map 0:a:0 -map "0:s?" -c:v copy -c:s copy \
+ffmpeg -nostdin -n -i "./aula.mp4" -map "0:v?" -map 0:a:0 -map "0:s?" -c:v copy -c:s mov_text \
   -af "highpass=f=80,afftdn=nr=12:nf=-30" -ar 48000 -c:a aac -b:a 192k -movflags +faststart "edit/aula-sem-ruido.mp4"
 ```
+
+`-c:s mov_text`: o MP4 não aceita SRT nem ASS copiados. Legenda em imagem (`hdmv_pgs_subtitle`, `dvd_subtitle`) não converte: tirar o `-map "0:s?"` e avisar. Saída em MKV: `-c:s copy`.
 
 ## Sem modelo do `arnndn`
 

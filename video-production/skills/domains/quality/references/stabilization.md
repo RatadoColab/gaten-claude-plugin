@@ -91,11 +91,13 @@ def run(cmd, cwd=None):
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd)
     return p.returncode, p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
 def probe(f):
-    rc, o, e = run(['ffprobe', '-v', 'error', '-count_packets', '-select_streams', 'v:0', '-show_entries',
-                    'stream=nb_read_packets,duration:format=duration', '-of', 'json', f])  # quadros = pacotes de vídeo
+    rc, o, e = run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries',
+                    'stream=nb_read_frames,duration,color_transfer:format=duration', '-of', 'json', f])  # quadros exibidos: um corte sem recodificar guarda pacotes a mais
     if rc != 0: sys.exit('ERRO: ffprobe falhou em %s: %s' % (os.path.basename(f), e.strip()[:200]))
     d = json.loads(o); st = (d.get('streams') or [{}])[0]
-    return int(st.get('nb_read_packets') or 0), float(st.get('duration') or d.get('format', {}).get('duration') or 0)
+    if st.get('color_transfer') in ('smpte2084', 'arib-std-b67'):
+        sys.exit('ERRO: a origem é HDR: converter antes para SDR com a skill color (hdr.md); aqui viraria 8 bits com marca de HDR')
+    return int(st.get('nb_read_frames') or 0), float(st.get('duration') or d.get('format', {}).get('duration') or 0)
 filters = run(['ffmpeg', '-hide_banner', '-filters'])[1]
 has = lambda f: re.search(r'^\s*\S+\s+%s\s' % re.escape(f), filters, re.M) is not None
 vidstab = has('vidstabdetect') and has('vidstabtransform')
@@ -146,7 +148,7 @@ if vidstab:
 else:
     vf = pre + 'deshake=rx=64:ry=64:edge=mirror' + post
     method = 'deshake (sem vidstabdetect e vidstabtransform neste FFmpeg: qualidade menor que a do vidstab)'
-part = os.path.join(tmpdir, os.path.basename(out))
+part = os.path.join(tmpdir, 'estabilizar-%d%s' % (os.getpid(), os.path.splitext(out)[1]))  # nunca o nome de uma entrada
 if os.path.lexists(part): os.remove(part)
 rc, o, e = run(['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-i', src, '-map', '0:v:0', '-map', '0:a?',
                 '-vf', vf + scale + ',format=yuv420p', '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '18',
@@ -175,5 +177,6 @@ elif not vidstab:
 if ok:
     shutil.move(part, out); print('OK: ' + out)
 else:
-    os.replace(part, part + '.rejeitado'); print('PROBLEMA: saída reprovada, ficou em ' + part + '.rejeitado'); sys.exit(1)
+    rej = os.path.join(tmpdir, os.path.basename(out) + '.rejeitado'); os.replace(part, rej)
+    print('PROBLEMA: saída reprovada, ficou em ' + rej); sys.exit(1)
 ```

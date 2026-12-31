@@ -42,7 +42,7 @@ Faça os passos nesta ordem. O FFmpeg e o Python vêm antes, porque o plugin os 
 | Windows | `winget install -e --id Gyan.FFmpeg` |
 | AlmaLinux | `sudo dnf install ffmpeg`, depois de ligar os repositórios (abaixo) |
 
-**No AlmaLinux**, o FFmpeg vem do RPM Fusion, que precisa dos repositórios EPEL e CRB. A página oficial, com mais detalhes, é <https://rpmfusion.org/Configuration>.
+**No AlmaLinux**, o FFmpeg vem do RPM Fusion, que precisa dos repositórios EPEL e CRB. A página oficial, com mais detalhes, é <https://rpmfusion.org/Configuration>. O `--nogpgcheck` vale só para o pacote que instala a chave do RPM Fusion; o que vier depois já é conferido com ela.
 
 ```bash
 sudo dnf install epel-release
@@ -155,8 +155,8 @@ O Claude mostra o comando e o tamanho quando um deles fizer falta, e espera o se
 
   No Windows, o segundo comando é `~/.cache/video-production/venv/Scripts/python.exe -I -m pip install faster-whisper`. Na primeira transcrição, ele baixa o modelo de fala `small` (cerca de 490 MB), também com o seu sim.
 - **`whisperx`** (transcrição com tempo por palavra mais preciso; traz o PyTorch, de vários GB): no mesmo ambiente, trocando `faster-whisper` por `whisperx` no segundo comando (`-m pip install whisperx`). Ele só aceita Python de 3.10 a 3.13 (conferido em 2026-12-30). No macOS, onde o `python` do Homebrew pode ser mais novo, instale o `python@3.13` e crie o ambiente com `python3.13 -m venv`.
-- **`auto-editor`** (outra forma de tirar silêncios): `brew install auto-editor` no macOS, ou `python3 -m pip install auto-editor`.
-- **`scenedetect`** (PySceneDetect, separa cenas): `python3 -m pip install scenedetect`.
+- **`auto-editor`** (outra forma de tirar silêncios): `brew install auto-editor` no macOS, ou `cd ~ && python3 -m pip install auto-editor`.
+- **`scenedetect`** (PySceneDetect, separa cenas): `cd ~ && python3 -m pip install scenedetect`.
 
 O `pip` do sistema é bloqueado no Ubuntu 24.04, no Debian 12 ou mais novo e no Python do Homebrew. Neles, instale o `auto-editor` e o `scenedetect` com o `pipx`:
 

@@ -53,6 +53,7 @@ Os scripts Python moram dentro dos `references/*.md`; o Claude grava o que vai u
 - **Skill enxuta:** `SKILL.md` com alvo de 1.500 palavras e teto de 2.000, blocos de código de até 7 linhas; o resto em `references/`. Uma informação mora num lugar só.
 - **Script isolado:** todo comando de script leva `python3 -I`, e todo `python -c` e `-m venv` também: sem isso, o Python carrega um `json.py` posto na pasta do projeto. O `-I` esconde o que o usuário instalou com `pip --user` ou pôs no `PYTHONPATH`: script que importa biblioteca opcional põe essas pastas de volta, como o `titulo.py` (`drawtext.md`).
 - **Script que grava em `.video-production-tmp/`** recusa a pasta quando ela é um link e apaga o nome fixo antes de gravar; as entradas passam por `os.path.abspath` (nome com `:` não vira protocolo de rede). `tests/test-security.sh` cobre isso; script novo entra lá.
+- **Origem difícil** (faixa que começa atrasada, faixa cheia, HDR, RGB, pixel não quadrado, duração falsa, tela parada no fim): `tests/test-sources.sh`; script novo que lê vídeo entra nos casos que se aplicam a ele.
 - **Idioma:** corpo em português; `description` em inglês nas skills base e de domínio, em português no router.
 - **Sem mídia no repositório:** nem vídeo, áudio, fonte, modelo ou LUT. Os testes geram os próprios vídeos.
 

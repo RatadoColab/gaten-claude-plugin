@@ -8,6 +8,7 @@ O inventário vem antes de todo plano. Ele também é a resposta inteira de um p
 |---|---|---|
 | Duração | `format=duration` | em segundos; arredondar para o usuário (8,0 s) |
 | Codec de vídeo e de áudio | `stream=codec_name` | `h264`, `hevc`, `aac`, `opus`… |
+| Transferência de cor | `stream=color_transfer` | `smpte2084` ou `arib-std-b67` é HDR: converter para SDR (skill `color`) antes de qualquer outra etapa |
 | Resolução | `stream=width,height` | **sem** a rotação: ver "Rotação" |
 | Formato de pixel | `stream=pix_fmt` | fora de `yuv420p` pode não tocar em todo aparelho |
 | fps declarado | `stream=r_frame_rate,avg_frame_rate` | frações (`30000/1001` = 29,97); o cabeçalho pode errar: ver "VFR × CFR" |
@@ -60,7 +61,7 @@ ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "
 - "quadros sem tempo": comum em AVI, que não guarda o tempo de todos os pacotes. Repetir com `frame=best_effort_timestamp_time` no lugar de `packet=pts_time` (decodifica, é mais lento); sem isso, a conta sairia errada. Se o aviso continuar, vale o cabeçalho, e o inventário diz que a taxa não foi medida.
 - **Tela parada no fim**: se a duração do arquivo passa do último quadro em mais de 0,1 s, a imagem acaba antes do som. Na passada para CFR, repetir o último quadro pelo tempo que falta: `-vf "fps=<fps>,tpad=stop_mode=clone:stop_duration=<duração menos o último quadro>"` no lugar de `-fps_mode cfr -r <fps>`.
 
-Antes de `concat`, `xfade`, `trim` e de qualquer script que corte, normalizar VFR para CFR, com um único fps para todas as entradas (o destino medido ou o que a entrega pede), numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia do filtergraph. Depois da passada, os scripts das skills leem do intermediário o fps certo; no original, leriam o declarado.
+Antes de `concat`, `xfade`, `trim`, velocidade, transição, zoom, estabilização e de qualquer script que corte, normalizar VFR para CFR, com um único fps para todas as entradas (o destino medido ou o que a entrega pede), numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia do filtergraph. Depois da passada, os scripts das skills leem do intermediário o fps certo; no original, leriam o declarado.
 
 ## Modelo de relatório para o usuário
 

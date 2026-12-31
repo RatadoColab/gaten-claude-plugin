@@ -61,3 +61,21 @@ Prova manual do inventário (critério 3 da fase): o André conferiu a análise 
 | Celular: pausas | 13 | 13, medidas com o som inteiro |
 
 Só medidas: nenhum vídeo real foi editado.
+
+# Homologação na workstation (fase 20, 2026-12-31)
+
+FFmpeg 8.1.4 compilado com whisper.cpp; `faster-whisper` 1.2.1 no ambiente do plugin; `ggml-small.bin` e VAD Silero 5.1.2 (SHA-256 conferidos).
+
+## Transcrição real do F11 (voz do `espeak-ng`, 8,7 s, 4 frases, 3 pausas de 0,8 s)
+
+| Medida | Filtro `whisper` | `faster-whisper` |
+|---|---|---|
+| Tempo de execução | 3,2 s | 2,3 s |
+| Segmentos | 3 (a 2ª e a 3ª frase vieram juntas) | 4 |
+| Texto | as 4 frases certas | 3 certas; "Agora vem a segunda" virou "Adoro também a segunda" |
+| Tempo por palavra | não tem, como a skill diz | 23 palavras |
+| Cache repetido | não testado | recusa e manda reaproveitar |
+
+- O SRT do filtro no 8.1.4 numera as legendas 0, 1, 1; o `srt_to_json.py` lê certo.
+- O fim da palavra antes da pausa vem esticado ("teste." até 2,40 s, com o silêncio começando em 1,73 s): confirma a regra de conferir o corte com `silencedetect`.
+- Voz sintética: o erro de texto não mede a precisão com fala humana.

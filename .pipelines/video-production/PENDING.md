@@ -68,7 +68,8 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: André decide. Sugestão: junto com a P-012.
 - Pronto quando: o F16 exportado sai no fps de destino do inventário, com a nota de VFR.
 
-## P-014 — Efeitos e estabilização param numa gravação de tela que termina parada
+## P-014 — Efeitos e estabilização param numa gravação de tela que termina parada (resolvida)
+- Resolvida em 2026-12-31 (D80, escolha do André): a `video-base` pede a passada CFR antes de velocidade, transição, zoom e estabilização; a abertura guarda o fim do som sem `--fps`. Os cinco scripts passam com uma tela que termina parada (`test-sources.sh header`).
 - Registrada em: 2026-12-31 (varredura da mesma família, D72; anterior a ela)
 - Contexto: com o F16 direto, `speed.py`, `join.py` e a estabilização reprovam a própria saída (`PROBLEMA`: imagem e som com durações diferentes), porque a imagem acaba antes do som. O zoom num vídeo (`zoompan`, em `reframe.md`) manda usar a taxa do cabeçalho, e num VFR isso muda a duração da imagem. O zoom só é pego pela conferência final. A abertura sem `--fps` corta o som que passa do último quadro, sem avisar (com `--fps`, corrigido na D73). Um GIF do vídeo inteiro também é reprovado pela duração. Com a passada para CFR que repete o último quadro (`inventory.md`), `speed.py` a 2×, `join.py`, `stabilize.py`, `hide.py` e `reframe.py` passam.
 - Proposta: a `video-base` manda fazer essa passada antes de velocidade, transição, zoom e estabilização, e não só antes de cortar e juntar; uma linha em `reframe.md`; e a abertura guarda o fim do som também sem `--fps`.
@@ -81,13 +82,15 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: André decide
 - Pronto quando: o comando limita as tentativas de ajuste e trata os requisitos do passo 7 que o pedido obriga a quebrar, ou a decisão de deixar como está fica registrada.
 
-## P-016 — `cutting` com ruído de fundo alto: pausas acima de 0,15 s e versão extra sem aprovação
+## P-016 — `cutting` com ruído de fundo alto: pausas acima de 0,15 s e versão extra sem aprovação (resolvida)
+- Resolvida em 2026-12-31 (D80, escolha do André): a `cutting` mede o ruído e a fala para escolher o limiar, e cortes diferentes dos aprovados pedem um novo sim.
 - Registrada em: 2026-12-31 (fase 19, gravação de tela real)
 - Contexto: com ruído de fundo alto, o Claude mediu as pausas pela energia da voz e, depois do plano aprovado, o resultado ficou com pausas de até 0,73 s (D-14 prevê 0,15 s). Ele informou isso e gerou também uma segunda versão, com cortes que não tinham sido aprovados. O André achou as edições boas.
 - Dono: André decide
 - Pronto quando: a skill diz como medir pausas com ruído alto e manda pedir aprovação antes de cortes diferentes, ou a decisão de deixar como está fica registrada.
 
-## P-017 — Linha do hook diz `faster_whisper=não` com o pacote no ambiente do plugin
+## P-017 — Linha do hook diz `faster_whisper=não` com o pacote no ambiente do plugin (resolvida)
+- Resolvida em 2026-12-31 (D80, escolha do André): o hook olha também o ambiente virtual do plugin (`test-sources.sh hook`).
 - Registrada em: 2026-12-31 (fase 19)
 - Contexto: o `faster-whisper` 1.2.1 está em `~/.cache/video-production/venv`, onde o README manda instalar, mas o `session-start.sh` só procura no `python3` do sistema. Em "analise este vídeo" (só `video-base` lida), o Claude disse que nenhum motor de transcrição foi encontrado, o que é falso.
 - Dono: André decide

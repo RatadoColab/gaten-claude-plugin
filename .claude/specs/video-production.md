@@ -74,7 +74,7 @@ Consultas feitas em 2026-12-22.
   - toda ferramenta externa recebe a saída explícita em `edit/` (ex.: `auto-editor ... -o edit/...`, `scenedetect -o edit/...`);
   - caminhos sempre entre aspas no shell; no filtergraph, escapar `:` `'` `\` `,` `[` `]` em caminhos (no Windows, `C\:/...`) — origem: revisão.
 - D-16: **Hook `SessionStart` silencioso** quando o projeto não tem nenhum arquivo de vídeo nem projeto Remotion, e também na raiz `/` e em `$HOME` (mesma regra do `fullstack-development`, `hooks/session-start.sh:10-13,183`). A checagem do FFmpeg em sessões sem vídeo detectado é feita pela `video-base`, no primeiro pedido de edição — origem: revisão (convivência com o `fullstack-development`).
-- D-17: Comando `new-edit` com `allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion]`. `ffprobe`, `ffmpeg`, `python`, `auto-editor` e instalações seguem o fluxo normal de permissão — origem: revisão (`Bash` pré-aprovado contornaria os guardrails).
+- D-17: Comando `new-edit` com `allowed-tools: [Read, Grep, Glob, AskUserQuestion]`. `Write`, `Edit`, `ffprobe`, `ffmpeg`, `python`, `auto-editor` e instalações seguem o fluxo normal de permissão — origem: revisão (`Bash` pré-aprovado contornaria os guardrails).
 - D-18: **Workspaces do `skill-creator`** em `video-production/evals/workspaces/` (ignorado pelo git), nunca ao lado da skill. Evidência versionada de cada skill: `evals/skills/<skill>/evals.json` e `evals/skills/<skill>/iteration-log.md` com, por iteração, data, taxa de aprovação com e sem a skill (do `benchmark.json`) e o que mudou. Desvio declarado do padrão do `skill-creator` (que põe `evals/evals.json` dentro da skill): manter `skills/` só com conteúdo carregável — origem: revisão.
 - D-19: Remotion e Manim não são padrão. O padrão de textos e cartões é `drawtext` ou Pillow. Ao indicar Remotion, a skill avisa que a licença é paga para empresas acima de um porte e que o enquadramento do órgão deve ser conferido antes do uso — origem: revisão.
 - D-20: Tags e releases por plugin: `video-production-v<versão>` (ex.: `video-production-v0.1.0`), para não colidir com as tags `v*` do `fullstack-development`; o `CHANGELOG.md` do plugin traz o link da tag no rodapé — origem: revisão. **Emenda 2026-12-30 (D63 do pipeline, P-003):** o usuário escolheu `video-production--v<versão>` (dois hifens, ex.: `video-production--v0.1.0`), o formato que o `claude plugin tag` cria.
@@ -426,6 +426,7 @@ Aprovadas pelo usuário no portão de 2026-12-22 (detalhes e motivos em `.pipeli
 - 2026-12-22 — D25: extensões de vídeo do hook em maiúsculas ou minúsculas.
 - 2026-12-22 — D8 e D22: CT-18 e CT-25 provados em duas partes, em fases diferentes (sem mudança de resultado esperado).
 - 2026-12-30 — D63: tag `video-production--v<versão>` em D-20 e no CT-29 (escolha do usuário na fase 17).
+- 2026-12-31 — D79: `Write` e `Edit` saem do `allowed-tools` de D-17 (escolha do usuário na fase 20): gravar arquivo segue o modo de permissão dele.
 - 2026-12-31 — D67: `Bash(ffprobe:*)` sai do `allowed-tools` de D-17 (escolha do usuário depois da fase 18): o `ffprobe` também grava arquivo e acessa a rede.
 
 ## Histórico da revisão

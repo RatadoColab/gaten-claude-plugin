@@ -8,7 +8,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 cmd="$VP_DIR/commands/new-edit.md"
 # Literal of D-17 in .claude/specs/video-production.md
-WANT='[Read, Write, Edit, Grep, Glob, AskUserQuestion]'
+WANT='[Read, Grep, Glob, AskUserQuestion]'
 
 # Prints the frontmatter of $1: the lines between a first line "---" and the next "---"
 frontmatter() {
@@ -46,15 +46,15 @@ case_tools() {
 case_wider() {
   copy_with control "allowed-tools: $WANT"
   assert "controle: cópia com a mesma linha é aceita" tools_ok "$T_TMP/control.md"
-  copy_with bash "allowed-tools: [Read, Write, Edit, Bash, Grep, Glob, AskUserQuestion]"
+  copy_with bash "allowed-tools: [Read, Bash, Grep, Glob, AskUserQuestion]"
   assert "Bash acrescentado é reprovado" must_fail tools_ok "$T_TMP/bash.md"
-  copy_with ffprobe "allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion, Bash(ffprobe:*)]"
+  copy_with ffprobe "allowed-tools: [Read, Grep, Glob, AskUserQuestion, Bash(ffprobe:*)]"
   assert "Bash(ffprobe:*) de volta é reprovado (grava arquivo e acessa a rede)" must_fail tools_ok "$T_TMP/ffprobe.md"
-  copy_with ffmpeg "allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion, Bash(ffmpeg:*)]"
+  copy_with ffmpeg "allowed-tools: [Read, Grep, Glob, AskUserQuestion, Bash(ffmpeg:*)]"
   assert "Bash(ffmpeg:*) acrescentado é reprovado" must_fail tools_ok "$T_TMP/ffmpeg.md"
-  copy_with any "allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion, Bash(*)]"
+  copy_with any "allowed-tools: [Read, Grep, Glob, AskUserQuestion, Bash(*)]"
   assert "Bash(*) é reprovado" must_fail tools_ok "$T_TMP/any.md"
-  copy_with agent "allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion, Agent]"
+  copy_with agent "allowed-tools: [Read, Grep, Glob, AskUserQuestion, Agent]"
   assert "outra ferramenta acrescentada é reprovada" must_fail tools_ok "$T_TMP/agent.md"
   copy_with none ""
   assert "sem allowed-tools é reprovado" must_fail tools_ok "$T_TMP/none.md"

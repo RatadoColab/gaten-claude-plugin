@@ -37,7 +37,7 @@ python3 -I .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-ocu
 python3 -I .video-production-tmp/hide.py "videos/aula.mp4" "videos/edit/aula-rosto.mp4" --area 800,200,240,300 --modo pixel --inicio 4 --fim 9
 ```
 
-`--area X,Y,L,A` em pixels ou em % (`0,0,25%,15%`), uma ou mais vezes. `--modo caixa` (padrão) usa `drawbox=t=fill` na cor `--cor` (preto); `--modo pixel` usa `pixelize` só dentro da área, com blocos de `--bloco` px (padrão: lado menor da área ÷ 5, no mínimo 16; o script recusa um `--bloco` menor que esse padrão, uma `--cor` transparente ou `invert` e uma `--margem` negativa, porque o dado continuaria visível). `--previa`: 5 s a partir de `--inicio`, com o lado menor em 720, e a área ligada nos mesmos instantes do final (o tempo do filtro na prévia começa em `--inicio`). Saída em MP4, MOV ou MKV. O áudio é copiado quando o contêiner aceita. Saída: `saída:`, duração e bytes, uma linha `área:` por área (com a margem já somada e cortada na borda da imagem: dizer essa área ao usuário), linhas `quadro:` com os PNG de conferência que o script grava em `edit/verificacao/` (a área recortada e ampliada 3× no começo, no meio e no fim do trecho, e um quadro inteiro no meio), notas e `OK`. Com `--inicio`/`--fim`, um quadro logo antes e um logo depois ficam em `.video-production-tmp/effects/`, porque neles o dado pode aparecer: olhar e apagar. Ler esses PNG como imagem antes de responder.
+`--area X,Y,L,A` em pixels ou em % (`0,0,25%,15%`), uma ou mais vezes. `--modo caixa` (padrão) usa `drawbox=t=fill` na cor `--cor` (preto); `--modo pixel` usa `pixelize` só dentro da área, com blocos de `--bloco` px (padrão: lado menor da área ÷ 5, no mínimo 16; o script recusa um `--bloco` menor que esse padrão, uma `--cor` transparente, `invert` ou sorteada (`random`, `bikeshed`) e uma `--margem` negativa, porque o dado continuaria visível). `--previa`: 5 s a partir de `--inicio`, com o lado menor em 720, e a área ligada nos mesmos instantes do final (o tempo do filtro na prévia começa em `--inicio`). Saída em MP4, MOV ou MKV. O áudio é copiado quando o contêiner aceita. Saída: `saída:`, duração e bytes, uma linha `área:` por área (com a margem já somada e cortada na borda da imagem: dizer essa área ao usuário), linhas `quadro:` com os PNG de conferência que o script grava em `edit/verificacao/` (a área recortada e ampliada 3× no começo, no meio e no fim do trecho, e um quadro inteiro no meio), notas e `OK`. Com `--inicio`/`--fim`, um quadro logo antes e um logo depois ficam em `.video-production-tmp/effects/`, porque neles o dado pode aparecer: olhar e apagar. Ler esses PNG como imagem antes de responder.
 
 Conferido em 2026-12-24 (FFmpeg 6.1.1) no F1: tarja no relógio do canto superior esquerdo (área 0,0,104,40 com a margem de 12 px → 116×52, a margem cortada na borda da imagem) e pixelização em duas áreas entre 2 e 8 s, as duas ilegíveis nos quadros ampliados.
 
@@ -140,8 +140,8 @@ def main():
     ap.add_argument('--previa', action='store_true')
     a = ap.parse_args()
     # opções que deixariam o dado à vista com a mensagem de OK
-    if not re.fullmatch(r'(#|0x)?[0-9A-Fa-f]{6}|[A-Za-z]+', a.cor) or a.cor.lower() == 'invert':
-        die('--cor %s: só cor opaca, pelo nome em inglês ou "#RRGGBB" (transparência e invert deixam o dado visível)' % a.cor)
+    if not re.fullmatch(r'(#|0x)?[0-9A-Fa-f]{6}|[A-Za-z]+', a.cor) or a.cor.lower() in ('invert', 'random', 'bikeshed'):
+        die('--cor %s: só cor opaca, pelo nome em inglês ou "#RRGGBB" (transparência, invert e cor sorteada deixam o dado visível)' % a.cor)
     if a.margem < 0:
         die('--margem não pode ser negativa: a área ficaria menor que a pedida')
     if os.path.splitext(a.saida)[1].lower() not in ('.mp4', '.mov', '.m4v', '.mkv'):
@@ -156,6 +156,8 @@ def main():
     if not vs:
         die('a origem não tem vídeo')
     v = vs[0]
+    if v.get('color_transfer') in ('smpte2084', 'arib-std-b67'):
+        die('a origem é HDR: converter antes para SDR com a skill color (hdr.md); aqui viraria 8 bits com marca de HDR')
     W, H = int(v['width']), int(v['height'])
     rot = next((int(float(sd['rotation'])) % 360 for sd in v.get('side_data_list') or [] if 'rotation' in sd), 0)
     if rot in (90, 270):
@@ -184,7 +186,7 @@ def main():
             die('área fora da imagem: %s' % spec)
         boxes.append((x, y, w, h))
     if a.modo == 'caixa':
-        chain = ','.join('drawbox=x=%d:y=%d:w=%d:h=%d:color=%s:t=fill%s' % (x, y, w, h, a.cor, enable)
+        chain = ','.join('drawbox=x=%d:y=%d:w=%d:h=%d:color=%s@1.0:t=fill%s' % (x, y, w, h, a.cor, enable)
                          for x, y, w, h in boxes)
         graph = '[0:v:0]%s%s,format=yuv420p[vo]' % (pre, chain)
     else:

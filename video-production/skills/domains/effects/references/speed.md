@@ -147,6 +147,8 @@ def main():
     if not vs:
         die('a origem não tem vídeo')
     v = vs[0]
+    if v.get('color_transfer') in ('smpte2084', 'arib-std-b67'):
+        die('a origem é HDR: converter antes para SDR com a skill color (hdr.md); aqui viraria 8 bits com marca de HDR')
     has_audio = any(s.get('codec_type') == 'audio' for s in info['streams']) and not a.sem_audio
     D = float(info['format']['duration'])
     fps = v.get('avg_frame_rate') if v.get('avg_frame_rate') not in (None, '0/0') else v.get('r_frame_rate')
@@ -158,12 +160,13 @@ def main():
     segs = [(s, e, k) for s, e, k in ((0, t0, 1.0), (t0, t1, F), (t1, D, 1.0)) if e - s > 0.001]
     parts, pre = [], rgb_prefix(v)
     for i, (s, e, k) in enumerate(segs):
-        vf = 'trim=%.6f:%.6f,setpts=PTS-STARTPTS' % (s, e) + ('' if k == 1 else ',setpts=PTS/%g' % k)
-        parts.append('[0:v:0]%s%s,fps=%s[v%d]' % (pre, vf, fps, i))
+        # o tempo conta do começo da parte, e não do primeiro quadro dela: guarda o atraso entre imagem e som
+        vf = 'trim=%.6f:%.6f,setpts=(PTS-%.6f/TB)/%g' % (s, e, s, k)
+        parts.append('[0:v:0]%s%s,fps=%s:start_time=0[v%d]' % (pre, vf, fps, i))
         if has_audio:
-            af = 'atrim=%.6f:%.6f,asetpts=PTS-STARTPTS' % (s, e) + ('' if k == 1 else ',' + chain)
+            af = 'aresample=48000:async=1:first_pts=0,atrim=%.6f:%.6f,asetpts=PTS-STARTPTS' % (s, e) + ('' if k == 1 else ',' + chain)
             # o áudio de cada parte termina junto com o vídeo dela (nem sobra, nem falta)
-            parts.append('[0:a:0]%s,aresample=48000,apad=whole_dur=%.6f,atrim=0:%.6f[a%d]'
+            parts.append('[0:a:0]%s,apad=whole_dur=%.6f,atrim=0:%.6f[a%d]'
                          % (af, (e - s) / k, (e - s) / k, i))
     n = len(segs)
     if has_audio:

@@ -86,7 +86,7 @@ for k in sem:   # encostada na anterior, até a próxima com tempo (no máximo 0
     depois = next((w['start'] for w in fala[k + 1:] if timed(w)), None)
     if antes is None: antes = max(0.0, depois - 0.5)
     fala[k] = dict(fala[k], start=antes, end=antes if depois is None else max(antes, min(depois, antes + 0.5)))
-if sem: print('AVISO: %d palavra(s) sem tempo na transcrição, com o tempo estimado pelas vizinhas: %s' % (len(sem), ', '.join(fala[k]['word'] for k in sem[:5])))
+if sem: print('AVISO: %d palavra(s) sem tempo na transcrição, com o tempo estimado pelas vizinhas: %s' % (len(sem), ', '.join(' '.join(fala[k]['word'].split())[:40] for k in sem[:5])))
 words = [dict(data['words'][k], start=round(s, 3), end=round(e, 3)) for k, s, e in convert(data.get('words') or [])]
 segments = []
 for k, s, e in convert(data['segments']):
@@ -94,7 +94,7 @@ for k, s, e in convert(data['segments']):
     if data.get('words'):   # texto da frase só com as palavras que ficaram
         text = ' '.join(w['word'] for w in words if s - 0.001 <= (w['start'] + w['end']) / 2 <= e + 0.001)
     elif (e - s) * a.velocidade < float(seg['end']) - float(seg['start']) - 0.05:
-        print('AVISO: frase cortada em parte, e sem tempo por palavra o texto pode sobrar: %s' % text)
+        print('AVISO: frase cortada em parte, e sem tempo por palavra o texto pode sobrar: %s' % ' '.join(text.split())[:120])
     if text: segments.append({'start': round(s, 3), 'end': round(e, 3), 'text': text})
 kept = len(words if unit == 'words' else segments)
 if a.juntar:

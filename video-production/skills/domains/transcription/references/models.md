@@ -31,6 +31,7 @@ Instalar sempre num ambiente virtual só do plugin, `~/.cache/video-production/v
 
 - Antes, conferir se o `venv` funciona: `python3 -I -c "import ensurepip"`. No Ubuntu e no Debian ele falha sem o pacote `python3-venv`; aí a instalação tem um passo a mais, `sudo apt install python3-venv`, que entra na mesma pergunta ao usuário.
 - `faster-whisper`: `python3 -I -m venv ~/.cache/video-production/venv` e `~/.cache/video-production/venv/bin/python -I -m pip install faster-whisper` (traz `ctranslate2`, `av`, `onnxruntime` e `tokenizers`; algumas centenas de MB, conforme o sistema; o `pip` mostra o tamanho ao baixar).
+- Ambiente antigo: `ctranslate2` anterior à 4.8.1 tem falha de memória conhecida ao abrir um modelo malformado. Oferecer a atualização com o mesmo `pip install -U faster-whisper ctranslate2`.
 - `whisperx`: `~/.cache/video-production/venv/bin/python -I -m pip install whisperx`, que traz o PyTorch (vários GB). Dizer isso antes.
 - Se a criação do ambiente falhar no meio, a pasta fica sem `pip`: apagar `~/.cache/video-production/venv` antes de tentar de novo (é do plugin; dizer ao usuário).
 
@@ -50,4 +51,4 @@ mkdir -p ~/.cache/video-production/models && curl -L --fail -o ~/.cache/video-pr
   https://huggingface.co/ggerganov/whisper.cpp/resolve/80da2d8bfee42b0e836fc3a9890373e5defc00a6/ggml-small.bin
 ```
 
-O endereço aponta para uma revisão fixa, não para `main`. Depois do download e antes de usar, conferir o SHA-256 (`sha256sum`; no macOS, `shasum -a 256`; no Windows, `certutil -hashfile <arquivo> SHA256`). O do `ggml-small.bin` é `1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b` (487601967 bytes; página do modelo, conferida em 2026-12-31). Para outro modelo, comparar com o SHA-256 que a página dele no Hugging Face mostra. Diferente: apagar o arquivo e avisar, sem usar.
+O endereço aponta para uma revisão fixa, não para `main`. Depois do download e antes de usar, conferir o SHA-256 (`sha256sum`; no macOS, `shasum -a 256`; no Windows, `certutil -hashfile <arquivo> SHA256`). O do `ggml-small.bin` é `1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b` (487601967 bytes; página do modelo, conferida em 2026-12-31). O VAD vem de `https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v5.1.2.bin` (885098 bytes), com o SHA-256 `29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf`. Para outro modelo, comparar com o SHA-256 que a página dele no Hugging Face mostra. Diferente: apagar o arquivo e avisar, sem usar.

@@ -4,7 +4,7 @@ Limites (guia de legendas da Netflix para português do Brasil e requisitos gera
 
 | Regra | Valor |
 |---|---|
-| Caracteres por linha | no máximo 42 |
+| Caracteres por linha | no máximo 42; 28 com `--ass` em vídeo vertical ou quadrado |
 | Linhas por evento | no máximo 2 |
 | Velocidade de leitura | no máximo 17 CPS (13 CPS para público infantil, com `--cps 13`) |
 | Duração do evento | de 0,83 s (5/6 de segundo) a 7 s |
@@ -48,6 +48,8 @@ def flag(name):
     return False
 fps = float(opt('--fps') or 0) or sys.exit('ERRO: --fps é obrigatório (taxa do vídeo, ffprobe)')
 cps = float(opt('--cps', '17'))
+W, H = int(opt('--largura', 0)), int(opt('--altura', 0))
+if '--ass' in sys.argv and W and H >= W: LINE = 28  # em pé ou quadrado: linha de 42 só caberia com letra miúda
 gap = math.ceil(2000.0 / fps)  # 2 quadros, em ms
 def split_lines(text):
     if len(text) <= LINE: return [text]
@@ -90,7 +92,8 @@ def read_subs(path):
             bad += '-->' in block; continue
         g = [int(x or 0) for x in m.groups()]
         ms = lambda h, mi, s, f: ((h * 60 + mi) * 60 + s) * 1000 + f
-        lines = [re.sub(r'<[^>]+>', '', l) for l in block[m.end():].split('\n') if l.strip()]
+        # o resto da linha do tempo são ajustes do VTT (align:start position:0%), não texto
+        lines = [re.sub(r'<[^>]+>', '', l) for l in block[m.end():].split('\n')[1:] if l.strip()]
         out.append((ms(*g[:4]), ms(*g[4:]), lines))
     if bad: print('PROBLEMA: %d bloco(s) com --> sem tempo legível' % bad)
     return out, bad
@@ -99,7 +102,6 @@ if conferir:
     events, bad = read_subs(conferir)
     sys.exit(0 if check(events) and not bad else 1)
 vtt_out, ass_out, replace = opt('--vtt'), opt('--ass'), flag('--substituir')
-W, H = int(opt('--largura', 0)), int(opt('--altura', 0))
 if ass_out and not (W and H): sys.exit('ERRO: --ass pede --largura e --altura do quadro onde a legenda é desenhada')
 dur = opt('--duracao') or sys.exit('ERRO: --duracao é obrigatório (duração do vídeo em segundos)')
 dur_ms = int(float(dur) * 1000)
@@ -189,6 +191,10 @@ if vtt_out:
     written.append(save(vtt_out, 'WEBVTT\n\n' + ''.join('%s --> %s\n%s\n\n' % (ts(s, '.'), ts(e, '.'), '\n'.join(esc(x) for x in l)) for s, e, l in ev)))
 if ass_out:  # o que se queima: estilo, margens e PlayRes do quadro final
     size = round(H * (0.04 if H > W else 0.055)); mv = round(H * (0.30 if H > W else 0.06)); ml = round(W * (0.12 if H > W else 0.08))
+    # largura da DejaVu Sans em partes do corpo, por tipo de letra; o corpo do ASS conta a altura da linha (1,164)
+    larg = lambda t: sum(0.36 if c in "iljtfrI.,;:!'| " else 1.0 if c in 'mwMW@%…—' else 0.77 if c.isupper() else 0.64 for c in t) / 1.164
+    maior = max((larg(x) for _, _, l in ev for x in l), default=0)
+    if maior: size = min(size, int((W - 2 * ml) / maior))  # a linha mais longa cabe entre as margens
     head = ('[Script Info]\nScriptType: v4.00+\nPlayResX: %d\nPlayResY: %d\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n'
             '[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, '
             'Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'

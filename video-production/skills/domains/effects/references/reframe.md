@@ -146,6 +146,8 @@ def main():
     if not vs:
         die('a origem não tem vídeo')
     v = vs[0]
+    if v.get('color_transfer') in ('smpte2084', 'arib-std-b67'):
+        die('a origem é HDR: converter antes para SDR com a skill color (hdr.md); aqui viraria 8 bits com marca de HDR')
     aus = [s for s in info['streams'] if s.get('codec_type') == 'audio']
     sw, sh = display_dims(v)
     W, H = FORMATS[a.formato]
@@ -237,7 +239,7 @@ if __name__ == '__main__':
 `zoompan` sempre com os três explícitos: `s` (tamanho de saída), `fps` e `d` (quadros gerados por quadro de entrada). Sem eles, a saída sai em 1280×720, 25 fps, e cada quadro de entrada vira 90 quadros.
 
 - **Proporção:** o `zoompan` estica a janela até `s` sem guardar a proporção. Antes dele, cortar a entrada na proporção de `s` (`crop='min(iw,ih*16/9)':'min(ih,iw*9/16)'` para 16:9; para 9:16, `crop='min(iw,ih*9/16)':'min(ih,iw*16/9)'`) e só então ampliar.
-- **Num vídeo**: `d=1`, o zoom pela contagem de quadros `in` e **`fps` igual ao da origem** (o `avg_frame_rate` do `ffprobe`): com `d=1`, cada quadro de entrada vira um de saída, e outro `fps` muda a duração da imagem e tira o som de sincronia (60 fps com `fps=30` vira 20 s de imagem para 10 s de som). Ampliar antes (`scale=3840:2160` para sair em 1920×1080) para o recorte andar em passos menores que um pixel; sem isso, o `zoompan` arredonda `x` e `y` para pixels inteiros e a imagem treme.
+- **Num vídeo**: `d=1`, o zoom pela contagem de quadros `in` e **`fps` igual ao da origem** (o `avg_frame_rate` do `ffprobe`): com `d=1`, cada quadro de entrada vira um de saída, e outro `fps` muda a duração da imagem e tira o som de sincronia (60 fps com `fps=30` vira 20 s de imagem para 10 s de som). Origem VFR: fazer antes a passada para CFR (`inventory.md`, na `video-base`) e usar a taxa dela, não a do cabeçalho. Ampliar antes (`scale=3840:2160` para sair em 1920×1080) para o recorte andar em passos menores que um pixel; sem isso, o `zoompan` arredonda `x` e `y` para pixels inteiros e a imagem treme.
 
 ```bash
 ffmpeg -n -i "videos/aula.mp4" -vf "crop='min(iw,ih*16/9)':'min(ih,iw*9/16)',scale=3840:2160,zoompan=z='min(1+0.001*in,1.3)':d=1:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=1920x1080:fps=30,format=yuv420p" \
