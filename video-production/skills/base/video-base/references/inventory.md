@@ -10,7 +10,7 @@ O inventário vem antes de todo plano. Ele também é a resposta inteira de um p
 | Codec de vídeo e de áudio | `stream=codec_name` | `h264`, `hevc`, `aac`, `opus`… |
 | Resolução | `stream=width,height` | **sem** a rotação: ver "Rotação" |
 | Formato de pixel | `stream=pix_fmt` | fora de `yuv420p` pode não tocar em todo aparelho |
-| fps | `stream=r_frame_rate,avg_frame_rate` | frações (`30000/1001` = 29,97) |
+| fps declarado | `stream=r_frame_rate,avg_frame_rate` | frações (`30000/1001` = 29,97); o cabeçalho pode errar: ver "VFR × CFR" |
 | Faixas de áudio | uma entrada `codec_type=audio` por faixa | `sample_rate`, `channels` |
 | Rotação | `stream_side_data=rotation` | side data `Display Matrix` |
 
@@ -31,20 +31,39 @@ ffprobe -v error -select_streams v:0 -of json \
 
 ## VFR × CFR
 
-`r_frame_rate` diferente de `avg_frame_rate` indica VFR (taxa de quadros variável). Confirmar pelos tempos dos primeiros quadros:
+Medir em todo vídeo, mesmo com `r_frame_rate` igual a `avg_frame_rate`: os dois vêm do cabeçalho, e um gravador de tela pode declarar 60 fps em ambos e entregar 28, com até 1 s sem quadro novo. Os primeiros segundos também não bastam: podem ser regulares e o resto não. O comando lê o tempo de todos os quadros, sem decodificar (num arquivo de vários GB, leva o tempo de ler o arquivo):
 
 ```bash
-ffprobe -v error -select_streams v:0 -read_intervals %+2 \
-  -show_entries frame=pts_time -of csv=p=0 "entrada.mp4"
+ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "entrada.mp4" | tr -d ',\r' \
+  | LC_ALL=C sort -n | LC_ALL=C awk '
+  /^-?[0-9]/ { if (n++) { d = $1 - p; ms = int(d * 1000 + 0.5); c[ms]++; s[ms] += d
+                 if (n == 2 || d < lo) lo = d; if (d > hi) hi = d } else a = $1
+               p = $1 }
+  END {
+    if (n < 3 || p <= a) { print "quadros: " n + 0 " (sem tempos para medir)"; exit }
+    for (k in c) if (c[k] > c[m] || (c[k] == c[m] && k + 0 < m + 0)) m = k
+    for (k in c) if (k - m <= 2 && m - k <= 2) { r += c[k]; t += s[k] }
+    med = (n - 1) / (p - a); alvo = (r >= 0.9 * (n - 1)) ? r / t : med
+    q = split("24000/1001 24 25 30000/1001 30 50 60000/1001 60", std, " ")
+    for (i = 1; i <= q; i++) { split(std[i], f, "/"); e = f[1] / (f[2] ? f[2] : 1) - alvo; if (e < 0) e = -e
+                               if (i == 1 || e < best) { best = e; dest = std[i] } }
+    printf "quadros: %d; medida: %.2f fps; intervalos de %.0f a %.0f ms, %.1f%% deles em %d ms; ", n, med, lo * 1000, hi * 1000, 100 * r / (n - 1), m
+    print (r == n - 1) ? "CFR" : "VFR, destino " dest " fps"
+  }'
 ```
 
-Intervalos diferentes entre quadros (por exemplo, 17 ms e 50 ms alternados) = VFR. Intervalos iguais = CFR. Antes de `concat`, `xfade` e `trim`, normalizar VFR para CFR, com um único fps para todas as entradas: a taxa média arredondada para o padrão mais próximo (ou a do destino), nunca a declarada quando ela difere da média; numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia do filtergraph.
+- **CFR**: todos os intervalos iguais (até 2 ms de diferença, porque MKV e WebM guardam o tempo em milissegundos).
+- **VFR**: algum intervalo diferente. Poucos saltos (99% em 33 ms) são quadros perdidos, comuns em celular; intervalos espalhados são de gravação de tela, que só grava quando a tela muda. Nos dois casos, normalizar.
+- **Destino**: com 90% ou mais dos intervalos iguais, é o fps desse intervalo (30 para 33,3 ms, mesmo com média de 29,6); senão, a média medida. Nos dois casos, arredondado para o padrão mais próximo.
+- "sem tempos para medir": alguns AVI não trazem o tempo no pacote. Trocar `packet=pts_time` por `frame=best_effort_timestamp_time` (decodifica, é mais lento).
+
+Antes de `concat`, `xfade`, `trim` e de qualquer script que corte, normalizar VFR para CFR, com um único fps para todas as entradas (o destino medido ou o que a entrega pede), numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia do filtergraph. Depois da passada, os scripts das skills leem do intermediário o fps certo; no original, leriam o declarado.
 
 ## Modelo de relatório para o usuário
 
 Uma linha por arquivo, em português simples, com a dúvida no fim:
 
-- `tela.mp4`: 12,4 s, H.264 1920×1080, **VFR** (taxa de quadros variável: declara 60 fps, média de 30), áudio AAC estéreo 48 kHz com fala.
+- `tela.mkv`: 12,4 s, H.264 1920×1080, **VFR** (taxa de quadros variável: declara 60 fps, medida de 28,4), áudio AAC estéreo 48 kHz com fala.
 - `celular.mp4`: 31,0 s, HEVC gravado em 3840×2160 com rotação de −90°, exibido em **2160×3840** (vertical), 59,94 fps CFR, áudio AAC estéreo.
 
 Num pedido só de análise, dizer também o que há no conteúdo: 2 ou 3 quadros, extraídos em `.video-production-tmp/` (como acima) e olhados como imagem (cena, texto na tela) e o tipo de áudio pelo nível (`ebur128`, `silencedetect`): fala, música, tom constante ou silêncio. Deixar claro que o áudio foi medido, não ouvido.

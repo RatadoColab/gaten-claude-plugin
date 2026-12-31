@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests scripts/make-fixtures.sh: F1–F15 with the properties and tolerances of the phase 02 spec,
+# Tests scripts/make-fixtures.sh: F1–F17 with the properties and tolerances of the phase 02 spec,
 # idempotent and deterministic runs, F11 skipped without espeak-ng, exit 2 without FFmpeg and no
 # truncated fixture after a failure. Usage: bash tests/test-fixtures.sh [properties|repeat|no-espeak|failures]
 
@@ -114,6 +114,11 @@ PY
   # F15
   assert "F15 tem o nome com espaço, acento, apóstrofo e dois-pontos" test -f "$fx/aula d'água: teste.mp4"
   assert "F15 é cópia de F1" equals "$(sha "$fx/aula d'água: teste.mp4")" "$(sha "$fx/F1.mp4")"
+  # F16: the header says 60 fps twice, the frames say otherwise
+  assert "F16 declara 60/1 nos dois campos" equals "$(field "$fx/F16.mkv" v stream=r_frame_rate) $(field "$fx/F16.mkv" v stream=avg_frame_rate)" "60/1 60/1"
+  assert "F16 tem menos de 200 quadros em 12 s" test "$(ffprobe -v error -select_streams v -show_entries packet=pts_time -of csv=p=0 "$fx/F16.mkv" | grep -c .)" -lt 200
+  # F17: the hum hides both pauses at the default threshold
+  assert "F17 não tem pausa a -35 dB" equals "$(gaps "$fx/F17.mp4" -35dB 0.5)" ""
   assert "nenhum temporário deixado na pasta" equals "$(find "$fx" -name '.tmp*' | wc -l | tr -d ' ')" 0
 }
 
@@ -126,8 +131,8 @@ case_repeat() {
   assert "segunda execução não muda nenhum fixture" equals "$after" "$before"
   # Determinism: a fresh generation in another folder gives the same bytes
   d="$T_TMP/again"
-  bash "$mf" --out "$d" F1 F8 F9 F12 F14 >/dev/null 2>&1
-  for f in F1.mp4 F8.mp4 F9.mp4 F12.cube F14.mp4; do
+  bash "$mf" --out "$d" F1 F8 F9 F12 F14 F16 >/dev/null 2>&1
+  for f in F1.mp4 F8.mp4 F9.mp4 F12.cube F14.mp4 F16.mkv; do
     assert "geração determinística: $f igual" equals "$(sha "$d/$f")" "$(sha "$fx/$f")"
   done
   assert "--force regera o arquivo" contains "$(bash "$mf" --out "$d" --force F12 2>&1)" "F12: gerado"
@@ -164,7 +169,7 @@ case_failures() {
   assert "falha no meio não deixa F1 com o nome final" test ! -e "$d/F1.mp4"
   assert "falha no meio não deixa F3 com o nome final" test ! -e "$d/F3.mp4"
   assert "falha no meio não deixa temporários" equals "$(find "$d" -name '.tmp*' | wc -l | tr -d ' ')" 0
-  assert "argumento inválido sai 2" fails_with 2 bash "$mf" --out "$T_TMP/x" F16
+  assert "argumento inválido sai 2" fails_with 2 bash "$mf" --out "$T_TMP/x" F18
   assert "--out sem pasta sai 2" fails_with 2 bash "$mf" --out
 }
 

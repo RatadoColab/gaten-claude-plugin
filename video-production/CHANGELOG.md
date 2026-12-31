@@ -18,7 +18,9 @@ Primeira versão.
 - **Comando de edição guiada:** `/video-production:new-edit` conduz a edição do começo ao fim, com até 4 perguntas,
   no máximo 3 correções e um relatório com as medidas do arquivo final e o que não pôde ser conferido.
 - **Cortes e montagem:** cortar trechos, juntar vídeos, encurtar pausas, cortar pela transcrição e separar cenas,
-  sem partir palavras nem criar estalos nas emendas.
+  sem partir palavras nem criar estalos nas emendas. As pausas são achadas mesmo com zumbido da rede elétrica no som.
+- **Gravação de tela e de celular:** a taxa de quadros é medida quadro a quadro, porque o cabeçalho do arquivo pode
+  errar, e a taxa variável é acertada antes de cortar ou juntar, para imagem e som continuarem juntos.
 - **Transcrição:** feita no próprio computador, com tempo por palavra, e reaproveitada enquanto o vídeo não muda.
   Quem não tem um motor de transcrição pode usar uma legenda que já exista.
 - **Legendas:** arquivo separado, faixa dentro do vídeo ou queimada na imagem, nos limites de leitura da legenda

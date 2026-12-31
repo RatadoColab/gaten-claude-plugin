@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generates the synthetic fixtures F1–F15 (RF-26) from lavfi sources, plus F11 with espeak-ng
+# Generates the synthetic fixtures F1–F17 (RF-26) from lavfi sources, plus F11 with espeak-ng
 # when it exists. Idempotent: an existing fixture is kept unless --force is given. Each file is
 # written in a temporary folder and renamed, so an interrupted run never leaves a truncated
 # fixture under its final name.
@@ -13,14 +13,14 @@ plugin_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$plugin_root/evals/fixtures"
 force=0
 names=""
-all="F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F14 F15"
+all="F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 F13 F14 F15 F16 F17"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) [ $# -ge 2 ] || { echo "ERRO: --out exige uma pasta"; exit 2; }; out="$2"; shift 2 ;;
     --force) force=1; shift ;;
-    F[0-9]|F1[0-5]) names="$names $1"; shift ;;
-    *) echo "ERRO: argumento inválido: $1 (uso: make-fixtures.sh [--out <pasta>] [--force] [F1 ... F15])"; exit 2 ;;
+    F[0-9]|F1[0-7]) names="$names $1"; shift ;;
+    *) echo "ERRO: argumento inválido: $1 (uso: make-fixtures.sh [--out <pasta>] [--force] [F1 ... F17])"; exit 2 ;;
   esac
 done
 names="${names:-$all}"
@@ -135,12 +135,30 @@ gen_F15() {
   fi
   cp "$out/F1.mp4" "$1"
 }
+gen_F16() {
+  # Screen recording: regular 60 fps for 2 s, then 1 frame in 7 and none at all in 1 of every 3 s.
+  # The picture turns from red to green at 4 s. The remux only declares 60 fps in both header fields.
+  local base="$tmp/F16-base.mkv" rc
+  # shellcheck disable=SC2046
+  ff -f lavfi -i "color=c=red:size=640x360:rate=60:duration=12" -f lavfi -i "$(tone 1 12)" \
+    -vf "drawbox=color=green:t=fill:enable='gte(t,4)',select='lt(t,2)+gte(t,2)*not(mod(n,7))*lt(mod(t,3),2)'" \
+    -fps_mode passthrough $(venc) $(aenc) "$base" || return 1
+  ff -i "$base" -c copy -r 60 -fflags +bitexact "$1"  # bitexact: no random MKV ids
+  rc=$?
+  rm -f -- "$base"
+  return "$rc"
+}
+gen_F17() {
+  # Tone with pauses at 3-5 s and 7-8 s, over a mains hum (60 Hz at about -23 dB, 120 Hz at -37 dB)
+  av "$1" 1280x720 10 "aevalsrc='0.125*sin(2*PI*440*t)*(1-between(t,3,5)-between(t,7,8))+0.07*sin(2*PI*60*t)+0.014*sin(2*PI*120*t)':s=48000:d=10"
+}
 
 # Final file name of a fixture
 file_of() {
   case "$1" in
     F12|F13) printf '%s.cube' "$1" ;;
     F15) printf "aula d'água: teste.mp4" ;;
+    F16) printf '%s.mkv' "$1" ;;
     *) printf '%s.mp4' "$1" ;;
   esac
 }

@@ -15,6 +15,7 @@ O filtro escreve no log (saída de erro), uma linha por evento:
 - `silence_start` negativo ou zero: o arquivo começa em silêncio.
 - Números muito pequenos saem em notação científica (`2.08333e-05`) e, acima de 10.000 s (2h47), com uma casa decimal só: o script lê os dois casos, mas num vídeo dessa duração o respiro pode variar 0,05 s.
 - Uma pausa de exatamente 0,50 s é detectada com `d=0.5`; uma de 0,49 s não aparece.
+- Zumbido grave constante (60 Hz da rede elétrica) acima de −35 dB esconde todas as pausas. Quando não acha nenhuma, o script mede de novo com dois `highpass=f=120`, só na detecção: o som do vídeo não muda. Ele avisa na última linha e grava `medida_sem_graves` na EDL. Voz continua sendo ouvida sem os graves; um trecho de música só com baixo ou bumbo passaria por pausa: se o vídeo tem música, conferir os tempos com o usuário antes de cortar.
 - O nível é medido na faixa de áudio escolhida (`-map 0:a:0`); com mais de uma faixa, perguntar qual é a da fala.
 
 ## Script: pausas → EDL
@@ -44,9 +45,14 @@ if not vids or not any(s['codec_type'] == 'audio' for s in info['streams']):
 taxa = vids[0]['avg_frame_rate'] if vids[0]['avg_frame_rate'] != '0/0' else vids[0]['r_frame_rate']
 n, d = taxa.split('/'); fps = int(n) / int(d)
 dur = float(info['format']['duration'])
-log = subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-i', src, '-map', '0:a:0', '-af',
-                      'silencedetect=noise=%s:d=%s' % (ruido, minimo), '-f', 'null', '-'],
-                     capture_output=True, text=True).stderr
+def detectar(antes=''):
+    return subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-i', src, '-map', '0:a:0', '-af',
+                           antes + 'silencedetect=noise=%s:d=%s' % (ruido, minimo), '-f', 'null', '-'],
+                          capture_output=True, text=True).stderr
+log, graves = detectar(), False
+if 'silence_start: ' not in log:                  # zumbido grave esconde as pausas: medir sem ele
+    log = detectar('highpass=f=120,highpass=f=120,')
+    graves = 'silence_start: ' in log
 num = r'([-+]?[\d.]+(?:[eE][-+]?\d+)?)'
 ini = [max(0.0, float(x)) for x in re.findall(r'silence_start: ' + num, log)]
 fim = [float(x) for x in re.findall(r'silence_end: ' + num, log)] + [dur]
@@ -71,29 +77,31 @@ if dur - t > 0.001:
     ranges.append({'source': 'v', 'start': round(t, 6), 'end': round(dur, 6), 'reason': 'fala'})
 total = round(sum(r['end'] - r['start'] for r in ranges), 3)
 if total < 0.5:
-    sys.exit('só silêncio: sobrariam %.3f s de som; nenhuma EDL gravada' % total)
+    sys.exit('%s: sobrariam %.3f s de som; nenhuma EDL gravada' % ('só um zumbido grave' if graves else 'só silêncio', total))
 with open(out, 'w', encoding='utf-8') as fh:
     json.dump({'sources': {'v': os.path.abspath(src)}, 'ranges': ranges, 'total_duration_s': total,
-               'pausas_encurtadas': len(cortes), 'fps': round(fps, 3)}, fh, ensure_ascii=False, indent=1)
-print('%d trechos, %d pausas encurtadas, %.3f s' % (len(ranges), len(cortes), total))
+               'pausas_encurtadas': len(cortes), 'medida_sem_graves': graves, 'fps': round(fps, 3)}, fh, ensure_ascii=False, indent=1)
+print('%d trechos, %d pausas encurtadas, %.3f s%s' % (len(ranges), len(cortes), total,
+      '; AVISO: zumbido grave no som, pausas medidas sem os graves' if graves else ''))
 ```
 
-Sem Python: ler as linhas do `silencedetect`, fazer a mesma conta à mão (para cada pausa, cortar até o quadro que fica pelo menos 0,05 s antes de `silence_end` e começar o corte o número de quadros antes que deixa o respiro total mais perto de 0,15 s, sem chegar a menos de 0,05 s de `silence_start`) e escrever a EDL e o filtergraph diretamente.
+Sem Python: ler as linhas do `silencedetect` (nenhuma pausa: medir de novo com `highpass=f=120,highpass=f=120,` antes dele), fazer a mesma conta à mão (para cada pausa, cortar até o quadro que fica pelo menos 0,05 s antes de `silence_end` e começar o corte o número de quadros antes que deixa o respiro total mais perto de 0,15 s, sem chegar a menos de 0,05 s de `silence_start`) e escrever a EDL e o filtergraph diretamente.
 
-O vídeo precisa ter fps constante (CFR). Origem VFR: normalizar antes para um intermediário CFR (regra da `video-base`) e detectar as pausas no intermediário.
+O vídeo precisa ter fps constante (CFR). Origem VFR (medida pelo inventário da `video-base`, não pelo cabeçalho): normalizar antes para um intermediário CFR e detectar as pausas no intermediário.
 
 ## Depois da EDL
 
 1. Ler `ranges`, `total_duration_s` e `pausas_encurtadas`. Dizer ao usuário quantas pausas serão encurtadas e a duração final prevista (por exemplo: "1 pausa de 2,0 s vira 0,15 s; o vídeo passa de 10,0 s para 8,13 s").
 2. Com a aprovação, mover a EDL para `edit/` e fazer a prévia e o final com o script de montagem (`many-cuts.md`, nesta pasta): `edit/aula-sem-silencio-previa.mp4` e `edit/aula-sem-silencio.mp4`.
-3. Conferir no final: duração (`ffprobe`) igual a `total_duration_s` ± 1 quadro; pausas com `silencedetect=noise=-35dB:d=0.1`, cada pausa encurtada com 0,15 s ± 0,02 s (a 25 fps ou mais) e as menores que 0,50 s com a duração original; diferença entre áudio e vídeo de no máximo 40 ms.
+3. Conferir no final: duração (`ffprobe`) igual a `total_duration_s` ± 1 quadro; pausas com `silencedetect=noise=-35dB:d=0.1`, cada pausa encurtada com 0,15 s ± 0,02 s (a 25 fps ou mais) e as menores que 0,50 s com a duração original; diferença entre áudio e vídeo de no máximo 40 ms. Com `medida_sem_graves` igual a `true`, medir as pausas do final com `highpass=f=120,highpass=f=120,` antes do `silencedetect`.
 
 ## Casos que não geram arquivo
 
 | Situação | Como saber | O que dizer |
 |---|---|---|
 | Vídeo só de silêncio | o script sai com "só silêncio" e não grava EDL; o `silencedetect` cobre o arquivo inteiro | "O vídeo inteiro é silêncio (nenhum som acima de −35 dB): removendo os silêncios não sobraria conteúdo. Não gerei nenhum arquivo." Pico `-inf` ou perto de −90 dB (`volumedetect`) é silêncio digital: baixar o limiar não adianta. Pico entre −60 e −35 dB: oferecer um limiar mais baixo, porque pode haver fala baixa. |
-| Nenhuma pausa de 0,50 s ou mais | `pausas_encurtadas` igual a 0 | Dizer que não há pausa longa para remover; oferecer outro valor mínimo. |
+| Nenhuma pausa de 0,50 s ou mais | `pausas_encurtadas` igual a 0 (o script já mediu também sem os graves) | Dizer que não há pausa longa para remover; oferecer outro valor mínimo. |
+| Só um zumbido, sem fala | o script sai com "só um zumbido grave" e não grava EDL | "O som é só um zumbido constante: removendo as pausas não sobraria conteúdo. Não gerei nenhum arquivo." |
 | Sem faixa de áudio | `ffprobe` sem `codec_type=audio` (o script para com uma mensagem) | A remoção de silêncio não se aplica; oferecer corte por cena (`scdet`), que o script de montagem aceita sem áudio. |
 
 Nesses casos não há prévia, não há vídeo em `edit/` e o plano não segue para o render.

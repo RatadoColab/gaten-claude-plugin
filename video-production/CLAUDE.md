@@ -14,7 +14,7 @@ skills/
   domains/                   ← 9 skills de domínio, cada uma com SKILL.md e references/
 scripts/validate-router.sh   ← tabela do router contra os SKILL.md em disco
 scripts/check-skills.sh      ← palavras, blocos de código e ponteiros dos SKILL.md
-scripts/make-fixtures.sh     ← gera os vídeos sintéticos F1 a F15 em evals/fixtures/ (ignorado pelo git)
+scripts/make-fixtures.sh     ← gera os vídeos sintéticos F1 a F17 em evals/fixtures/ (ignorado pelo git)
 scripts/check-evals.sh       ← roda os checks de um caso de evals.json sobre a saída
 tests/run.sh                 ← suíte estática e de hooks; tests/lib.sh tem os auxiliares
 evals/router-*/              ← casos de disparo do router (9 positivos, 3 negativos)

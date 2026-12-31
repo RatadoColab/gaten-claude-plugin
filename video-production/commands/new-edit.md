@@ -37,7 +37,7 @@ Ler `${CLAUDE_PLUGIN_ROOT}/skills/video-production-router/SKILL.md` e seguir o q
 
 1. `ffprobe` de cada vídeo e 2 ou 3 quadros lidos como imagem. Se não parece o vídeo que o pedido descreve (padrão de teste, tela preta, um tom no lugar da fala), dizer isso no plano e perguntar se é o arquivo certo.
 2. Som: há faixa de áudio? Há fala? Procurar antes o cache de transcrição (skill `transcription`); com cache, não rodar motor. Sem cache, medir se parece fala; com fala e motor instalado, transcrever. Com fala e sem motor, não parar: seguir sem transcrição e dizer no plano o que falta (um SRT do usuário, ou a instalação, que ele aprova à parte).
-3. Medir o que o plano vai citar: pausas de 0,5 s ou mais (`silencedetect`), loudness e pico.
+3. Medir o que o plano vai citar: pausas de 0,5 s ou mais (`silencedetect`; se não achar nenhuma, de novo sem os graves, como na `cutting`), loudness e pico.
 4. Gravar o inventário em `<pasta do vídeo>/edit/inventario.md` (`-2`, `-3` se já existir), no modelo de `inventory.md` da `video-base`. Caminhos relativos, sem dados pessoais.
 
 ## 3. Perguntas

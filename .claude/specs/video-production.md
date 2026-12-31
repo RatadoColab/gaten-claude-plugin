@@ -223,7 +223,9 @@ Fatos da web consultados em 2026-12-22; conferir no ambiente antes de gravar nas
   - F11: fala pt-BR com `espeak-ng` (frase fixa com 3 pausas), se `espeak-ng` existir; sem ele, os CTs de fala ficam marcados "pulado: sem espeak-ng", não "falha";
   - F12: LUT `.cube` 17³ de inversão gerada por script; F13: `.cube` inválido;
   - F14: 25 trechos de tom separados por pausas de 0,8 s (montagem com muitos cortes);
-  - F15: cópia de F1 com nome `aula d'água: teste.mp4` (espaço, acento, apóstrofo e dois-pontos).
+  - F15: cópia de F1 com nome `aula d'água: teste.mp4` (espaço, acento, apóstrofo e dois-pontos);
+  - F16: gravação de tela simulada, em MKV: declara 60 fps e tem taxa variável, com trechos parados e uma troca de cor em 4,0 s (emenda de 2026-12-31, D70);
+  - F17: tom com pausas de 2,0 s e 1,0 s sob um zumbido de 60 Hz acima de −35 dB (emenda de 2026-12-31, D70).
 - RF-27: O router deve ter casos de disparo em `video-production/evals/router-*/` no formato do `fullstack-development/evals/`: **9 positivos** em português (um por skill de domínio) e 3 negativos próximos ("crie o pipeline de CI", "escreva um componente Vue de player de vídeo", "explique a história do cinema").
 - RF-28: A `description` do router deve passar pelo `run_loop` do `skill-creator` (até 5 iterações) com 20 consultas (8–10 devem disparar, 8–10 não, incluindo pedidos de código do `fullstack-development`), gravando a versão escolhida pelo score de teste e o resultado em `evals/router-description-log.md`.
 - RF-29: `scripts/validate-router.sh` (adaptado do `fullstack-development`) deve excluir `video-production-router/` e `*-workspace/` do `find`, imprimir `OK: N skills em disco = tabela do router` e sair com 0 quando a tabela confere, ou listar as divergências nos dois sentidos e sair com 1.

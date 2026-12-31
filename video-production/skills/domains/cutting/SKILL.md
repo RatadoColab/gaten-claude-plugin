@@ -51,9 +51,11 @@ Passo a passo (scripts prontos em `references/silence.md`):
 1. Detectar as pausas e calcular os trechos mantidos. Cada trecho começa e termina num quadro inteiro (múltiplo de 1/fps), para áudio e vídeo terem a mesma duração. Antes da fala que volta ficam **sempre pelo menos 0,05 s** (o arredondamento é para trás); o lado da fala que termina absorve o arredondamento (nunca menos de 0,05 s), e o respiro total fica a até meio quadro de 0,15 s. Abaixo de 20 fps ele pode ficar mais longe: dizer o valor medido.
 2. Gravar os trechos como EDL (seção 5) em `.video-production-tmp/<base>.edl.json`, com `total_duration_s`; ela vai para `edit/<base>.edl.json` quando o plano é aprovado.
 3. Montar com um único filtergraph (seção 7), primeiro a prévia, depois o final `edit/<base>-sem-silencio.mp4`.
-4. Conferir na saída: duração igual a `total_duration_s` (± 1 quadro) e pausas medidas com `silencedetect=noise=-35dB:d=0.1` (as encurtadas com 0,15 s ± 0,02 s a 25 fps ou mais, as menores que 0,50 s com a duração original).
+4. Conferir na saída: duração igual a `total_duration_s` (± 1 quadro) e pausas medidas com `silencedetect=noise=-35dB:d=0.1` (as encurtadas com 0,15 s ± 0,02 s a 25 fps ou mais, as menores que 0,50 s com a duração original), com os mesmos `highpass` se a detecção precisou deles.
 
-**Quando não sobra conteúdo.** Se a detecção cobre o arquivo inteiro (nenhum trecho mantido, ou menos de 0,5 s de som), o vídeo é só silêncio: dizer ao usuário que o vídeo não tem fala nem som acima de −35 dB e que remover os silêncios não deixaria conteúdo. Não gerar prévia nem arquivo de vídeo. Olhar o pico (`volumedetect`): `-inf` ou perto de −90 dB é silêncio digital (amostras zeradas), e baixar o limiar não adianta; com pico entre −60 e −35 dB, oferecer um limiar mais baixo, porque pode haver fala baixa. Se nenhuma pausa tem 0,50 s ou mais, dizer que não há o que remover, sem gerar arquivo.
+**Quando não sobra conteúdo.** Se a detecção cobre o arquivo inteiro (nenhum trecho mantido, ou menos de 0,5 s de som), o vídeo é só silêncio: dizer ao usuário que o vídeo não tem fala nem som acima de −35 dB e que remover os silêncios não deixaria conteúdo. Não gerar prévia nem arquivo de vídeo. Olhar o pico (`volumedetect`): `-inf` ou perto de −90 dB é silêncio digital (amostras zeradas), e baixar o limiar não adianta; com pico entre −60 e −35 dB, oferecer um limiar mais baixo, porque pode haver fala baixa.
+
+**Nenhuma pausa achada.** Um zumbido grave constante (rede elétrica, comum em gravação de tela) pode esconder as pausas. Medir de novo sem os graves, com `highpass=f=120,highpass=f=120,` antes do `silencedetect`: o script de `references/silence.md` já faz isso, e o som entregue não muda. Achou: dizer no plano que o vídeo tem um zumbido e que as pausas foram medidas sem ele, e oferecer a limpeza da skill `audio`. Ainda nenhuma de 0,50 s ou mais: dizer que não há o que remover, sem gerar arquivo.
 
 Sem faixa de áudio: a remoção de silêncio não se aplica; dizer isso antes de planejar.
 
@@ -124,7 +126,7 @@ Além da verificação da `video-base`:
 
 - duração do final igual a `total_duration_s` da EDL (± 1 quadro);
 - diferença entre a duração do áudio e a do vídeo (`ffprobe`, faixa por faixa) de no máximo 40 ms;
-- pausas da saída medidas com `silencedetect=noise=-35dB:d=0.1`;
+- pausas da saída medidas com `silencedetect=noise=-35dB:d=0.1` (sem os graves, se a detecção foi sem eles);
 - um quadro PNG logo depois de algumas junções, lido como imagem.
 
 Na resposta, dar os números medidos, não os do plano: o respiro de cada pausa como saiu (por exemplo, "0,133 s, arredondado ao quadro") e as junções no tempo do vídeo final, calculadas pela EDL (a soma dos `ranges` anteriores), nunca no tempo da origem.

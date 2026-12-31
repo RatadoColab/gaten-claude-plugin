@@ -1,4 +1,4 @@
-.pipelines/video-production/tools/tests/test-tools.sh 79 0
+.pipelines/video-production/tools/tests/test-tools.sh 97 0
 video-production/tests/fakes/make-fake-ffmpeg.sh 0 0
 video-production/tests/lib.sh 5 0
 video-production/tests/run.sh 0 0

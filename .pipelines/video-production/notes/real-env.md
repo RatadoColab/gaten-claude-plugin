@@ -46,6 +46,18 @@ Prova manual do inventário (critério 3 da fase): o André conferiu a análise 
 
 ## O que não dá para saber
 
-- **O vídeo do celular não parece ser o original da câmera.** Sinais: 1242×560 não é resolução de câmera; a data interna é 21 minutos posterior à hora que o nome dado pela câmera traz; não há marca do aparelho nem de versão do Android. O André informou (2026-12-31) que o vídeo foi gravado no smartphone e baixado do Google Fotos. Isso é compatível com a recodificação, mas não prova em que ponto ela aconteceu (aparelho, serviço ou download), nem se o VFR e a cor já estavam no original.
-- Por isso, HEVC, HDR, 1080p ou 4K de câmera e os metadados originais continuam não exercitados com vídeo real. A fase 20 repete o roteiro com vídeos do computador do André.
+- **O vídeo do celular não parece ser o original da câmera.** Sinais: 1242×560 não é resolução de câmera; a data interna é 21 minutos posterior à hora que o nome dado pela câmera traz; não há marca do aparelho nem de versão do Android. O André informou (2026-12-31) que gravou no smartphone e baixou do Google Fotos. Depois reenviou o arquivo: imagem e som são idênticos aos do primeiro envio (mesmo MD5 de cada faixa), e só a data interna muda, sempre 1 a 2 minutos antes do envio. Isso indica que a recodificação acontece no celular, na hora de anexar, e não no Google Fotos. É inferência forte, não prova.
+- O VFR leve, a cor BT.601 em faixa cheia e a resolução de 1242×560 podem vir dessa recodificação, e não da câmera.
+- Por isso, HEVC, HDR, 1080p ou 4K de câmera e os metadados originais continuam não exercitados com vídeo real. O André decidiu deixar o original para a fase 20, copiado do celular direto para o computador dele.
 - A gravação de tela traz a marca do encoder da placa de vídeo e do multiplexador do gravador, sem sinal de recodificação posterior.
+
+## Depois das correções (D70, 2026-12-31)
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Gravação de tela: taxa | 60 fps CFR, pelo cabeçalho | VFR, 28,37 fps medidos, destino 29,97 |
+| Celular: taxa | VFR, destino 29,97 | VFR, 29,63 fps medidos, destino 30 |
+| Gravação de tela: pausas | 0 | 3, com aviso de zumbido (rede elétrica: 60 Hz a −22,5 dB e 120 Hz a −37 dB) |
+| Celular: pausas | 13 | 13, medidas com o som inteiro |
+
+Só medidas: nenhum vídeo real foi editado.

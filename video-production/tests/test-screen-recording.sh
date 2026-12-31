@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Tests what the screen recording of phase 05 broke (D70): the frame rate measured as inventory.md of
+# video-base tells (F16 declares 60 fps and is variable), the cut that starts in a still stretch, and
+# the pauses hidden by a mains hum (F17). Commands and scripts come from the skill files.
+# Usage: bash tests/test-screen-recording.sh [fps|cut|hum ...]
+
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+
+fx="$VP_DIR/evals/fixtures"
+cutting="$VP_DIR/skills/domains/cutting/references"
+inventory="$VP_DIR/skills/base/video-base/references/inventory.md"
+
+bash "$VP_DIR/scripts/make-fixtures.sh" F1 F2 F3 F9 F10 F16 F17 >/dev/null 2>&1
+
+# Prints the first block of language $1 of file $2 that contains $3
+block() {
+  awk -v lang="$1" -v want="$3" '
+    $0 == "```" lang { on = 1; text = ""; next }
+    on && /^```$/ { on = 0; if (index(text, want)) { printf "%s", text; exit } }
+    on { text = text $0 "\n" }' "$2"
+}
+block bash "$inventory" "packet=pts_time" | sed 's/"entrada.mp4"/"$1"/' > "$T_TMP/fps.sh"
+block python "$cutting/silence.md" "silencedetect" > "$T_TMP/silence_edl.py"
+block python "$cutting/many-cuts.md" "filter_complex" > "$T_TMP/render_edl.py"
+
+measure() { bash "$T_TMP/fps.sh" "$1"; }
+
+# Makes a clip of 300 frames in $1; the other arguments go to the output
+clip() {
+  local dst="$1"
+  shift
+  ffmpeg -nostdin -v error -y -f lavfi -i "testsrc=size=64x64:rate=30:duration=10" "$@" -c:v libx264 -preset ultrafast -pix_fmt yuv420p "$dst"
+}
+
+case_fps() {
+  assert "o comando do inventário foi achado" test -s "$T_TMP/fps.sh"
+  assert "F1 é CFR" contains "$(measure "$fx/F1.mp4")" "medida: 30.00 fps; intervalos de 33 a 33 ms, 100.0% deles em 33 ms; CFR"
+  assert "F10 é CFR" contains "$(measure "$fx/F10.mp4")" "; CFR"
+  assert "F9 é VFR com destino 30" contains "$(measure "$fx/F9.mp4")" "VFR, destino 30 fps"
+  assert "F16, que declara 60 nos dois campos, é VFR" contains "$(measure "$fx/F16.mkv")" "; VFR, destino "
+  assert "F16: destino não é o declarado" must_fail contains "$(measure "$fx/F16.mkv")" "destino 60"
+  # MKV keeps milliseconds: 29.97 fps comes out as 33 and 34 ms and is still constant
+  ffmpeg -nostdin -v error -y -f lavfi -i "testsrc=size=64x64:rate=30000/1001:duration=6" -c:v libx264 -preset ultrafast "$T_TMP/ms.mkv"
+  assert "29,97 fps em MKV é CFR" contains "$(measure "$T_TMP/ms.mkv")" "; CFR"
+  # Phone: 30 fps with a few lost frames; the mean is 29.6 and the target is still 30
+  clip "$T_TMP/lost.mp4" -vf "select='not(eq(n,50)+eq(n,120)+eq(n,121)+eq(n,200))'" -fps_mode passthrough
+  assert "quadros perdidos: VFR, média abaixo de 29,7 e destino 30" equals \
+    "$(measure "$T_TMP/lost.mp4" | sed -E 's/.*medida: (29\.[0-6]).*(VFR.*)/\1 \2/')" "29.6 VFR, destino 30 fps"
+  clip "$T_TMP/one.mp4" -frames:v 1
+  assert "um quadro só: diz que não dá para medir" contains "$(measure "$T_TMP/one.mp4")" "sem tempos para medir"
+  # An awk that follows the locale must not read 0.033 as 0
+  assert "com vírgula decimal no locale, a medida não muda" equals "$(LC_ALL=pt_BR.UTF-8 measure "$fx/F1.mp4")" "$(measure "$fx/F1.mp4")"
+}
+
+# Prints when the picture of $1 turns from red to green
+turns_green() {
+  ffmpeg -nostdin -v error -i "$1" -vf "scale=16:16,signalstats,metadata=print:key=lavfi.signalstats.VAVG:file=-" -f null - \
+    | awk '/pts_time/ { split($3, a, ":"); t = a[2] } /VAVG/ { split($0, b, "="); if (b[2] + 0 < 128) { print t; exit } }'
+}
+# Succeeds when |$1 - $2| <= $3
+near() { awk -v a="$1" -v b="$2" -v t="$3" 'BEGIN { d = a - b; if (d < 0) d = -d; if (a == "" || d > t) { print "valor " a ", esperado " b " ± " t; exit 1 } }'; }
+
+case_cut() {
+  local src fps name
+  # Kept: 0.5-1.5 s and 2.2-8.0 s. There is no frame from 2.0 to 3.0 s, so the second piece starts in
+  # a still stretch; the turn at 4.0 s has to come out at 1.0 + (4.0 - 2.2) = 2.8 s
+  fps=$(measure "$fx/F16.mkv" | sed -nE 's/.*destino ([0-9/]+) fps$/\1/p')
+  assert "F16: o comando dá um fps de destino" test -n "$fps"
+  ffmpeg -nostdin -v error -y -i "$fx/F16.mkv" -fps_mode cfr -r "$fps" -c:v libx264 -c:a copy "$T_TMP/cfr.mkv"
+  assert "o intermediário é CFR" contains "$(measure "$T_TMP/cfr.mkv")" "; CFR"
+  for name in original cfr; do
+    src="$T_TMP/cfr.mkv"
+    [ "$name" = cfr ] || src="$fx/F16.mkv"
+    printf '{"sources": {"v": "%s"}, "ranges": [{"source": "v", "start": 0.5, "end": 1.5}, {"source": "v", "start": 2.2, "end": 8.0}]}' "$src" > "$T_TMP/$name.json"
+    python3 -I "$T_TMP/render_edl.py" "$T_TMP/$name.json" "$T_TMP/$name-out.mp4" >/dev/null 2>&1
+  done
+  assert "cortado depois da passada para CFR, imagem e som continuam juntos" near "$(turns_green "$T_TMP/cfr-out.mp4")" 2.8 0.15
+  assert "controle: sem a passada, a imagem se adianta" must_fail near "$(turns_green "$T_TMP/original-out.mp4")" 2.8 0.5
+}
+
+# Runs the pauses script over fixture $1, writing the EDL $2
+edl() { python3 -I "$T_TMP/silence_edl.py" "$fx/$1" "$T_TMP/$2.edl.json" 2>&1; }
+# Prints a field of the EDL $1
+of_edl() { jq -c "$2" "$T_TMP/$1.edl.json"; }
+
+case_hum() {
+  local out
+  out=$(edl F17.mp4 hum)
+  assert "F17: 2 pausas achadas com o zumbido" contains "$out" "3 trechos, 2 pausas encurtadas"
+  assert "F17: o script avisa do zumbido" contains "$out" "AVISO: zumbido grave"
+  assert "F17: a EDL registra a medida sem os graves" equals "$(of_edl hum .medida_sem_graves)" true
+  assert "F17: 10 s viram 7,3 s" near "$(of_edl hum .total_duration_s)" 7.3 0.05
+  assert "F17: monta" python3 -I "$T_TMP/render_edl.py" "$T_TMP/hum.edl.json" "$T_TMP/hum-out.mp4"
+  assert "F17: na saída, medidas sem os graves, 2 pausas de 0,15 ± 0,02 s" equals \
+    "$(ffmpeg -nostdin -hide_banner -nostats -i "$T_TMP/hum-out.mp4" -map 0:a:0 -af "highpass=f=120,highpass=f=120,silencedetect=noise=-35dB:d=0.1" -f null - 2>&1 \
+      | awk '/silence_duration:/ { n++; if ($NF < 0.13 || $NF > 0.17) bad++ } END { print n + 0, bad + 0 }')" "2 0"
+  assert "F17: o zumbido continua no som entregue" near \
+    "$(ffmpeg -nostdin -hide_banner -nostats -i "$T_TMP/hum-out.mp4" -map 0:a:0 -af "lowpass=f=80,lowpass=f=80,volumedetect" -f null - 2>&1 | awk '/mean_volume/ { print $5 }')" \
+    "$(ffmpeg -nostdin -hide_banner -nostats -i "$fx/F17.mp4" -map 0:a:0 -af "lowpass=f=80,lowpass=f=80,volumedetect" -f null - 2>&1 | awk '/mean_volume/ { print $5 }')" 1
+  # Clean sources: same answer as before the change, and no notice
+  assert "F1: 1 pausa, sem aviso" equals "$(edl F1.mp4 clean)" "2 trechos, 1 pausas encurtadas, 8.133 s"
+  assert "F1: medida com o som inteiro" equals "$(of_edl clean .medida_sem_graves)" false
+  assert "F3: 2 pausas (0,49 s fica), sem aviso" contains "$(edl F3.mp4 limits)" "3 trechos, 2 pausas encurtadas"
+  assert "F2: só silêncio" contains "$(edl F2.mp4 silent)" "só silêncio"
+  # A tone without pauses is still "nothing to remove"; a hum alone is not content
+  assert "F9: som sem pausa continua com 0 pausas e sem aviso" contains "$(edl F9.mp4 none)" "1 trechos, 0 pausas encurtadas"
+  assert "F9: medida com o som inteiro" equals "$(of_edl none .medida_sem_graves)" false
+  ffmpeg -nostdin -v error -y -f lavfi -i "color=size=64x64:rate=30:duration=5" -f lavfi -i "sine=frequency=60:duration=5:sample_rate=48000" -af "volume=-3dB" -c:v libx264 -c:a aac "$T_TMP/only-hum.mp4"
+  assert "só zumbido: diz isso e não grava EDL" contains "$(python3 -I "$T_TMP/silence_edl.py" "$T_TMP/only-hum.mp4" "$T_TMP/only.edl.json" 2>&1)" "só um zumbido grave"
+  assert "só zumbido: nenhuma EDL" test ! -e "$T_TMP/only.edl.json"
+}
+
+run_cases "fps cut hum" "$@"

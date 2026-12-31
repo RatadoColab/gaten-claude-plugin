@@ -73,7 +73,7 @@ O que ele faz, para quem montar à mão:
 - áudio em AAC a 192 kbps (64 kbps por canal acima de estéreo): sem `-b:a`, um som mono sai a 69 kbps, e num tom que para de repente o codificador subiu o nível 4 dB nos últimos 30 ms (conferido em 2026-12-25);
 - os argumentos vão em lista para o FFmpeg (nada passa pelo shell, então espaço, acento, apóstrofo e dois-pontos no nome não precisam de escape).
 
-Origem VFR: normalizar para CFR antes (regra da `video-base`); o script usa a taxa média do vídeo. Mais de uma origem: igualar resolução, fps, `pix_fmt` e áudio antes, ou o `concat` falha.
+Origem VFR: normalizar para CFR antes (regra da `video-base`); o script usa a taxa declarada do vídeo, que só é confiável num CFR. Mais de uma origem: igualar resolução, fps, `pix_fmt` e áudio antes, ou o `concat` falha.
 
 Sem Python, montar o mesmo filtergraph num arquivo de texto e passar com `-filter_complex_script arquivo.txt` (conferir em `ffmpeg -h full` se a opção existe na versão instalada).
 

@@ -111,4 +111,4 @@ D21, D23, D26 e D27 do `PLAN.md`. Itens da matriz provados só por prova manual 
 
 ## Emendas
 
-- 2026-12-31 — origem D69 da fase 05 — *Método*, vídeos reais: usar o arquivo original da câmera do celular, copiado do aparelho por cabo, e não baixado do Google Fotos: o da fase 05 veio de lá e parece recodificado; incluir uma gravação de tela em MKV com trechos parados (P-010) e com ruído de fundo (P-011).
+- 2026-12-31 — origem D69 da fase 05 — *Método*, vídeos reais: usar o arquivo original da câmera, copiado do celular direto para a workstation (escolha do André em 2026-12-31), e não anexado pelo celular nem baixado de nuvem: o da fase 05 parece recodificado na hora de anexar. Conferir que a resolução é de câmera antes de usar; incluir uma gravação de tela em MKV com trechos parados (P-010) e com ruído de fundo (P-011).
