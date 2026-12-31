@@ -2,9 +2,9 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 16 concluídas. Fases até a 15 enviadas; os commits da fase 16 são locais e esperam o ok do André para o push. Fase 05 adiada (D26).
+- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 16 concluídas. Fases até a 16 enviadas (`origin/feature/video-production` = `7a4913a` mais este commit de progresso, enviado em seguida com o ok do André). Fase 05 adiada (D26).
 - Fase em andamento: nenhuma.
-- Próximo passo exato: push da fase 16 com o ok do André; depois a fase 17 (nuvem), quando ele pedir.
+- Próximo passo exato: fase 17 (nuvem), quando o André pedir.
 - Arquivos não commitados: nenhum.
 - Bloqueios: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
@@ -20,6 +20,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-30 | 16 | Push de `3952906`, `09b1550` e `7a4913a` para `origin/feature/video-production` com o ok do André; Retomada atualizada | `origin/feature/video-production` = `7a4913a` antes deste commit; `develop` intocada; sem PR | Fase 17, quando o André pedir |
 | 2026-12-30 | 16 | 12 casos de disparo, 20 consultas, 3 ferramentas e `test-router-limits.sh`; disparo medido; `run_loop` (3 iterações, `description` mantida); P-007 corrigida (D62); revisão `medium` com correções | 13 provas OK; 27/27 positivos, 0/9 negativos; `shellcheck` sem avisos | Push com o ok do André; depois a fase 17 |
 | 2026-12-25 | 15 | Push de `05a8807`, `66cc214`, `6cf4768` e `6a3c169` para `origin/feature/video-production` com o ok do André; Retomada atualizada; mídias das execuções apagadas | `origin/feature/video-production` = `6a3c169` antes deste commit; `develop` intocada; sem PR | Fase 16, no computador do André, quando ele pedir |
 | 2026-12-25 | 15 | Comando `new-edit` (`commands/new-edit.md`, com as ferramentas de D-17, 9 passos e o script de tempos da transcrição), `evals.json` com 4 casos, oráculo e 2 testes novos (D60); cadeias conferidas na estação: pausa, abertura, som, legenda e WhatsApp; palavra cortada, velocidade, vertical, abertura, legenda animada e tamanho-alvo; junção com transição; iterações 1 e 2 (com o plugin 100% nas duas; sem 42,5% na iteração 1, D43); taxa do som no `render_edl.py` da `cutting`; revisão `high` em 1 rodada (10 achados, nenhum alto, D61); confirmação com 1 execução por caso (19/19); matriz com CT-22, CT-34 e CA-11; P-005 deixada para a 18 e P-006 aberta; início de sessão com o commit `05a8807` puxado do bundle 01-14 | suíte verde (15 arquivos), `check-assertions` OK, `check-proofs --run` 13/13, `check-premises` OK (5), `check-e2e` 3/3 nos 4 casos (iteração 2), `check-skill-evidence` OK (3 iterações), `test-tools.sh` 48; não exercitado: o comando digitado no Claude Code de verdade (perguntas na tela, pedidos de permissão, sessão retomada; fases 16 e 19), o limite de 3 correções (CT-23, fase 19), vídeo e fala reais, `shellcheck` (ausente), macOS e Windows | Push com o ok do André; depois a fase 16, no computador dele |
