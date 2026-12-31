@@ -2,11 +2,12 @@
 # Tests what the screen recording of phase 05 broke (D70): the frame rate measured as inventory.md of
 # video-base tells (F16 declares 60 fps and is variable), the cut that starts in a still stretch, the
 # still stretch at the end, and the pauses hidden by a mains hum (F17). Commands and scripts come from the skill files.
-# Usage: bash tests/test-screen-recording.sh [fps|cut|tail|hum ...]
+# Usage: bash tests/test-screen-recording.sh [fps|cut|tail|hum|speech|export|opening ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 fx="$VP_DIR/evals/fixtures"
+domains="$VP_DIR/skills/domains"
 cutting="$VP_DIR/skills/domains/cutting/references"
 inventory="$VP_DIR/skills/base/video-base/references/inventory.md"
 
@@ -22,6 +23,10 @@ block() {
 block bash "$inventory" "packet=pts_time" | sed 's/"entrada.mp4"/"$1"/' > "$T_TMP/fps.sh"
 block python "$cutting/silence.md" "silencedetect" > "$T_TMP/silence_edl.py"
 block python "$cutting/many-cuts.md" "filter_complex" > "$T_TMP/render_edl.py"
+
+block bash "$domains/transcription/references/engines.md" "RMS_level" | sed 's/"\.\/aula.mp4"/"$1"/' > "$T_TMP/levels.sh"
+block python "$domains/export/references/presets.md" "PRESETS" > "$T_TMP/export.py"
+block python "$domains/motion-graphics/references/drawtext.md" "DISSOLVE" > "$T_TMP/titulo.py"
 
 measure() { bash "$T_TMP/fps.sh" "$1"; }
 
@@ -66,6 +71,11 @@ case_fps() {
 turns_green() {
   ffmpeg -nostdin -v error -i "$1" -vf "scale=16:16,signalstats,metadata=print:key=lavfi.signalstats.VAVG:file=-" -f null - \
     | awk '/pts_time/ { split($3, a, ":"); t = a[2] } /VAVG/ { split($0, b, "="); if (b[2] + 0 < 128) { print t; exit } }'
+}
+# Same, for a video with a dark card first: the last change from red (V above 200) to green
+turns_red_green() {
+  ffmpeg -nostdin -v error -i "$1" -vf "scale=16:16,signalstats,metadata=print:key=lavfi.signalstats.VAVG:file=-" -f null - \
+    | awk '/pts_time/ { split($3, a, ":"); t = a[2] } /VAVG/ { split($0, b, "="); if (b[2] > 200) red = 1; if (red && b[2] < 128) { print t; exit } }'
 }
 # Succeeds when |$1 - $2| <= $3
 near() { awk -v a="$1" -v b="$2" -v t="$3" 'BEGIN { d = a - b; if (d < 0) d = -d; if (a == "" || d > t) { print "valor " a ", esperado " b " ± " t; exit 1 } }'; }
@@ -164,4 +174,66 @@ case_hum() {
   assert "só zumbido: nenhuma EDL" test ! -e "$T_TMP/only.edl.json"
 }
 
-run_cases "fps cut tail hum" "$@"
+# Prints how much (dB) the level of the half-second windows of $1 varies, without the first window (the
+# filter settles) and the last one (cut short). Silent windows (-inf) are left out.
+spread() {
+  bash "$T_TMP/levels.sh" "$1" | sed 's/RMS_level=//;1d;$d' \
+    | awk '/^-?[0-9]/ { if (!n++ || $1 < lo) lo = $1; if (n == 1 || $1 > hi) hi = $1 } END { if (!n) print "sem medida"; else printf "%.1f\n", hi - lo }'
+}
+at_least() { awk -v a="$1" -v b="$2" 'BEGIN { if (a !~ /^[0-9.]+$/ || a + 0 < b + 0) { print "valor " a ", mínimo " b; exit 1 } }'; }
+
+case_speech() {
+  # "Voice": 700 Hz that goes up and down twice a second, 14 dB under the hum, from 3 to 8 s
+  local voice='0.03*sin(2*PI*700*t)*(0.6+0.4*sin(2*PI*2*t))*between(t,3,8)'
+  assert "o comando dos níveis foi achado" test -s "$T_TMP/levels.sh"
+  sound voice60.mp4 "0.14*sin(2*PI*60*t)+$voice"
+  assert "voz sob zumbido de 60 Hz: o nível varia 10 dB ou mais" at_least "$(spread "$T_TMP/voice60.mp4")" 10
+  sound voice120.mp4 "0.14*sin(2*PI*120*t)+$voice"
+  assert "voz sob zumbido de 120 Hz: o nível varia 4 dB ou mais" at_least "$(spread "$T_TMP/voice120.mp4")" 4
+  sed 's/highpass=f=200,highpass=f=200,//' "$T_TMP/levels.sh" > "$T_TMP/levels-full.sh"
+  mv "$T_TMP/levels.sh" "$T_TMP/levels-new.sh"; cp "$T_TMP/levels-full.sh" "$T_TMP/levels.sh"
+  assert "controle: com os graves, a mesma voz parece sinal constante (menos de 1 dB)" near "$(spread "$T_TMP/voice60.mp4")" 0 1
+  mv "$T_TMP/levels-new.sh" "$T_TMP/levels.sh"
+  assert "F17: som e pausa se distinguem sob o zumbido" at_least "$(spread "$fx/F17.mp4")" 10
+  assert "F9: um tom continua parecendo sinal constante" near "$(spread "$fx/F9.mp4")" 0 1
+  sound hum-alone.mp4 '0.14*sin(2*PI*60*t)'
+  assert "só zumbido continua parecendo sinal constante" near "$(spread "$T_TMP/hum-alone.mp4")" 0 1
+}
+
+# Prints the declared rate of file $1
+rate_of() { ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$1"; }
+
+case_export() {
+  local out fps
+  fps=$(measure "$fx/F16.mkv" | sed -nE 's/.*destino ([0-9/]+) fps$/\1/p')
+  out=$(cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" yt.mp4 --destino youtube --fps "$fps")
+  assert "F16 exportado com o destino do inventário" contains "$out" "(taxa medida no inventário)"
+  assert "F16 exportado sai no fps de destino" equals "$(rate_of "$T_TMP/yt.mp4")" "$fps"
+  assert "F16 exportado é CFR" contains "$(measure "$T_TMP/yt.mp4")" "; CFR"
+  assert "F16 exportado: a troca de cor continua em 4,0 s" near "$(turns_green "$T_TMP/yt.mp4")" 4.0 0.15
+  # Phone with lost frames: 30, not the 29.97 of the mean
+  clip "$T_TMP/phone.mp4" -vf "select='not(eq(n,50)+eq(n,120)+eq(n,121)+eq(n,200))'" -fps_mode passthrough
+  (cd "$T_TMP" && python3 -I export.py phone.mp4 phone-30.mp4 --destino mp4 --fps 30 >/dev/null)
+  assert "celular com quadros perdidos sai em 30" equals "$(rate_of "$T_TMP/phone-30.mp4")" 30/1
+  (cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" size.mp4 --destino mp4 --tamanho 1MB --fps 29.97 >/dev/null)
+  assert "tamanho-alvo com --fps 29.97 sai em 30000/1001" equals "$(rate_of "$T_TMP/size.mp4")" 30000/1001
+  (cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" master.mov --destino mestre --fps 30 >/dev/null)
+  assert "arquivo mestre com --fps sai constante em 30" contains "$(measure "$T_TMP/master.mov")" "medida: 30.00 fps; intervalos de 33 a 33 ms, 100.0% deles em 33 ms; CFR"
+  assert "--fps fora dos padrões é recusado" contains "$(cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" x.mp4 --destino mp4 --fps 28.4)" "ERRO: --fps 28.4"
+  assert "--fps que não é número é recusado" contains "$(cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" x.mp4 --destino mp4 --fps abc)" "ERRO: --fps abc"
+  assert "as recusas não gravaram saída" test ! -e "$T_TMP/x.mp4"
+}
+
+case_opening() {
+  local out
+  opening() { (cd "$T_TMP" && python3 -I titulo.py "$fx/F16.mkv" "$@" --texto Oi); }
+  out=$(opening open.mp4 --modo abertura --fps 30)
+  assert "abertura com --fps: diz que usou a taxa medida" contains "$out" "fps constante em 30 na saída (taxa medida no inventário)"
+  assert "abertura com --fps 30 sai constante em 30" contains "$(measure "$T_TMP/open.mp4")" "medida: 30.00 fps; intervalos de 33 a 33 ms, 100.0% deles em 33 ms; CFR"
+  assert "abertura: a troca de cor vem 4 s depois, em 8,0 s" near "$(turns_red_green "$T_TMP/open.mp4")" 8.0 0.15
+  assert "título com --fps é recusado" contains "$(opening y.mp4 --modo titulo --fps 30)" "ERRO: --fps é do modo abertura"
+  assert "abertura com --fps fora dos padrões é recusada" contains "$(opening y.mp4 --modo abertura --fps 28.4)" "ERRO: --fps 28.4"
+  assert "abertura com --fps que não é número é recusada" contains "$(opening y.mp4 --modo abertura --fps abc)" "ERRO: --fps abc"
+}
+
+run_cases "fps cut tail hum speech export opening" "$@"

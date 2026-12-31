@@ -22,6 +22,7 @@ ffmpeg -n -i "videos/aula.mp4" -vf "drawtext=fontfile=/usr/share/fonts/truetype/
 Gravar em `.video-production-tmp/titulo.py`. Os dois motores usam o mesmo cálculo de linhas, tamanho e tempos, então o resultado é quase o mesmo.
 
 - `titulo`: uma passada, `-fps_mode passthrough` (um VFR continua VFR), áudio copiado quando o contêiner aceita. O vídeo inteiro é recodificado (`libx264 -crf 18`).
+- `--fps`, só na `abertura`: o fps de destino que o inventário mediu, quando a origem é VFR (`30`, `29.97` ou `30000/1001`). Sem ele, o script lê o cabeçalho, que pode errar numa gravação de tela. Não usar se uma etapa anterior já deixou o vídeo em fps constante.
 - `abertura`: `--duracao` é a do cartão, com a dissolução de 0,5 s no fim; o texto fica parado até ela e some junto com o cartão. O cartão termina no primeiro quadro do vídeo parado, e o vídeo começa logo em seguida: não há salto nem fala perdida. A saída tem fps constante (o padrão mais próximo da média) e áudio AAC 48 kHz, com silêncio no cartão.
 - O traço de destaque é uma cor pequena com a transparência animada no `geq` (cresce do centro) e entra com `overlay`, também no motor `drawtext`.
 - `--previa`: menor lado em 720. No `titulo`, de 1 s antes a 1 s depois do texto; na `abertura`, o cartão e 3 s de vídeo. Os nomes dos quadros da prévia seguem o tempo dela, não o do vídeo inteiro.
@@ -35,7 +36,7 @@ Gravar em `.video-production-tmp/titulo.py`. Os dois motores usam o mesmo cálcu
 #   python3 -I titulo.py ORIGEM SAIDA --texto "Aula 1" [--subtitulo "..."] [--modo titulo|abertura]
 #     [--motor auto|drawtext|pillow] [--fonte ARQUIVO|FAMILIA] [--cor "#FFFFFF"] [--posicao centro|alto|inferior]
 #     [--inicio S | --palavra P --transcricao JSON] [--duracao 4] [--fundo "#RRGGBB"|quadro]
-#     [--destaque "#RRGGBB"|nao] [--previa]
+#     [--destaque "#RRGGBB"|nao] [--fps N] [--previa]
 # titulo: o texto entra sobre o vídeo; a duração não muda e o áudio é copiado quando dá.
 # abertura: um cartão de --duracao segundos antes do vídeo (fundo: uma cor, ou o primeiro quadro desfocado),
 # com um traço de destaque sob o título, que se dissolve no primeiro quadro; o cartão é mudo e o vídeo começa inteiro depois dele.
@@ -264,6 +265,7 @@ def main():
     ap.add_argument('--duracao', type=float, default=4.0)
     ap.add_argument('--fundo', default='#141C2E')
     ap.add_argument('--destaque', default='#F5B84A')
+    ap.add_argument('--fps')
     ap.add_argument('--previa', action='store_true')
     a = ap.parse_args()
     notes = []
@@ -382,6 +384,16 @@ def main():
         a.inicio = max(0.0, w0 - 0.1)
         notes.append('entrada em %.2f s, 0,1 s antes da palavra "%s" (%.2f s)' % (a.inicio, a.palavra, w0))
     rate = min(STD_FPS, key=lambda r: abs(frac(r) - (frac(v.get('avg_frame_rate')) or 30)))
+    if a.fps:   # taxa medida quadro a quadro no inventário: vale mais que o cabeçalho
+        if a.modo != 'abertura':
+            die('--fps é do modo abertura: o título mantém os quadros da origem')
+        try:
+            want = frac(a.fps.replace(',', '.'))
+        except ValueError:
+            want = 0
+        rate = min(STD_FPS, key=lambda r: abs(frac(r) - want))
+        if abs(frac(rate) - want) > 0.005:
+            die('--fps %s: usar o destino do inventário, um destes: %s' % (a.fps, ', '.join(STD_FPS)))
     seek, clip = 0.0, total
     if a.modo == 'abertura':
         if a.inicio is not None:
@@ -392,7 +404,9 @@ def main():
         if a.previa:
             clip = min(3.0, total)
         expected = card + clip
-        if abs(frac(rate) - frac(v.get('avg_frame_rate'))) > 0.01 or v.get('avg_frame_rate') != v.get('r_frame_rate'):
+        if a.fps:
+            notes.append('fps constante em %s na saída (taxa medida no inventário)' % rate)
+        elif abs(frac(rate) - frac(v.get('avg_frame_rate'))) > 0.01 or v.get('avg_frame_rate') != v.get('r_frame_rate'):
             notes.append('fps constante em %s na saída (a origem tem média de %.3f)' % (rate, frac(v.get('avg_frame_rate'))))
     else:
         start = a.inicio if a.inicio is not None else min(0.3, max(0.0, total - a.duracao))

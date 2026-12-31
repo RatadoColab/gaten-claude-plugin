@@ -734,3 +734,11 @@ Pontos a validar com o André no portão:
 - Decisão: corrigir 7. O comando não dá veredito quando mais de 2% dos quadros vêm sem tempo; a passada para CFR repete o último quadro quando a imagem acaba antes do som; o script diz o pico sem os graves e não afirma que não há fala; o aviso diz "zumbido ou música" e as skills pedem a confirmação do usuário quando há música; segunda tentativa com 200 Hz. `medida_sem_graves` guarda a frequência usada (0, 120 ou 200). O oitavo (fps da exportação) muda outras skills e vira P-013. Sem segunda rodada: nenhum achado crítico ou alto (D43).
 - achado → teste: `test-screen-recording.sh fps` (AVI, `LC_ALL=C`), `tail` (fim parado), `hum` (120 Hz, som baixo, aviso). A ressalva da música é texto de skill, por leitura.
 - Arquivos afetados: `inventory.md`, `silence.md`, `cutting`, `new-edit`, `CHANGELOG.md`, `CLAUDE.md`, `tests/test-screen-recording.sh`, `PENDING.md`.
+
+## D72 — Correções da P-012 e da P-013, antes da fase 19
+- Data: 2026-12-31
+- Origem: resposta do André ("Sin", sim) à pergunta se podia corrigir e enviar as duas
+- Descrição: os mesmos dois problemas da gravação de tela (zumbido e cabeçalho errado) em outras skills.
+- Decisão: (1) `transcription`: o comando de "Há fala?" mede com dois `highpass=f=200`, sempre; a primeira janela não conta. (2) `export.py` e a abertura do `titulo.py` ganham `--fps`, com o destino medido no inventário; só aceitam os padrões. Sem a opção, continuam lendo o cabeçalho. No modo `titulo`, `--fps` é recusado, porque ele mantém os quadros da origem. (3) As taxas fracionárias passam ao FFmpeg como fração exata (30000/1001, e não 29,97), também sem `--fps`. (4) Varredura do mesmo padrão nas outras skills: P-014, só registrada.
+- Não feito: rodada de confirmação do `skill-creator`, como em D67 e D70.
+- Arquivos afetados: `transcription`, `export`, `motion-graphics`, `commands/new-edit.md`, `tests/test-screen-recording.sh`.

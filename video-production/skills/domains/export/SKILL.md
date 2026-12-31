@@ -29,7 +29,7 @@ Pelo destino que o usuário disse. Sem destino ("exporte em MP4"), usar o preset
 | Web | `webm` | VP9 CRF 32 | Opus 128 kbps |
 | Animação curta | `gif` | 12 fps, até 640 px, paleta própria | sem áudio |
 
-Em todo MP4 e MOV: `yuv420p` (ProRes: `yuv422p10le`), dimensões pares, áudio a **48000** Hz e `-movflags +faststart` (o índice vai para o começo e o vídeo toca antes de baixar inteiro). O fps é o da origem; VFR vira CFR no padrão mais próximo da taxa média.
+Em todo MP4 e MOV: `yuv420p` (ProRes: `yuv422p10le`), dimensões pares, áudio a **48000** Hz e `-movflags +faststart` (o índice vai para o começo e o vídeo toca antes de baixar inteiro). O fps é o da origem; VFR vira CFR no destino medido pelo inventário da `video-base`, passado com `--fps` (`--fps 30`): sem essa opção, o script só tem o cabeçalho, que pode errar.
 
 Origem quadrada no Shorts sai em 1080×1080 (o Shorts aceita quadrado). Origem horizontal, ou quadrada no Reels e no TikTok, para um destino 9:16: reenquadrar (corte centrado ou fundo desfocado) é da skill `effects`, quando estiver no router. A exportação só põe faixas pretas (`--encaixar`) se o usuário quiser assim; perguntar antes.
 
@@ -44,7 +44,7 @@ python3 -I .video-production-tmp/export.py "videos/aula.mp4" "videos/edit/aula-y
 
 A prévia da exportação fica na resolução do final, e não com o menor lado em 720 px como na `video-base`: o que se confere é o resultado do preset. Dizer isso na resposta. Com tamanho-alvo, a prévia usa o bitrate e a resolução do final.
 
-O script decide a cor, as dimensões, o codec, o áudio e o fps pelo `ffprobe`; escreve em `.video-production-tmp/export/`, confere a saída (codec, `pix_fmt`, dimensões pares, 48 kHz, marcas de cor, `moov` antes do `mdat`, duração até 0,1 s da origem, tamanho) e só então põe o arquivo no nome final. Reprovado, sai com código 1, lista cada `PROBLEMA` e deixa a cópia como `.rejeitado`. As linhas `nota:` dizem o que mudou (cor, de que lado saiu o pixel e quanto a proporção mudou, resolução reduzida, lista de edição, bitrate de áudio medido, SSIM, faixas que ficaram de fora): repetir cada uma na resposta com os números do script, sem arredondar nem inventar outra causa.
+O script decide a cor, as dimensões, o codec e o áudio pelo `ffprobe`, e o fps pelo `--fps` ou, sem ele, pelo cabeçalho; escreve em `.video-production-tmp/export/`, confere a saída (codec, `pix_fmt`, dimensões pares, 48 kHz, marcas de cor, `moov` antes do `mdat`, duração até 0,1 s da origem, tamanho) e só então põe o arquivo no nome final. Reprovado, sai com código 1, lista cada `PROBLEMA` e deixa a cópia como `.rejeitado`. As linhas `nota:` dizem o que mudou (cor, de que lado saiu o pixel e quanto a proporção mudou, resolução reduzida, lista de edição, bitrate de áudio medido, SSIM, faixas que ficaram de fora): repetir cada uma na resposta com os números do script, sem arredondar nem inventar outra causa.
 
 O arquivo final é sempre o último vídeo gravado em `edit/`: prévia, proxy e qualquer teste vêm antes dele.
 

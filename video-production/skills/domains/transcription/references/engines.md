@@ -27,17 +27,18 @@ O `rm -f` antes é obrigatório: com `-n`, o FFmpeg não regrava um WAV que sobr
 
 ## Há fala?
 
-Sem motor, não dá para saber o que é dito, mas dá para medir se o áudio parece fala antes de pedir um download de centenas de MB. O comando imprime o nível (RMS, em dB) de cada meio segundo da primeira faixa:
+Sem motor, não dá para saber o que é dito, mas dá para medir se o áudio parece fala antes de pedir um download de centenas de MB. O comando imprime o nível (RMS, em dB) de cada meio segundo da primeira faixa, sem os graves: um zumbido de rede elétrica, comum em gravação de tela, segura o nível e faz a fala parecer um sinal constante.
 
 ```bash
 ffmpeg -hide_banner -nostdin -v error -i "./aula.mp4" -map 0:a:0 -af \
-  "aresample=16000,asetnsamples=n=8000,astats=metadata=1:reset=1,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-" \
+  "highpass=f=200,highpass=f=200,aresample=16000,asetnsamples=n=8000,astats=metadata=1:reset=1,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-" \
   -f null - | grep -o 'RMS_level=[-0-9.inf]*'
 ```
 
+- A primeira janela não conta: o filtro dos graves ainda está se acomodando.
 - Nenhuma linha impressa: o comando falhou (rodar de novo sem o `grep` para ver o erro). Não é silêncio.
 - Todas as janelas abaixo de cerca de −60 dB (ou `-inf`): só silêncio. Não há fala.
-- Janelas com som que variam menos de 1 dB entre si por vários segundos: sinal constante (tom de teste, zumbido, ruído contínuo). Fala sobe e desce várias vezes por segundo, com pausas curtas.
+- Janelas com som que variam menos de 1 dB entre si por vários segundos: sinal constante (tom de teste, resto de zumbido, ruído contínuo). Só vale se for assim no arquivo inteiro: janelas constantes num trecho e nível variando em outro podem ser pausa e fala. Fala sobe e desce várias vezes por segundo, com pausas curtas.
 - Nível variando: pode ser fala ou música; só o motor dirá.
 
 É um indício, não prova: dizer ao usuário o que foi medido ("o áudio é um nível constante de −21 dB de 0 a 4 s e de 6 a 10 s, com silêncio no meio; parece um tom, não fala").

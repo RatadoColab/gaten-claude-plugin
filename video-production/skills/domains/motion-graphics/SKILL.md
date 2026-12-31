@@ -45,6 +45,7 @@ python3 -I .video-production-tmp/titulo.py "videos/aula.mp4" "videos/edit/aula-t
 
 - `--motor auto` (padrão) escolhe pela tabela acima e diz o motivo numa linha `nota:`. Sem `drawtext`, a resposta diz com esse nome: "este FFmpeg não tem o filtro `drawtext`; o título virou uma imagem (PNG) sobreposta ao vídeo". O PNG fica em `edit/` com fundo transparente e pode ser reaproveitado.
 - Abertura: `--fundo "#141C2E"` (azul-escuro, padrão) e `--destaque "#F5B84A"` (âmbar) trocam as cores, por exemplo pelas da marca do usuário; `--destaque nao` tira o traço; `--fundo quadro` usa o primeiro quadro desfocado e escurecido, bom para imagem calma e ruim para cores fortes. Fundo claro pede `--cor` escura (o script recusa contraste menor que 3:1).
+- Origem VFR: a abertura sai em fps constante; passar `--fps` com o destino medido no inventário da `video-base`. O título mantém os quadros da origem, sem `--fps`.
 - `--posicao`: `centro`, `alto` ou `inferior` (nome de quem fala; fica acima da área da legenda).
 - O script quebra o texto em até 3 linhas, reduz o corpo até caber em 84% da largura e recusa texto longo demais: aí, encurtar com o usuário.
 - O texto e os caminhos entram por argumento e por arquivo, nunca dentro do filtergraph: acento, apóstrofo, `:`, `%`, `\` e colchetes funcionam.

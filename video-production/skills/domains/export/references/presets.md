@@ -40,6 +40,7 @@ Destino que não está na tabela (LinkedIn, X, Vimeo, TV): usar `mp4` e dizer qu
 Gravar em `.video-production-tmp/export.py`. Os caminhos entram como argumentos (nada de caminho dentro do filtergraph), então nomes com espaço, acento, apóstrofo e dois-pontos funcionam sem escape. Opções:
 
 - `--destino`: um dos presets acima. A extensão da saída tem de ser a do contêiner (`.mp4`, `.mov`, `.webm`, `.gif`).
+- `--fps N`: o fps de destino que o inventário mediu (`30`, `29.97` ou `30000/1001`). Usar quando a origem que entra aqui é VFR: sem ele, o script lê o cabeçalho, que numa gravação de tela pode dizer 60 com 28 de verdade. Não usar quando uma etapa anterior já deixou o vídeo em fps constante. O GIF sai sempre a 12 fps.
 - `--previa`: só 5 s a partir de `--inicio` (padrão 0), com as mesmas escolhas do final, na resolução do final; com `--tamanho`, o bitrate e a resolução são os do final (calculados pela duração inteira), e a prévia não precisa caber no alvo.
 - `--tamanho 10MB`: tamanho-alvo em duas passadas (`target-size.md`, nesta pasta).
 - `--codec h265|av1`, `--crf N`: troca o codec ou a qualidade (`codecs.md`, nesta pasta).
@@ -53,7 +54,7 @@ Saída: uma linha `saída:`, uma linha com codec, dimensões, `pix_fmt`, áudio,
 ```python
 # Exportação por destino (skill export do video-production). Uso:
 #   python3 -I export.py ORIGEM SAIDA --destino youtube [--tamanho 10MB] [--previa] [--codec h264|h265|av1]
-#                     [--crf N] [--hw] [--encaixar] [--acrescentar] [--manter-resolucao]
+#                     [--fps N] [--crf N] [--hw] [--encaixar] [--acrescentar] [--manter-resolucao]
 # Destinos: youtube, shorts, reels, tiktok, whatsapp, apresentacao, mp4, mestre, webm, gif.
 # Escreve primeiro em .video-production-tmp/ e só põe no nome final quando a conferência passa.
 import argparse, json, os, re, shutil, subprocess, sys
@@ -68,6 +69,7 @@ PRESETS = {  # destino: (lado maior máximo, crf h264, áudio kbps, contêiner)
 CRF = {'h264': 20, 'h265': 28, 'av1': 30}
 LADDER = [2160, 1440, 1080, 720, 540, 480, 360]
 STD_FPS = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60]
+FPS_EXATO = {23.976: '24000/1001', 29.97: '30000/1001', 59.94: '60000/1001'}
 
 
 def die(msg, code=2):
@@ -95,6 +97,14 @@ def frac(s):
         return float(a) / float(b) if float(b) else 0.0
     except (ValueError, AttributeError):
         return 0.0
+
+
+def parse_fps(s):
+    x = frac(s if '/' in s else s.replace(',', '.') + '/1')
+    best = min(STD_FPS, key=lambda r: abs(r - x))
+    if abs(best - x) > 0.005:
+        die('--fps %s: usar o destino do inventário, um destes: %s' % (s, ', '.join('%g' % r for r in STD_FPS)))
+    return best
 
 
 def parse_size(s):
@@ -137,6 +147,7 @@ def main():
     ap.add_argument('--previa', action='store_true')
     ap.add_argument('--inicio', type=float, default=0.0)
     ap.add_argument('--codec', choices=['h264', 'h265', 'av1'], default='h264')
+    ap.add_argument('--fps')
     ap.add_argument('--crf', type=float)
     ap.add_argument('--hw', action='store_true')
     ap.add_argument('--encaixar', action='store_true')
@@ -190,6 +201,8 @@ def main():
     avg, rfr = frac(v.get('avg_frame_rate')), frac(v.get('r_frame_rate'))
     vfr = avg > 0 and rfr > 0 and abs(avg - rfr) / rfr > 0.01
     fps = min(STD_FPS, key=lambda x: abs(x - (avg or rfr or 30)))
+    if a.fps:   # taxa medida quadro a quadro no inventário: vale mais que o cabeçalho
+        fps, vfr = parse_fps(a.fps), True
     full = dur
     if a.previa and full and a.inicio >= full:
         die('--inicio %.3f está depois do fim do vídeo (%.3f s)' % (a.inicio, full))
@@ -335,9 +348,9 @@ def main():
         if tag709:  # FFmpeg 7.1 ignores -color_primaries and -color_trc: the frames carry the tags
             chain.append('setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709')
         vmap = ['-map', '0:v:0', '-vf', ','.join(chain)] + vcodec
-        if vfr and cont != 'mov':
-            vmap += ['-fps_mode', 'cfr', '-r', '%g' % fps]
-            notes.append('VFR convertido para CFR a %g fps' % fps)
+        if vfr and (a.fps or cont != 'mov'):
+            vmap += ['-fps_mode', 'cfr', '-r', FPS_EXATO.get(fps, '%g' % fps)]
+            notes.append('VFR convertido para CFR a %g fps%s' % (fps, ' (taxa medida no inventário)' if a.fps else ''))
         if tag709:
             vmap += ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
         amap = []
@@ -417,7 +430,7 @@ def main():
     if vbr and not problems:
         rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-i', tmp] + inp + ['-i', src, '-lavfi',
                           '[1:v:0]%s,scale=%d:%d:flags=lanczos,format=yuv420p[r];[0:v:0]format=yuv420p[o];[o][r]ssim' % (
-                              ','.join(vf + (['fps=%g' % fps] if vfr else [])) or 'null', ow, oh),
+                              ','.join(vf + (['fps=' + FPS_EXATO.get(fps, '%g' % fps)] if vfr else [])) or 'null', ow, oh),
                           '-f', 'null', '-'])
         m = re.search(r'SSIM .*All:([0-9.]+)', err)
         if m:

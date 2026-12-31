@@ -52,16 +52,25 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: André decide (muda regra de skill aprovada, D-14). Sugestão: antes da fase 19.
 - Pronto quando: um fixture com voz simulada e zumbido tem as pausas achadas, e o F1 e o F3 dão o mesmo resultado de hoje.
 
-## P-012 — Com zumbido, a `transcription` pode dizer que não há fala
+## P-012 — Com zumbido, a `transcription` pode dizer que não há fala (resolvida)
+- Resolvida em 2026-12-31 (D72, escolha do André): o comando de "Há fala?" mede sem os graves; `test-screen-recording.sh speech`.
 - Registrada em: 2026-12-31 (correção da P-011, gravação de tela real)
 - Contexto: sem motor de transcrição, a skill mede o nível de cada meio segundo e trata "menos de 1 dB de variação por vários segundos" como sinal constante, sem fala. Na gravação de tela, o zumbido segura o nível entre −25,3 e −24,4 dB em quase todo o vídeo, inclusive onde há voz; sem os graves, a variação vai de −28 a −46 dB. A skill pode dizer que instalar um motor não resolve, com fala no vídeo.
 - Proposta: medir sempre sem os graves nesse comando de `engines.md` ("Há fala?"), com teste no F17. Mesma causa da P-011, em outra skill, por isso não entrou na D70.
 - Dono: André decide. Sugestão: antes da fase 19.
 - Pronto quando: o F17 deixa de parecer sinal constante e o F1 continua parecendo tom.
 
-## P-013 — A exportação e a abertura escolhem o fps pelo cabeçalho
+## P-013 — A exportação e a abertura escolhem o fps pelo cabeçalho (resolvida)
+- Resolvida em 2026-12-31 (D72, escolha do André): `--fps` no `export.py` e na abertura do `titulo.py`, com o destino medido no inventário; `test-screen-recording.sh export opening`.
 - Registrada em: 2026-12-31 (revisão da D70; anterior a ela)
 - Contexto: `export.py` (`presets.md`) e `titulo.py` (`drawtext.md`) decidem VFR e fps pelo cabeçalho. Uma gravação de tela que declara 60 e tem 28 sai em 60 fps constantes, sem a nota de VFR; um celular de 30 fps com quadros perdidos sai em 29,97, e o inventário diz 30. Imagem e som continuam juntos: o efeito é um fps diferente do informado e quadros repetidos.
 - Proposta: `export.py` e `titulo.py` ganham `--fps`, e as skills passam o destino medido no inventário.
 - Dono: André decide. Sugestão: junto com a P-012.
 - Pronto quando: o F16 exportado sai no fps de destino do inventário, com a nota de VFR.
+
+## P-014 — Efeitos e estabilização param numa gravação de tela que termina parada
+- Registrada em: 2026-12-31 (varredura da mesma família, D72; anterior a ela)
+- Contexto: com o F16 direto, `speed.py`, `join.py` e a estabilização reprovam a própria saída (`PROBLEMA`: imagem e som com durações diferentes), porque a imagem acaba antes do som. O zoom num vídeo (`zoompan`, em `reframe.md`) manda usar a taxa do cabeçalho, e num VFR isso muda a duração da imagem. Nada errado é entregue em silêncio pelos scripts; o zoom só é pego pela conferência final. Com a passada para CFR que repete o último quadro (`inventory.md`), `speed.py` a 2×, `join.py`, `stabilize.py`, `hide.py` e `reframe.py` passam.
+- Proposta: a `video-base` manda fazer essa passada antes de velocidade, transição, zoom e estabilização, e não só antes de cortar e juntar; uma linha em `reframe.md`.
+- Dono: André decide. Não atrapalha a fase 19, que não exercita esses efeitos em gravação de tela.
+- Pronto quando: os cinco scripts passam com o F16 seguindo a `video-base`.

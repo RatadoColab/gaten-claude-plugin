@@ -76,6 +76,8 @@ Rodar só as etapas do plano, **nesta ordem**, com os scripts das skills. Cada u
 7. **Legenda queimada** (`captions`): a última coisa desenhada.
 8. **Exportação** (`export`), depois da prévia aprovada na conferência: encerra o fluxo.
 
+Origem VFR: a primeira etapa que deixa o fps constante (passada antes do corte ou da junção, ou a abertura) usa o fps de destino do inventário; sem nenhuma delas no plano, a exportação leva `--fps`.
+
 Etapa que para com `PROBLEMA:` (resultado reprovado): corrigir pela skill dela, e isso conta como correção. Com `ERRO:`, ler o motivo; argumento ou caminho errado não conta. Origem H.264 em RGB (`pix_fmt` `gbrp`): antes da etapa 1, uma cópia em `yuv420p` com a matriz BT.709 (`scale=out_color_matrix=bt709:out_range=tv,format=yuv420p`).
 
 **A EDL aponta para o vídeo que ela corta.** O `render_edl.py` não recebe vídeo: ele abre o caminho que está em `sources`, e a EDL medida para o plano aponta para a origem. EDL que não foi gerada nesta edição: mostrar os vídeos de `sources` no plano, porque ela pode puxar outro arquivo do usuário. Se alguma coisa veio antes do corte (etapa 1, VFR para CFR, cópia de RGB), gerar a EDL de novo com a saída dela (`silence_edl.py` ou `words_edl.py` com esse vídeo) ou trocar o caminho em `sources`, e conferir antes de renderizar; senão, o corte sai da origem e o que foi feito antes se perde. Gravar em `edit/<base>.edl.json` uma cópia com o nome do vídeo original em `sources`.
