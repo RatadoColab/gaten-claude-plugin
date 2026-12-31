@@ -222,6 +222,8 @@ def main():
     notes = []
     if any(t.startswith('bt2020') or t in ('smpte2084', 'arib-std-b67') for t in tags):
         die('origem HDR ou BT.2020 (%s): converter para SDR antes da LUT (references/hdr.md)' % '/'.join(tags))
+    # FFmpeg 7.1 ignora as opções -color* de saída quando os quadros não trazem a marca
+    SETPARAMS = 'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709'
     pre = ''
     if not tags and not (w >= 1280 or h > 576):
         pre = 'colorspace=all=bt709:iall=%s:fast=1,' % ('bt601-6-525' if h in (480, 486) else 'bt601-6-625')
@@ -273,7 +275,7 @@ def main():
         # Expressão sobre a imagem já girada pelo FFmpeg: vale para vídeo em pé com marca de rotação
         chain += "scale='if(lte(iw,ih),720,-2)':'if(lte(iw,ih),-2,720)',"
         notes.append('prévia reduzida para o menor lado em 720 px')
-    chain += post + 'format=yuv420p[v]'
+    chain += post + 'format=yuv420p,' + SETPARAMS + '[v]'
     seg = ['-ss', '%.3f' % a.inicio, '-t', '5'] if a.previa else []
     if a.previa:
         dur = max(0.0, min(5.0, dur - a.inicio))

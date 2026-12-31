@@ -326,6 +326,8 @@ def main():
                 gop = max(1, int(round((fps if vfr else (avg or fps)) / 2)))
                 vcodec += ['-bf', '2', '-g', str(gop), '-keyint_min', str(gop)]
         chain = vf + ['format=' + pix]
+        if tag709:  # FFmpeg 7.1 ignora -color_primaries e -color_trc: a marca vai nos quadros
+            chain.append('setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709')
         vmap = ['-map', '0:v:0', '-vf', ','.join(chain)] + vcodec
         if vfr and cont != 'mov':
             vmap += ['-fps_mode', 'cfr', '-r', '%g' % fps]

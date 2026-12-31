@@ -61,7 +61,7 @@ Origem em `yuv444p` ou `yuv422p` vira `yuv420p`: muitos aparelhos e navegadores 
 
 ## 4. Cor
 
-Marcar BT.709 nas três etiquetas (`-colorspace bt709 -color_primaries bt709 -color_trc bt709`), como o YouTube recomenda para SDR. Antes de marcar:
+Marcar BT.709 nas três etiquetas (`-colorspace bt709 -color_primaries bt709 -color_trc bt709`, mais `setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709` no fim do filtro, porque o FFmpeg 7.1 ignora as duas últimas opções), como o YouTube recomenda para SDR. Antes de marcar:
 
 - origem já em BT.709: só manter;
 - origem **sem marca** e HD (largura ≥ 1280 ou altura > 576): marcar BT.709 sem converter os pixels, porque o player já lê HD sem marca como BT.709. É a exceção da regra de "não acrescentar marca" da `video-base`, que vale para corte e junção, não para a entrega;

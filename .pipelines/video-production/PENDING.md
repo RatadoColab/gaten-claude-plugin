@@ -40,8 +40,5 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: sem dono (sugestão: mover o script para `references/` da `transcription` ou da `captions`, com o comando apontando para lá, antes da homologação da fase 19)
 - Pronto quando: as skills `cutting` e `captions` apontam para o reajuste dos tempos, ou o limite fica escrito nelas.
 
-## P-007 — FFmpeg 7.1 ignora `-color_primaries` e `-color_trc` como opções de saída
-- Registrada em: 2026-12-30 (fase 16)
-- Contexto: no FFmpeg 7.1.6 (RPM Fusion), essas opções não marcam o arquivo (só `-colorspace` fica); o filtro `setparams` marca as três. Os comandos da `video-base`, `export`, `color`, `effects` e do `new-edit` usam as opções. Provados no 6.1. Faz falhar "color_tags bt709 passa" em `tests/test-check-evals.sh` (o fixture do teste usa as mesmas opções).
-- Dono: André (decidir onde corrigir; alterar oráculo não está autorizado no `PLAN.md`)
-- Pronto quando: skills e teste marcam as três etiquetas no 6.1 e no 7.1, com a suíte verde.
+## P-007 — FFmpeg 7.1 ignora `-color_primaries` e `-color_trc` (resolvida)
+- Registrada e resolvida em 2026-12-30 (fase 16, D62). Falta só repetir no FFmpeg 6.1, na homologação (fase 19).

@@ -39,7 +39,7 @@ make_media() {
   [ -f "$T_TMP/media.done" ] && return 0
   local v="testsrc2=size=320x240:rate=30:duration=2" a="sine=frequency=1000:sample_rate=48000:duration=2"
   ff -f lavfi -i "$v" -f lavfi -i "aevalsrc='0.1*sin(2*PI*1000*t)':s=48000:d=2" -c:v libx264 -pix_fmt yuv420p \
-    -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -ac 1 -movflags +faststart "$edit_dir/good.mp4"
+    -vf setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -ac 1 -movflags +faststart "$edit_dir/good.mp4"
   ff -f lavfi -i "$v" -f lavfi -i "$a" -c:v libx264 -pix_fmt yuv420p -c:a aac -ac 1 "$edit_dir/plain.mp4"
   ff -f lavfi -i "testsrc2=size=320x240:rate=30:duration=2" -vf "scale=321:241,format=yuv444p" -c:v libx264 "$edit_dir/odd.mp4"
   ff -f lavfi -i "$v" -f lavfi -i "sine=frequency=1000:sample_rate=48000:duration=2.5" -c:v libx264 -pix_fmt yuv420p -c:a aac "$edit_dir/drift.mp4"

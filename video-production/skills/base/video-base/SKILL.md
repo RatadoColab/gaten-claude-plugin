@@ -88,14 +88,14 @@ Pedido só de análise ("analise", "o que tem neste vídeo"): entregar o invent�
 
 ```bash
 ffmpeg -n -i "entrada.mp4" -c:v libx264 -crf 20 -pix_fmt yuv420p \
-  -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:a aac -ar 48000 \
+  -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709" -c:a aac -ar 48000 \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
   -movflags +faststart "edit/entrada-final.mp4"
 ```
 
 - `yuv420p` e dimensões pares: tocam em qualquer aparelho.
 - `-movflags +faststart`: começa a tocar antes de baixar inteiro.
-- BT.709 marcado na saída (`bt709` nas três marcas) quando a origem é BT.709 ou quando a cor é convertida de propósito, para a cor não mudar no player. Origem com outra marca (`bt2020`, `smpte170m`): manter a da origem ou converter de propósito (skill `color`, quando estiver no router), nunca só trocar a etiqueta. Origem **sem marca** (comum em gravação de tela): em corte, junção ou remoção de silêncio, não acrescentar marca, porque o FFmpeg lê a origem sem marca como BT.601 e a etiqueta `bt709` muda as cores; nesse caso, tirar as três opções `-color*` do comando acima.
+- BT.709 marcado na saída (`bt709` nas três marcas) quando a origem é BT.709 ou quando a cor é convertida de propósito, para a cor não mudar no player. Origem com outra marca (`bt2020`, `smpte170m`): manter a da origem ou converter de propósito (skill `color`, quando estiver no router), nunca só trocar a etiqueta. Origem **sem marca** (comum em gravação de tela): em corte, junção ou remoção de silêncio, não acrescentar marca, porque o FFmpeg lê a origem sem marca como BT.601 e a etiqueta `bt709` muda as cores; nesse caso, tirar o `setparams` e as três opções `-color*` do comando acima. Para marcar, o `setparams` é obrigatório: o FFmpeg 7.1 ignora `-color_primaries` e `-color_trc` quando os quadros não trazem a marca.
 
 **VFR para CFR antes de `concat`, `xfade` e `trim`:** normalizar todas as entradas de uma junção para **um único** fps de destino, numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia. O destino é a taxa média (`avg_frame_rate`) arredondada para o padrão mais próximo (23,976, 24, 25, 29,97, 30, 50, 59,94, 60) ou a que o destino pede; nunca a taxa declarada de um VFR que difere da média (duplica quadros). Entradas com taxas diferentes ficam todas na mais comum entre elas. `-fps_mode` é opção de saída: no mesmo comando do `xfade` ele não muda o que o filtro recebe. `-vsync` é obsoleto; não usar.
 

@@ -94,7 +94,7 @@ ffmpeg -nostdin -n -i ".video-production-tmp/new-edit/<base>/6-som.mp4" \
   -c:v libx264 -preset veryfast -crf 23 -c:a copy -movflags +faststart "edit/<base>-preview.mp4"
 ```
 
-Origem HD sem marca de cor, ou já em BT.709: acrescentar `-colorspace bt709 -color_primaries bt709 -color_trc bt709`, as mesmas marcas que a exportação põe, para a prévia e o final terem a mesma cor. A prévia tem o vídeo inteiro. `edit/` é sempre a que fica ao lado do vídeo.
+Origem HD sem marca de cor, ou já em BT.709: acrescentar `,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709` no fim do `-vf` e `-colorspace bt709 -color_primaries bt709 -color_trc bt709`, as mesmas marcas que a exportação põe, para a prévia e o final terem a mesma cor. A prévia tem o vídeo inteiro. `edit/` é sempre a que fica ao lado do vídeo.
 
 ## 7. Autoverificação
 

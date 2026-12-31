@@ -650,3 +650,10 @@ Pontos a validar com o André no portão:
 6. Emendas à spec (D3, D5, D6, D7, D14, D25), as escolhas do executor (D16, D17) e o público-alvo em aberto (D-8 da spec).
 7. Formato da tag (P-003).
 
+
+## D62 — Correção do P-007 (marcas de cor no FFmpeg 7.1) dentro da fase 16
+- Data: 2026-12-30.
+- Descrição: o FFmpeg 7.1.6 ignora `-color_primaries` e `-color_trc` quando os quadros não trazem a marca. Fica fora do escopo escrito da fase 16 e mexe no oráculo (fixture do `color_tags`), o que a tabela de autorização não cobria.
+- Opções: A) corrigir na fase 16, com o teste; B) deixar pendente.
+- Decisão: A, confirmada pelo André na sessão ("confirmo correção"). `setparams` nos pontos que acrescentam marca (`video-base`, `export`, `color` e `lut`, `new-edit`, `drawtext` em origem RGB e na abertura) e no fixture do teste; nenhuma assertiva alterada. Scripts que só repassam a marca da origem não mudaram (conferido com `overlay` e `xfade` no 7.1).
+- Não provado: FFmpeg 6.1 (ausente nesta máquina); skills sem rodada de confirmação do `skill-creator`.

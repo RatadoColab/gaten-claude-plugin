@@ -86,7 +86,7 @@ Para que clipes de câmeras ou horários diferentes combinem: medir todos, escol
 
 ## 8. Saída, autoverificação e resposta
 
-- Saída em `edit/<base>-<operação>.mp4` (`aula-lut.mp4`, `aula-cor.mp4`), `libx264 -crf 18`, `yuv420p`, `-fps_mode passthrough`, áudio copiado quando o MP4 aceita, e as três marcas: `-colorspace bt709 -color_primaries bt709 -color_trc bt709`. A cor foi mexida de propósito, então a marca entra mesmo numa origem sem marca (exceção à regra de corte da `video-base`). Origem SD ou marcada BT.601 passa antes pela conversão da seção 6: marcar BT.709 sem converter muda a cor no player.
+- Saída em `edit/<base>-<operação>.mp4` (`aula-lut.mp4`, `aula-cor.mp4`), `libx264 -crf 18`, `yuv420p`, `-fps_mode passthrough`, áudio copiado quando o MP4 aceita, e as três marcas: `,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709` no fim do filtro, mais `-colorspace bt709 -color_primaries bt709 -color_trc bt709` (o FFmpeg 7.1 ignora as duas últimas quando usadas sozinhas). A cor foi mexida de propósito, então a marca entra mesmo numa origem sem marca (exceção à regra de corte da `video-base`). Origem SD ou marcada BT.601 passa antes pela conversão da seção 6: marcar BT.709 sem converter muda a cor no player.
 - Medir de novo o final e comparar com a medida de antes; a linha `nota:` do script da LUT dá a mudança média de cor.
 - Quadros PNG do final em `edit/verificacao/`, nos mesmos pontos da medida, lidos como imagem e comparados com os da origem.
 - Dizer na resposta: o que a medida achou, o que foi aplicado (em termos de CDL e de filtro), os números antes e depois, cada recurso que ficou de fora e o que não foi verificado: como a cor fica na tela do usuário (monitor sem calibração mostra diferente) e em movimento.

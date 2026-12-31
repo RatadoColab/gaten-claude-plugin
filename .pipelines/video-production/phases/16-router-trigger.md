@@ -36,9 +36,12 @@ Fases 01 a 15 concluídas. Sessão no computador do André com Claude Code auten
 | O `run_loop` grava comando temporário em `.claude/commands/` do projeto | `/mnt/skills/examples/skill-creator/scripts/run_eval.py:45-57` (estação) | 2026-12-22 |
 | `claude -p` não autentica na nuvem | `claude -p` com `--max-turns 1` (estação) | 2026-12-22 |
 
-Conferir no pré-voo da fase, anexando o resultado (comando e data) à tabela acima:
+Conferido no pré-voo (2026-12-30, computador do André):
 
-- `claude plugin eval` dentro de `video-production/` carrega só esse plugin (P13, R5): `--runs 1 --keep-temp` e leitura do `trace.jsonl`
+| Fato | Comando | Resultado |
+|---|---|---|
+| `claude plugin eval` carrega só o `video-production` (P13, R5) | `claude plugin eval . --case router-cutting --runs 1 --ablation none --no-publish --trust-plugin --keep-temp` e leitura do `trace.jsonl` | além dos embutidos, só o `video-production`; sandbox funcionou sem `socat` |
+| Versões | `claude --version`; `ffmpeg -version` | Claude Code 2.1.358; FFmpeg 7.1.6; modelo `claude-opus-5-6` |
 
 ## Requisitos não funcionais
 
