@@ -169,10 +169,24 @@ def to_float(v):
         return None
 
 
+def first_packet(info, s):
+    # Time of the first packet of a stream, or None when it cannot be read
+    name = info.get('format', {}).get('filename')
+    if name is None or s.get('index') is None:
+        return None
+    rc, out, _ = run(['ffprobe', '-v', 'error', '-select_streams', str(s['index']), '-read_intervals', '%+#1',
+                      '-show_entries', 'packet=pts_time', '-of', 'json', name])
+    if rc != 0:
+        return None
+    packets = json.loads(out or '{}').get('packets') or [{}]
+    return to_float(packets[0].get('pts_time'))
+
+
 def stream_span(info, which):
     # (start, end) of a stream. A stream never falls back to the container: Matroska keeps the
     # length in tags.DURATION (or DURATION-eng), counted from a start that can be negative
-    # (AAC priming), so the end is start + length.
+    # (AAC priming), so the end is start + length. FFmpeg 8 reports start_time already without the
+    # priming (0 instead of -0.021), but the tag still counts it: the first packet has the real start.
     s = stream(info, 'video' if which == 'v' else 'audio')
     start = to_float(s.get('start_time')) or 0.0
     length = to_float(s.get('duration'))
@@ -182,6 +196,9 @@ def stream_span(info, which):
         if not m:
             raise Fail('duração indisponível (%s)' % which)
         length = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+        first = first_packet(info, s)
+        if first is not None and first < min(start, 0.0):
+            start = first
     return start, start + length
 
 

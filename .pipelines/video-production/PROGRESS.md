@@ -3,8 +3,8 @@
 ## Retomada
 
 - Etapa: 2 — Execução. Fases 01 a 19 concluídas (a 19 em 2026-12-31, com CT-23 e CT-32 não exercitados, D76).
-- Fase em andamento: nenhuma.
-- Próximo passo exato: fase 20, na workstation, em sessão nova, quando o André pedir. FFmpeg 8.1.4 com `whisper` compilado em 2026-12-31 em `~/.local/ffmpeg8` (abrir com `PATH="$HOME/.local/ffmpeg8/bin:$PATH" claude`); o do sistema segue 7.1.6. Falta o modelo `ggml`, a pedir no pré-voo.
+- Fase em andamento: 20 (assistida), aberta em 2026-12-31. Pré-voo e decisões do André feitos (D77, D78).
+- Próximo passo exato: revisão final (`/code-review xhigh` da branch contra a `develop`, `/security-review`, `security-reviewer`, `release-review`), triagem em `notes/release-review-20.md` e correções; depois, a iteração `homolog` com 2 execuções por caso (D78). Sessão com o FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`. Vídeos reais, só leitura, em `/tmp/video-edit` (some ao reiniciar).
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
@@ -19,6 +19,8 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 20 | Suíte corrigida para o FFmpeg 8.1.4 (D77) com o ok do André; `ggml-small.bin` e VAD baixados com o ok dele, SHA-256 conferidos; `check-e2e.sh --runs 2` (D78); hook conferido com o vídeo original do celular e uma gravação de tela | suíte verde (19 arquivos), `check-assertions` OK, `test-tools.sh` 102, `check-real-hook.sh` OK nos dois vídeos | Revisão final |
+| 2026-12-31 | 20 | Pré-voo: FFmpeg 8.1.4 com `whisper`, `espeak-ng`, `shellcheck`, Pillow 11.0.0, `faster-whisper` no ambiente do plugin e modelo `small` presentes; falta o `ggml-small.bin`; retrato das assertivas gravado; suíte rodada | 15 de 19 arquivos verdes; falham `check-evals` (o `ffprobe` 8 informa início 0 no AAC em MKV), `fake-ffmpeg` (o `-h` do 8.1 imprime uma linha a mais), `session-start` (o falso herda o `whisper` real) e `fixtures` (gerados no 7.1; no 8.1 duas gerações são iguais entre si) | Decisões do André |
 | 2026-12-31 | 19 | Fechamento da fase com o ok do André (D76); checagem de impacto | suíte verde (19 arquivos), `check-proofs --run` sem falha, `check-assertions` OK; impacto só na fase 20 (emenda no *Método*), nenhuma fase fechada reaberta | Fase 20 |
 | 2026-12-31 | 19 | P-018 corrigida e README do plugin ajustado (D75), com o ok do André | suíte verde (19 arquivos), `check-assertions` e `check-skills` OK | Decisão sobre CT-23 e CT-32 para fechar a fase |
 | 2026-12-31 | 19 | "tire os silêncios e coloque legenda" em gravação real com fala e ambiente ruidoso, modelo `small` baixado com o sim do André; marketplace restaurado para a `develop` | plano aprovado antes de renderizar, `retime.py` usado, 33,9 s para 14,6 s; transcrição independente do vídeo cortado bate com o SRT (até 0,23 s); P-018 aberta (grave) | Decisão sobre a P-018; fechamento |
@@ -214,6 +216,14 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] Correções com teste e varredura do mesmo padrão (`tests/test-security.sh`)
 - [x] Provas do *Critério de pronto* (`check-proofs --run`)
 - [x] Revisão `high` do commit de correção (1 rodada, D66) e checagem de impacto
+
+### Fase 20
+- [x] Pré-voo, modelos, fixtures no 8.1.4 e suíte verde (D77)
+- [ ] Revisão final (`/code-review xhigh`, `/security-review`, `security-reviewer`, `release-review`) e triagem
+- [ ] Transcrição real do F11 pelos dois motores
+- [ ] Iteração `homolog` (41 casos, 2 execuções) e `homolog-repeat`
+- [ ] Vídeos reais e dados adversariais
+- [ ] Matriz, provas do *Critério de pronto* e checagem de impacto
 
 ## Checagem de impacto
 

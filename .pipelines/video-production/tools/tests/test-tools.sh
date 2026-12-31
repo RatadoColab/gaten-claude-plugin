@@ -86,6 +86,15 @@ case_e2e() {
   assert "caso fora do evals.json sai 2" fails_with 2 e2e s z
   make_runs 11 e ok ok
   assert "só 2 execuções sai 1" fails_with 1 e2e s e --iteration 11
+  # --runs 2 (D78): exactly 2 runs, and both must be approved
+  assert "--runs 2 com 2 de 2 aprovadas sai 0" e2e s e --iteration 11 --runs 2
+  make_runs 14 e ok bad
+  assert "--runs 2 com 1 de 2 aprovadas sai 1" fails_with 1 e2e s e --iteration 14 --runs 2
+  make_runs 15 e ok ok ok
+  assert "--runs 2 com 3 execuções sai 1" fails_with 1 e2e s e --iteration 15 --runs 2
+  make_runs 16 e ok
+  assert "--runs 2 com só 1 execução sai 1" fails_with 1 e2e s e --iteration 16 --runs 2
+  assert "--runs 1 sai 2" fails_with 2 e2e s e --iteration 11 --runs 1
   make_runs 12 e ok bad bad bad ok
   assert "5 execuções (2 de 5 aprovadas) sai 1" fails_with 1 e2e s e --iteration 12
   assert "a saída pede exatamente 3 execuções" contains "$(e2e s e --iteration 12)" "exatamente 3"

@@ -49,7 +49,8 @@ case_listings() {
 rc=0"
   assert "-h encoder=libsvtav1 responde como encoder inexistente" equals "$(f ffmpeg -h encoder=libsvtav1 2>/dev/null; echo "rc=$?")" "Codec 'libsvtav1' is not recognized by FFmpeg.
 rc=0"
-  assert "o FFmpeg real responde igual para filtro inexistente" equals "$(ffmpeg -hide_banner -h filter=nao_existe 2>/dev/null; echo "rc=$?")" "Unknown filter 'nao_existe'.
+  # FFmpeg 8.1 adds an empty line and "Exiting with exit code 0" after the message (D77)
+  assert "o FFmpeg real responde igual para filtro inexistente" equals "$(ffmpeg -hide_banner -h filter=nao_existe 2>/dev/null | grep -vE '^(Exiting with exit code 0)?$'; echo "rc=${PIPESTATUS[0]}")" "Unknown filter 'nao_existe'.
 rc=0"
   assert "-codecs não lista libx265 entre os encoders de hevc" fails_with 1 bash -c "env PATH='$fake:$PATH' ffmpeg -hide_banner -codecs | grep ' hevc ' | grep -q libx265"
   assert "-version não mostra --enable-libx265 nem --enable-libvidstab" fails_with 1 bash -c "env PATH='$fake:$PATH' ffmpeg -version | grep -qE 'enable-libx265|enable-libvidstab|enable-libfreetype'"

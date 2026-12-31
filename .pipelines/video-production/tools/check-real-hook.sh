@@ -59,8 +59,9 @@ fi
 rc=0
 fail() { echo "FALHA: $1"; rc=1; }
 
-# Size, date and name of everything in the folder, before and after
-state() { ls -laR "$1" 2>/dev/null | cksum; }
+# Size, date and name of everything in the folder, before and after. Without the ".." entry: it is
+# the parent folder, and with --truncated that one gets out.json (its size changes on tmpfs)
+state() { ls -lAR "$1" 2>/dev/null | cksum; }
 before=$(state "$target")
 TIMEFORMAT=%R
 elapsed=$( { time CLAUDE_PROJECT_DIR="$target" bash "$hook" </dev/null > "$tmp/out.json" 2>/dev/null; } 2>&1 | tail -n 1 | tr ',' '.')

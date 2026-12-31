@@ -44,7 +44,7 @@ Portão: aprovado em 2026-12-22
 | PR, merge, bump de versão, tag, issues no GitHub | Não autorizados: só a pedido do André |
 | Gasto externo | Nenhum. Tokens: não medido |
 | Enfraquecer oráculo | — motivo: nenhum caminho autorizado |
-| Corrigir oráculo | — motivo: nenhum caminho autorizado |
+| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77) |
 
 ## Fases em visão geral
 
@@ -98,7 +98,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 17 | concluída | 2026-12-30 | `bc6b4df` e o commit de fechamento seguinte | `high` (autônomo), 1 rodada: 5 importantes e 5 menores, nenhum alto, todos corrigidos (D64) | sem gasto externo; tokens não medido |
 | 18 | concluída | 2026-12-31 | `20d2708` e o commit de fechamento seguinte | `/security-review` e `security-reviewer`: nenhum crítico ou alto, 5 médios, 7 baixos, 3 informativos (D65); `high` no commit de correção, 1 rodada: 10 achados, nenhum alto, todos corrigidos (D66) | sem gasto externo; tokens não medido |
 | 19 | concluída (CT-23 e CT-32 não exercitados, D76) | 2026-12-31 | `d7a3723`, `6cbf2f5`, `3721323`, `ad34584`, `d29fc69`, `c0a9521`, `4f6c358`, `546d054` e o commit de fechamento | `none` (spec); o código de D74 e D75 entra na R10 | sem gasto externo; tokens não medido (disparo, convivência e provas manuais no limite do plano) |
-| 20 | pendente | | | | |
+| 20 | em andamento | 2026-12-31 | | | |
 
 ## Pré-voo do pipeline inteiro (2026-12-22, estação = este container na nuvem)
 
@@ -776,3 +776,21 @@ Pontos a validar com o André no portão:
 - Opções: A) fechar registrando os dois como não exercitados; B) manter a fase aberta.
 - Decisão: A, do André. O defeito observado no CT-23 fica na P-015.
 - Arquivos afetados: arquivos do pipeline.
+
+## D77 — Suíte com o FFmpeg 8.1.4
+- Data: 2026-12-31
+- Origem: testes (pré-voo da fase 20)
+- Descrição: 4 dos 19 arquivos de teste falhavam na workstation com o FFmpeg 8.1.4, nenhum por defeito de skill. (1) O `ffprobe` 8 informa início 0 no AAC em MKV (o 7.1 informa −0,021 s), mas a etiqueta `DURATION` continua contando esse atraso, e o `check-evals.sh` media 21 ms a mais. (2) O `-h filter=` do 8.1 imprime também "Exiting with exit code 0". (3) O FFmpeg falso 6.1.1 herdava o `whisper` do real. (4) Os fixtures locais eram do 7.1; no 8.1, duas gerações são iguais entre si.
+- Opções: A) corrigir os quatro; B) corrigir sem mexer em valor esperado, com a suíte vermelha.
+- Decisão: A, do André. `check-evals.sh` lê o tempo do primeiro pacote; `test-fake-ffmpeg.sh` ignora a linha a mais; os falsos do hook escondem o `whisper`; fixtures regerados com `--force`. Nenhuma assertiva removida.
+- Também: os casos de transcrição sem motor (`ct-18-whisper`, `rf-08-no-engine`) rodam na homologação com o `whisper` escondido e um `HOME` limpo, porque a máquina agora tem os dois motores. `check-real-hook.sh --truncated` acusava mudança na pasta em `tmpfs`, pela entrada `..`; corrigido.
+- achado → teste: `test-check-evals.sh types`, `test-fake-ffmpeg.sh listings`, `test-session-start.sh detection`, `test-tools.sh real-hook`, que falhavam no 8.1.4.
+- Arquivos afetados: `scripts/check-evals.sh`, `tests/test-fake-ffmpeg.sh`, `tests/test-session-start.sh`, `tools/check-real-hook.sh`.
+
+## D78 — Homologação: revisão antes dos casos e 2 execuções por caso
+- Data: 2026-12-31
+- Origem: emenda
+- Descrição: a spec punha a revisão final depois da iteração `homolog`, com 3 execuções por caso (41 casos, 123 execuções).
+- Opções: A) revisão antes, para os casos rodarem sobre o código final; B) a ordem da spec; C) só a revisão nesta sessão.
+- Decisão: A, do André, com 2 execuções por caso no lugar de 3. O mínimo de 2 aprovadas não muda, então o caso só passa com 2 de 2. `check-e2e.sh` ganha `--runs 2` (padrão: 3), e as provas da fase 20 passam a usá-lo.
+- Arquivos afetados: fase 20, `tools/check-e2e.sh`, `tools/tests/test-tools.sh`.

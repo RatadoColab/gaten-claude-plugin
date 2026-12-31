@@ -3,11 +3,11 @@
 # For each run-K of with_skill in the newest iteration (or the one asked for), runs check-evals.sh
 # on run-K/inputs/edit/ and writes run-K/checks.txt while the source files listed in
 # run-K/inputs.sha256 are all there, or when no checks.txt exists yet; once the sources were
-# deleted after the phase (D12), reads the checks.txt kept from before and never overwrites it. A case needs exactly 3 runs (run-1 to run-3)
-# and passes with 2 or more approved.
-# Usage: bash check-e2e.sh <skill> <id> [--iteration <name>]
-#        bash check-e2e.sh <skill> --all [--iteration <name>]
-#        bash check-e2e.sh --all [--iteration <name>]
+# deleted after the phase (D12), reads the checks.txt kept from before and never overwrites it. A case needs exactly 3 runs (run-1 to run-3),
+# or 2 with --runs 2 (D78), and passes with 2 or more approved.
+# Usage: bash check-e2e.sh <skill> <id> [--iteration <name>] [--runs 2|3]
+#        bash check-e2e.sh <skill> --all [--iteration <name>] [--runs 2|3]
+#        bash check-e2e.sh --all [--iteration <name>] [--runs 2|3]
 # Workspace layout: <workspaces>/<skill>/iteration-<N>/eval-<id>/with_skill/run-<K>/
 #   (workspaces = $VP_WORKSPACES or video-production/evals/workspaces; evals.json files in
 #   $VP_EVALS_DIR or video-production/evals/skills/<skill>/evals.json). A run with skipped.txt
@@ -21,11 +21,12 @@ ws="${VP_WORKSPACES:-$repo/video-production/evals/workspaces}"
 evals_dir="${VP_EVALS_DIR:-$repo/video-production/evals/skills}"
 check_evals="$repo/video-production/scripts/check-evals.sh"
 
-skill=""; id=""; all=0; iteration=""; npos=0
+skill=""; id=""; all=0; iteration=""; npos=0; need=3
 while [ $# -gt 0 ]; do
   case "$1" in
     --all) all=1; shift ;;
     --iteration) [ $# -ge 2 ] && [ -n "$2" ] || { echo "ERRO: --iteration exige um nome"; exit 2; }; iteration="$2"; shift 2 ;;
+    --runs) case "${2:-}" in 2|3) need="$2"; shift 2 ;; *) echo "ERRO: --runs aceita 2 ou 3"; exit 2 ;; esac ;;
     -*) echo "ERRO: opção inválida: $1"; exit 2 ;;
     *) npos=$((npos + 1))
        case "$npos" in 1) skill="$1" ;; 2) id="$1" ;; *) echo "ERRO: argumento a mais: $1"; exit 2 ;; esac
@@ -33,7 +34,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 if { [ "$all" -eq 1 ] && [ "$npos" -gt 1 ]; } || { [ "$all" -eq 0 ] && [ "$npos" -ne 2 ]; }; then
-  echo "uso: check-e2e.sh <skill> <id> | <skill> --all | --all [--iteration <nome>]"; exit 2
+  echo "uso: check-e2e.sh <skill> <id> | <skill> --all | --all [--iteration <nome>] [--runs 2|3]"; exit 2
 fi
 
 # Prints the iteration folder of a skill: the one asked for, or the highest number
@@ -85,9 +86,9 @@ check_case() {
   runs="$itdir/eval-$cid/with_skill"
   [ -d "$runs" ] || { echo "ERRO: $runs não existe"; return 2; }
   local extra
-  extra=$(cd "$runs" && for x in run-*; do [ -d "$x" ] || continue; case "${x#run-}" in 1|2|3) ;; *) printf '%s ' "$x" ;; esac; done)
+  extra=$(cd "$runs" && for x in run-*; do [ -d "$x" ] || continue; case "${x#run-}" in 1|2) continue ;; 3) [ "$need" -eq 3 ] && continue ;; esac; printf '%s ' "$x"; done)
   if [ -n "$extra" ]; then
-    echo "$sk $cid: execuções além de run-1 a run-3 em ${itdir##*/}: $extra(são exigidas exatamente 3)"; return 1
+    echo "$sk $cid: execuções além de run-1 a run-$need em ${itdir##*/}: $extra(são exigidas exatamente $need)"; return 1
   fi
   for r in 1 2 3; do
     r="$runs/run-$r"
@@ -117,8 +118,8 @@ check_case() {
   if [ "$skipped" -gt 0 ]; then
     echo "$sk $cid: caso pulado em ${itdir##*/} ($skipped execução(ões))"; return 1
   fi
-  if [ "$total" -lt 3 ]; then
-    echo "$sk $cid: só $total execução(ões) em ${itdir##*/} (são necessárias 3)"; return 1
+  if [ "$total" -lt "$need" ]; then
+    echo "$sk $cid: só $total execução(ões) em ${itdir##*/} (são necessárias $need)"; return 1
   fi
   if [ "$approved" -ge 2 ]; then
     echo "$sk $cid: $approved/$total aprovadas em ${itdir##*/} → OK"; return 0

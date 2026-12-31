@@ -158,16 +158,17 @@ case_silent() {
 case_detection() {
   local p d f e t py
   p=$(project det 1)
-  d=$(fake_ffmpeg base 6.1.1 - -)
+  # whisper is hidden in the fakes: a real FFmpeg 8 or newer may have it (D77)
+  d=$(fake_ffmpeg base 6.1.1 whisper -)
   assert "FFmpeg 6.1.1 com tudo presente (menos whisper)" equals "$(context "$p" "$d:$base")" \
     "$(line 1 'ffmpeg 6.1.1' "$F_ALL_61" "$E_ALL" "$T_NONE" "$P_NONE" não)"
   for f in subtitles drawtext vidstabdetect zscale; do
-    d=$(fake_ffmpeg "f-$f" 6.1.1 "$f" -)
+    d=$(fake_ffmpeg "f-$f" 6.1.1 "$f,whisper" -)
     assert "filtro $f ausente aparece como não" equals "$(context "$p" "$d:$base")" \
       "$(line 1 'ffmpeg 6.1.1' "$(printf '%s' "$F_ALL_61" | sed "s/$f=sim/$f=não/")" "$E_ALL" "$T_NONE" "$P_NONE" não)"
   done
   for e in libx265 libsvtav1; do
-    d=$(fake_ffmpeg "e-$e" 6.1.1 - "$e")
+    d=$(fake_ffmpeg "e-$e" 6.1.1 whisper "$e")
     assert "encoder $e ausente aparece como não" equals "$(context "$p" "$d:$base")" \
       "$(line 1 'ffmpeg 6.1.1' "$F_ALL_61" "$(printf '%s' "$E_ALL" | sed "s/$e=sim/$e=não/")" "$T_NONE" "$P_NONE" não)"
   done

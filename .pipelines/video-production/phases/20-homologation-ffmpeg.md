@@ -16,7 +16,7 @@ Fases 01 a 19 concluídas (a 05, se tinha sido adiada, também). Sessão no comp
 
 ## Escopo
 
-- Iteração `homolog` (3 execuções `with_skill` por caso) de todas as skills e do comando
+- Iteração `homolog` (2 execuções `with_skill` por caso, D78) de todas as skills e do comando
 - Transcrição real: filtro `whisper` (P1) ou `faster-whisper`; F11; CT-26 com motor
 - Dados adversariais da seção Método
 - `/code-review xhigh` da branch contra a `develop`, `/security-review`, `security-reviewer` e `release-review` (lido por caminho); triagem em `notes/release-review-20.md` com a mesma tabela da fase 18
@@ -47,7 +47,7 @@ Fases 01 a 19 concluídas (a 05, se tinha sido adiada, também). Sessão no comp
 ## Método
 
 - Dados adversariais: F15; legenda e título com `& < > ' "`, `{ } \ : %` e acentos (CT-10 de novo); vídeo real de celular com rotação e gravação de tela VFR (vídeos do computador do André, fora do git); pausas no limite de 0,49/0,50/0,51 s (CT-6 de novo); nome repetido em `edit/` (sufixo `-2` de D-15); pasta vazia.
-- `check-e2e.sh --all --iteration homolog` lê o estado gravado pela iteração (estágio lento grava, prova lê); nenhum caso pode ficar pulado.
+- `check-e2e.sh --all --iteration homolog --runs 2` lê o estado gravado pela iteração (estágio lento grava, prova lê); nenhum caso pode ficar pulado.
 
 ## Entregáveis
 
@@ -63,13 +63,13 @@ Fases 01 a 19 concluídas (a 05, se tinha sido adiada, também). Sessão no comp
       Prova: `bash video-production/tests/run.sh` → exit 0, limite: 600 s
 
 - [ ] F11 gerado (fala real) e transcrito com tempo por palavra
-      Prova: `test -s video-production/evals/fixtures/F11.mp4 && bash .pipelines/video-production/tools/check-e2e.sh transcription ct-26 --iteration homolog` → exit 0, limite: 600 s
+      Prova: `test -s video-production/evals/fixtures/F11.mp4 && bash .pipelines/video-production/tools/check-e2e.sh transcription ct-26 --iteration homolog --runs 2` → exit 0, limite: 600 s
 
 - [ ] Todos os casos de ponta a ponta aprovados na iteração de homologação, sem caso pulado
-      Prova: `bash .pipelines/video-production/tools/check-e2e.sh --all --iteration homolog` → exit 0, limite: 1800 s
+      Prova: `bash .pipelines/video-production/tools/check-e2e.sh --all --iteration homolog --runs 2` → exit 0, limite: 1800 s
 
 - [ ] Nome repetido em `edit/` recebe o sufixo `-2` em vez de sobrescrever (D-15)
-      Prova: `bash .pipelines/video-production/tools/check-e2e.sh export ct-12 --iteration homolog-repeat` → exit 0
+      Prova: `bash .pipelines/video-production/tools/check-e2e.sh export ct-12 --iteration homolog-repeat --runs 2` → exit 0
 
 - [ ] Inventário de vídeo real de celular e de gravação de tela confere com o `ffprobe`
       Prova: manual — repetir o roteiro da fase 05 com o FFmpeg novo
@@ -113,3 +113,4 @@ D21, D23, D26 e D27 do `PLAN.md`. Itens da matriz provados só por prova manual 
 
 - 2026-12-31 — origem D74 a D76 da fase 19 — *Método*: a revisão final cobre o código de D74 (`join.py`) e D75 (`transcribe_fw.py`). Na workstation já estão `espeak-ng`, `faster-whisper` 1.2.1 (em `~/.cache/video-production/venv`) e o modelo `small`; falta o FFmpeg 8 ou mais novo com `whisper`. P-015, P-016 e P-017 abertas.
 - 2026-12-31 — origem D69 da fase 05 — *Método*, vídeos reais: usar o arquivo original da câmera, copiado do celular direto para a workstation (escolha do André em 2026-12-31), e não anexado pelo celular nem baixado de nuvem: o da fase 05 parece recodificado na hora de anexar. Conferir que a resolução é de câmera antes de usar; incluir uma gravação de tela em MKV com trechos parados (P-010) e com ruído de fundo (P-011).
+- 2026-12-31 — origem D77 e D78 da fase 20, com o ok do André — *Escopo*, *Método* e provas: revisão final antes da iteração `homolog`; 2 execuções por caso (`--runs 2`), aprovado só com 2 de 2; casos sem motor de transcrição com o `whisper` escondido e `HOME` limpo; F11 transcrito de verdade pelos dois motores (filtro `whisper` e `faster-whisper`).
