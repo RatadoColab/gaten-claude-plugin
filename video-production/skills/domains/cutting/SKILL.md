@@ -55,7 +55,7 @@ Passo a passo (scripts prontos em `references/silence.md`):
 
 **Quando não sobra conteúdo.** Se a detecção cobre o arquivo inteiro (nenhum trecho mantido, ou menos de 0,5 s de som), o vídeo é só silêncio: dizer ao usuário que o vídeo não tem fala nem som acima de −35 dB e que remover os silêncios não deixaria conteúdo. Não gerar prévia nem arquivo de vídeo. Olhar o pico (`volumedetect`): `-inf` ou perto de −90 dB é silêncio digital (amostras zeradas), e baixar o limiar não adianta; com pico entre −60 e −35 dB, oferecer um limiar mais baixo, porque pode haver fala baixa.
 
-**Nenhuma pausa achada.** Um zumbido grave constante (rede elétrica, comum em gravação de tela) pode esconder as pausas. Medir de novo sem os graves, com `highpass=f=120,highpass=f=120,` antes do `silencedetect`: o script de `references/silence.md` já faz isso, e o som entregue não muda. Achou: dizer no plano que o vídeo tem um zumbido e que as pausas foram medidas sem ele, e oferecer a limpeza da skill `audio`. Ainda nenhuma de 0,50 s ou mais: dizer que não há o que remover, sem gerar arquivo.
+**Nenhuma pausa achada.** Um zumbido grave (rede elétrica, comum em gravação de tela) pode esconder as pausas. O script de `references/silence.md` mede de novo sem os graves e avisa; o som entregue não muda. Achou: dizer no plano os tempos das pausas e que foram medidas sem o som grave, que pode ser zumbido **ou música** (com música, só cortar se o usuário confirmar), e oferecer a limpeza da skill `audio`. Ainda nenhuma de 0,50 s ou mais: dizer que não há o que remover, sem gerar arquivo.
 
 Sem faixa de áudio: a remoção de silêncio não se aplica; dizer isso antes de planejar.
 

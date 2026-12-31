@@ -38,24 +38,27 @@ ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "
   | LC_ALL=C sort -n | LC_ALL=C awk '
   /^-?[0-9]/ { if (n++) { d = $1 - p; ms = int(d * 1000 + 0.5); c[ms]++; s[ms] += d
                  if (n == 2 || d < lo) lo = d; if (d > hi) hi = d } else a = $1
-               p = $1 }
+               p = $1; next }
+  NF { sem++ }
   END {
-    if (n < 3 || p <= a) { print "quadros: " n + 0 " (sem tempos para medir)"; exit }
+    if (sem * 50 > n) { print "quadros sem tempo: " sem " (medir com frame=best_effort_timestamp_time)"; exit }
+    if (n < 3 || p <= a) { print "quadros: " n + 0 " (poucos para medir)"; exit }
     for (k in c) if (c[k] > c[m] || (c[k] == c[m] && k + 0 < m + 0)) m = k
     for (k in c) if (k - m <= 2 && m - k <= 2) { r += c[k]; t += s[k] }
     med = (n - 1) / (p - a); alvo = (r >= 0.9 * (n - 1)) ? r / t : med
     q = split("24000/1001 24 25 30000/1001 30 50 60000/1001 60", std, " ")
     for (i = 1; i <= q; i++) { split(std[i], f, "/"); e = f[1] / (f[2] ? f[2] : 1) - alvo; if (e < 0) e = -e
                                if (i == 1 || e < best) { best = e; dest = std[i] } }
-    printf "quadros: %d; medida: %.2f fps; intervalos de %.0f a %.0f ms, %.1f%% deles em %d ms; ", n, med, lo * 1000, hi * 1000, 100 * r / (n - 1), m
-    print (r == n - 1) ? "CFR" : "VFR, destino " dest " fps"
+    printf "quadros: %d; último em %.2f s; medida: %.2f fps; intervalos de %.0f a %.0f ms, %.1f%% deles em %d ms; ", n, p, med, lo * 1000, hi * 1000, 100 * r / (n - 1), m
+    print (r == n - 1 ? "CFR" : "VFR, destino " dest " fps")
   }'
 ```
 
 - **CFR**: todos os intervalos iguais (até 2 ms de diferença, porque MKV e WebM guardam o tempo em milissegundos).
 - **VFR**: algum intervalo diferente. Poucos saltos (99% em 33 ms) são quadros perdidos, comuns em celular; intervalos espalhados são de gravação de tela, que só grava quando a tela muda. Nos dois casos, normalizar.
 - **Destino**: com 90% ou mais dos intervalos iguais, é o fps desse intervalo (30 para 33,3 ms, mesmo com média de 29,6); senão, a média medida. Nos dois casos, arredondado para o padrão mais próximo.
-- "sem tempos para medir": alguns AVI não trazem o tempo no pacote. Trocar `packet=pts_time` por `frame=best_effort_timestamp_time` (decodifica, é mais lento).
+- "quadros sem tempo": comum em AVI, que não guarda o tempo de todos os pacotes. Repetir com `frame=best_effort_timestamp_time` no lugar de `packet=pts_time` (decodifica, é mais lento); sem isso, a conta sairia errada. Se o aviso continuar, vale o cabeçalho, e o inventário diz que a taxa não foi medida.
+- **Tela parada no fim**: se a duração do arquivo passa do último quadro em mais de 0,1 s, a imagem acaba antes do som. Na passada para CFR, repetir o último quadro pelo tempo que falta: `-vf "fps=<fps>,tpad=stop_mode=clone:stop_duration=<duração menos o último quadro>"` no lugar de `-fps_mode cfr -r <fps>`.
 
 Antes de `concat`, `xfade`, `trim` e de qualquer script que corte, normalizar VFR para CFR, com um único fps para todas as entradas (o destino medido ou o que a entrega pede), numa passada própria para um intermediário (`-fps_mode cfr -r <fps>`) ou com o filtro `fps=<fps>` no início de cada cadeia do filtergraph. Depois da passada, os scripts das skills leem do intermediário o fps certo; no original, leriam o declarado.
 

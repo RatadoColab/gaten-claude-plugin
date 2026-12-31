@@ -57,7 +57,7 @@ Prova manual do inventário (critério 3 da fase): o André conferiu a análise 
 |---|---|---|
 | Gravação de tela: taxa | 60 fps CFR, pelo cabeçalho | VFR, 28,37 fps medidos, destino 29,97 |
 | Celular: taxa | VFR, destino 29,97 | VFR, 29,63 fps medidos, destino 30 |
-| Gravação de tela: pausas | 0 | 3, com aviso de zumbido (rede elétrica: 60 Hz a −22,5 dB e 120 Hz a −37 dB) |
+| Gravação de tela: pausas | 0 | 3, com aviso de som grave (rede elétrica: 60 Hz a −22,5 dB e 120 Hz a −37 dB) |
 | Celular: pausas | 13 | 13, medidas com o som inteiro |
 
 Só medidas: nenhum vídeo real foi editado.

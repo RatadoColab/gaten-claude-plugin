@@ -106,6 +106,7 @@ D11, D21 e D22 do `PLAN.md`.
 
 ## Emendas
 
+- 2026-12-31 — origem D70 e D71 (ajustes depois da fase 05) — *Método*: gerar os fixtures de novo antes de começar (`make-fixtures.sh` agora faz F16 e F17) e rodar `test-screen-recording.sh`, que exercita o comando de medida do inventário no `awk` e no `sort` do sistema do André; pedir "analise este vídeo" e "tire os silêncios" numa gravação de tela dele, com o plugin carregado, e conferir que o Claude mede a taxa e avisa do som grave.
 - 2026-12-22 — origem D29 da fase 01 — *Método*: no Git Bash (CT-32), conferir também que o hook de leitura aprova uma skill com a raiz do plugin em forma `C:\...` (a conversão para `/c/...` só foi testada em Linux, com pastas que não existem).
 - 2026-12-30 — origem D63 da fase 17 — *Método*: antes do merge, o passo 4 do README é seguido com a branch no endereço (`--marketplace RatadoColab/gaten-claude-plugin#feature/video-production`), porque a `main` ainda não tem o plugin; o resto do README é seguido como está escrito. Conferir o que a nuvem não exercita, no sistema que houver: macOS, o `ffmpeg-full` e o `PATH` (P-008); Windows, o Git, os atalhos da Microsoft Store e a cópia `python3.exe` (D64).
 - 2026-12-22 — origem D34 da fase 03 — *Método*: no CT-32 em Git Bash, conferir também que um `ffmpeg.exe` travado (por exemplo um atalho que não retorna) é parado pelo hook dentro de 5 s e não fica rodando depois.

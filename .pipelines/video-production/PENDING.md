@@ -45,7 +45,7 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Pronto quando: o fixture novo é dado como VFR no inventário e o corte num trecho parado sai com imagem e som juntos.
 
 ## P-011 — Zumbido grave esconde as pausas na remoção de silêncio (resolvida)
-- Resolvida em 2026-12-31 (D70, escolha do André): sem nenhuma pausa achada, o script mede de novo sem os graves e avisa; fixture F17 e `test-screen-recording.sh hum`. Limite conhecido: se o arquivo tiver uma única pausa sem zumbido (por exemplo, o microfone que abre depois), a segunda medida não acontece.
+- Resolvida em 2026-12-31 (D70, escolha do André): sem nenhuma pausa achada, o script mede de novo sem os graves e avisa; fixture F17 e `test-screen-recording.sh hum`. Limite conhecido: se o arquivo tiver uma única pausa sem zumbido (por exemplo, o microfone que abre depois), a segunda medida não acontece. Zumbido de 180 Hz ou mais e chiado forte também continuam escondendo as pausas (D71).
 - Registrada em: 2026-12-31 (fase 05, gravação de tela real)
 - Contexto: a `cutting` procura pausas com `silencedetect=noise=-35dB:d=0.5`. A gravação de tela tem um zumbido grave constante perto de −25 dB: a detecção acha 0 pausas, e a skill responderia que não há pausa longa. Com os graves abaixo de 120 Hz filtrados só na medida, aparecem 3 pausas, 5,6 s dos 14,4 s.
 - Proposta: quando a detecção achar 0 pausas, medir de novo com `highpass=f=120` aplicado duas vezes, só na medida (o som entregue não muda), e contar ao usuário; oferecer a limpeza da `audio`. Muda `silence.md` e o script de pausas.
@@ -55,6 +55,13 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 ## P-012 — Com zumbido, a `transcription` pode dizer que não há fala
 - Registrada em: 2026-12-31 (correção da P-011, gravação de tela real)
 - Contexto: sem motor de transcrição, a skill mede o nível de cada meio segundo e trata "menos de 1 dB de variação por vários segundos" como sinal constante, sem fala. Na gravação de tela, o zumbido segura o nível entre −25,3 e −24,4 dB em quase todo o vídeo, inclusive onde há voz; sem os graves, a variação vai de −28 a −46 dB. A skill pode dizer que instalar um motor não resolve, com fala no vídeo.
-- Proposta: medir sempre com `highpass=f=120,highpass=f=120,` nesse comando de `engines.md` ("Há fala?"), com teste no F17. Mesma causa da P-011, em outra skill, por isso não entrou na D70.
+- Proposta: medir sempre sem os graves nesse comando de `engines.md` ("Há fala?"), com teste no F17. Mesma causa da P-011, em outra skill, por isso não entrou na D70.
 - Dono: André decide. Sugestão: antes da fase 19.
 - Pronto quando: o F17 deixa de parecer sinal constante e o F1 continua parecendo tom.
+
+## P-013 — A exportação e a abertura escolhem o fps pelo cabeçalho
+- Registrada em: 2026-12-31 (revisão da D70; anterior a ela)
+- Contexto: `export.py` (`presets.md`) e `titulo.py` (`drawtext.md`) decidem VFR e fps pelo cabeçalho. Uma gravação de tela que declara 60 e tem 28 sai em 60 fps constantes, sem a nota de VFR; um celular de 30 fps com quadros perdidos sai em 29,97, e o inventário diz 30. Imagem e som continuam juntos: o efeito é um fps diferente do informado e quadros repetidos.
+- Proposta: `export.py` e `titulo.py` ganham `--fps`, e as skills passam o destino medido no inventário.
+- Dono: André decide. Sugestão: junto com a P-012.
+- Pronto quando: o F16 exportado sai no fps de destino do inventário, com a nota de VFR.
