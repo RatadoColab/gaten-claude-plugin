@@ -22,7 +22,8 @@ setup() {
     export:export/references/presets loudnorm:audio/references/loudness stabilize:quality/references/stabilization \
     diagnose:quality/references/diagnosis titulo:motion-graphics/references/drawtext \
     silence_edl:cutting/references/silence words_edl:cutting/references/edl retime:transcription/references/retime \
-    ass_dynamic:captions/references/dynamic-ass srt_from_json:captions/references/traditional; do
+    ass_dynamic:captions/references/dynamic-ass srt_from_json:captions/references/traditional \
+    transcribe_fw:transcription/references/engines; do
     block "$skills/${pair#*:}.md" > "$S/${pair%%:*}.py"
   done
   printf '%s' '{"word_timestamps": true, "words": [{"word": "oi", "start": 0, "end": 1}, {"word": "tchau", "start": 1, "end": 1.9}], "segments": [{"start": 0, "end": 1.9, "text": "oi tchau"}]}' > "$T_TMP/words.json"
@@ -210,5 +211,40 @@ case_captions() {
   assert "legenda tradicional: um evento só no ASS" equals "$(cat "$d"/b.ass "$d/$W"/b.ass.rejeitado 2>/dev/null | grep -c '^Dialogue:')" 1
 }
 
+# faster-whisper with PyAV 19 fails when it opens a file itself (P-018): the script hands it the samples.
+# Fake faster_whisper and numpy, so the case runs without the engine installed
+case_transcribe() {
+  local d="$T_TMP/p-transcribe" pkgs="$T_TMP/fw-fake"
+  mkdir -p "$d" "$pkgs"
+  cp "$T_TMP/src.mp4" "$d/v.mp4"
+  cat > "$pkgs/numpy.py" <<'PY'
+int16 = float32 = None
+class _Samples:
+    def __init__(self, raw): self.count = len(raw) // 2
+    def astype(self, _): return self
+    def __truediv__(self, _): return self
+def frombuffer(raw, dtype=None): return _Samples(raw)
+PY
+  cat > "$pkgs/faster_whisper.py" <<'PY'
+from types import SimpleNamespace as N
+class WhisperModel:
+    def __init__(self, *a, **k): pass
+    def transcribe(self, audio, **k):
+        if isinstance(audio, str):
+            raise TypeError("open() got an unexpected keyword argument 'metadata_errors'")
+        seg = N(start=0.0, end=1.0, text=' %d amostras' % audio.count, words=[])
+        return iter([seg]), N(duration=audio.count / 16000, language='pt')
+PY
+  ffmpeg -nostdin -v error -y -i "$d/v.mp4" -map 0:a:0 -ac 1 -ar 16000 -c:a pcm_s16le "$d/a.wav"
+  assert "transcribe_fw entrega as amostras, não o arquivo" bash -c "cd '$d' && PYTHONPATH='$pkgs' python3 -I '$S/transcribe_fw.py' v.mp4 a.wav pt small cpu"
+  # AAC adds a few samples of padding: the expected count is the one of the WAV itself
+  local n
+  n=$(python3 -I -c 'import sys, wave; print(wave.open(sys.argv[1]).getnframes())' "$d/a.wav")
+  assert "todas as amostras do WAV chegam ao motor" contains "$(cat "$d"/edit/transcripts/*.json 2>/dev/null)" "$n amostras"
+  ffmpeg -nostdin -v error -y -i "$d/v.mp4" -map 0:a:0 -ac 2 -ar 44100 -c:a pcm_s16le "$d/b.wav"
+  assert "WAV fora de 16 kHz mono é recusado" contains \
+    "$(cd "$d" && PYTHONPATH="$pkgs" python3 -I "$S/transcribe_fw.py" v.mp4 b.wav pt small cpu --substituir 2>&1)" "ERRO: o áudio"
+}
+
 setup
-run_cases "isolated rules links hide names sources captions" "$@"
+run_cases "isolated rules links hide names sources captions transcribe" "$@"

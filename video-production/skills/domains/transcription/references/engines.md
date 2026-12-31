@@ -93,9 +93,16 @@ import site
 # o -I esconde o que o usuário instalou com pip --user ou pôs no PYTHONPATH: volta logo depois da biblioteca padrão
 at = next((i for i, p in enumerate(sys.path) if p.endswith(('site-packages', 'dist-packages'))), len(sys.path))
 sys.path[at:at] = [p for p in os.environ.get('PYTHONPATH', '').split(os.pathsep) + [site.getusersitepackages()] if os.path.isabs(p)]
+import wave
+import numpy as np
 from faster_whisper import WhisperModel
+# o motor recebe as amostras já decodificadas: abrindo o arquivo ele mesmo, falha com o PyAV 19
+with wave.open(wav, 'rb') as wf:
+    if (wf.getframerate(), wf.getnchannels(), wf.getsampwidth()) != (16000, 1, 2):
+        sys.exit('ERRO: o áudio precisa ser WAV de 16 kHz, mono, 16 bits (extrair como acima)')
+    audio = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
 m = WhisperModel(model, device=device, compute_type='int8' if device == 'cpu' else 'float16')
-segs_it, info = m.transcribe(wav, language=lang, vad_filter=True, word_timestamps=True)
+segs_it, info = m.transcribe(audio, language=lang, vad_filter=True, word_timestamps=True)
 segs, words = [], []
 for s in segs_it:
     segs.append({'start': round(s.start, 3), 'end': round(s.end, 3), 'text': s.text.strip()})

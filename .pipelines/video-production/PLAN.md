@@ -759,3 +759,12 @@ Pontos a validar com o André no portão:
 - Decisão: A, escolhida pelo André. `setpts=PTS-STARTPTS` passa a vir antes do `fps` no script e nos textos. Entra na revisão final (R10).
 - achado → teste: `test-security.sh names` e `sources` (casos do `join`), que falhavam sem a correção no 7.1.6.
 - Arquivos afetados: `video-production/skills/domains/effects/SKILL.md` e `references/transitions.md`.
+
+## D75 — Transcrição com PyAV 19 (P-018) e README da instalação
+- Data: 2026-12-31
+- Origem: testes (fase 19, provas manuais)
+- Descrição: o `faster-whisper` 1.2.1 com `av` 19.1.0 falha ao abrir o arquivo; o README não tinha AlmaLinux nem o caso de quem já tem o `gaten-marketplace`.
+- Opções: A) o script entrega as amostras decodificadas ao motor; B) fixar `av<19` na instalação (depende de o usuário instalar assim).
+- Decisão: A, com o ok do André. O `transcribe_fw.py` lê o WAV com `wave` e `numpy` e recusa outro formato. README do plugin com AlmaLinux e o cadastro já existente. Entra na revisão final (R10).
+- achado → teste: `test-security.sh transcribe` (falhava sem a correção); motor real conferido com a gravação do teste (3 segmentos, 39 palavras).
+- Não exercitado: os comandos de AlmaLinux numa máquina limpa; `update` e `install` pelo marketplace já cadastrado (a `develop` ainda não tem o plugin).

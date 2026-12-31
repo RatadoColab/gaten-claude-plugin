@@ -106,6 +106,7 @@ D11, D21 e D22 do `PLAN.md`.
 
 ## Emendas
 
+- 2026-12-31 — origem D75 — *Escopo*: a fase corrige a transcrição com PyAV 19, a pedido do André.
 - 2026-12-31 — origem D74 — *Escopo*: a fase corrige o `join.py` (junção com transição no FFmpeg 7.1), a pedido do André.
 - 2026-12-31 — origem D70 e D71 (ajustes depois da fase 05) — *Método*: gerar os fixtures de novo antes de começar (`make-fixtures.sh` agora faz F16 e F17) e rodar `test-screen-recording.sh`, que exercita o comando de medida do inventário no `awk` e no `sort` do sistema do André; pedir "analise este vídeo" e "tire os silêncios" numa gravação de tela dele, com o plugin carregado, e conferir que o Claude mede a taxa e avisa do som grave.
 - 2026-12-22 — origem D29 da fase 01 — *Método*: no Git Bash (CT-32), conferir também que o hook de leitura aprova uma skill com a raiz do plugin em forma `C:\...` (a conversão para `/c/...` só foi testada em Linux, com pastas que não existem).

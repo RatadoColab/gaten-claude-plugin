@@ -40,6 +40,16 @@ Faça os passos nesta ordem. O FFmpeg e o Python vêm antes, porque o plugin os 
 | Ubuntu 24.04 ou mais novo, Debian 13 ou mais novo | `sudo apt install ffmpeg` |
 | macOS (Homebrew) | `brew install ffmpeg-full` |
 | Windows | `winget install -e --id Gyan.FFmpeg` |
+| AlmaLinux | `sudo dnf install ffmpeg`, depois de ligar os repositórios (abaixo) |
+
+**No AlmaLinux**, o FFmpeg vem do RPM Fusion, que precisa dos repositórios EPEL e CRB. A página oficial, com mais detalhes, é <https://rpmfusion.org/Configuration>.
+
+```bash
+sudo dnf install epel-release
+sudo /usr/bin/crb enable
+sudo dnf install --nogpgcheck https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-$(rpm -E %rhel).noarch.rpm
+sudo dnf install ffmpeg
+```
 
 **No macOS**, use o `ffmpeg-full`. O pacote `ffmpeg` comum do Homebrew vem sem as bibliotecas de legenda queimada, título, estabilização e conversão de cor. O `ffmpeg-full` não entra sozinho no `PATH`; acrescente uma vez:
 
@@ -58,6 +68,7 @@ Quase todas as skills usam pequenos scripts em Python para medir e conferir. Ele
 | Ubuntu, Debian | `sudo apt install python3 python3-venv` |
 | macOS (Homebrew) | `brew install python` |
 | Windows | `winget install -e --id Python.Python.3.13` |
+| AlmaLinux | `sudo dnf install python3` |
 
 ### 3. Conferir, num terminal novo
 
@@ -89,6 +100,15 @@ Ou no terminal (2.1.292 ou mais novo):
 claude plugin install video-production --marketplace RatadoColab/gaten-claude-plugin
 ```
 
+**Se você já usa outro plugin deste repositório** (como o `fullstack-development`), o `gaten-marketplace` já está cadastrado, e o comando acima pode recusar o cadastro por ele ter outra origem. Nesse caso, atualize o cadastro e instale por ele:
+
+```bash
+claude plugin marketplace update gaten-marketplace
+claude plugin install video-production@gaten-marketplace
+```
+
+Se você o cadastrou apontando para um ramo específico, o plugin só aparece quando estiver nesse ramo.
+
 Se já havia uma sessão aberta, rode `/reload-plugins` ou abra outra.
 
 ### 5. Testar
@@ -117,6 +137,8 @@ Só o FFmpeg (passo 1), o Python 3 (passo 2) e, no Windows, o Git são necessár
 | `effects` | FFmpeg e Python 3 | `sudo apt install ffmpeg python3` | `brew install ffmpeg-full python` | `winget install -e --id Gyan.FFmpeg` e `winget install -e --id Python.Python.3.13` |
 | `motion-graphics` | Python 3 e FFmpeg com `drawtext` (libfreetype). Pillow quando falta o `drawtext` ou o texto é colorido | `sudo apt install ffmpeg python3 python3-pil` | `brew install ffmpeg-full python pillow` | `winget install -e --id Gyan.FFmpeg`, `winget install -e --id Python.Python.3.13` e `cd ~ && python -m pip install Pillow` |
 | `export` | Python 3 e FFmpeg com `libx264`. Opcionais: `libx265` e `libsvtav1` para arquivos menores | `sudo apt install ffmpeg python3` | `brew install ffmpeg-full python` | `winget install -e --id Gyan.FFmpeg` e `winget install -e --id Python.Python.3.13` |
+
+No AlmaLinux, o Pillow vem do EPEL: `sudo dnf install python3-pillow`. Conferido no AlmaLinux 10.3 em 2026-12-31.
 
 Dos pacotes acima, o FFmpeg do `apt` no Ubuntu 24.04 (6.1) tem tudo, menos o filtro `whisper`. Conferido em 2026-12-30.
 

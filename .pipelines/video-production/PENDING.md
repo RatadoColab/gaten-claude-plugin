@@ -93,7 +93,7 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: André decide
 - Pronto quando: a análise não afirma que falta motor quando ele está no ambiente do plugin.
 
-## P-018 — Transcrição com `faster-whisper` falha numa instalação nova (PyAV 19)
+## P-018 — Transcrição com `faster-whisper` falha numa instalação nova (PyAV 19) (RESOLVIDA em 2026-12-31: D75)
 - Registrada em: 2026-12-31 (fase 19, teste de legenda)
 - Contexto: o comando do README instala `faster-whisper` 1.2.1 com `av` 19.1.0, e `transcribe(<arquivo>)` para com `TypeError: open() got an unexpected keyword argument 'metadata_errors'` (reproduzido fora do teste). O `transcribe_fw.py` de `transcription/references/engines.md` passa o caminho do WAV (linha 98). No teste, o Claude alterou a cópia do script para entregar o áudio decodificado com `wave` e `numpy`.
 - Dono: André decide

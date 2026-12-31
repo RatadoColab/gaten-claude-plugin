@@ -4,7 +4,7 @@
 
 - Etapa: 2 — Execução. Fases 01 a 18 concluídas (a 05 em 2026-12-31, depois da 18).
 - Fase em andamento: 19 (desde 2026-12-31, na workstation do André).
-- Próximo passo exato: fase 19. Feito: pré-voo, fixtures F16 e F17, suíte, D74. Disparo final 27/27 e 0/9 (`claude-opus-5-6`, `notes/router-eval-19.json`) e convivência OK. Marketplace restaurado para a `develop` em 2026-12-31. Passo 4 do README OK numa máquina sem o marketplace; com o `gaten-marketplace` já declarado na `develop`, a instalação falha por origem diferente (registrar no fechamento). Falta: provas manuais (CT-23, CT-25, gravação de tela, comando digitado, legenda sem o comando) e o passo do README com a configuração atual (escolha do André: trocar o `gaten-marketplace` pela branch e restaurar para a `develop`). CT-32 não exercitado (sem macOS nem Windows).
+- Próximo passo exato: fechar a fase 19 quando o André decidir sobre o CT-23 (não provado, P-015) e o CT-32 (não exercitado, sem macOS nem Windows). Feito: disparo 27/27 e 0/9, convivência, CT-25, gravação de tela, legenda, README, D74 e D75. Marketplace restaurado para a `develop`.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 19 | P-018 corrigida e README do plugin ajustado (D75), com o ok do André | suíte verde (19 arquivos), `check-assertions` e `check-skills` OK | Decisão sobre CT-23 e CT-32 para fechar a fase |
 | 2026-12-31 | 19 | "tire os silêncios e coloque legenda" em gravação real com fala e ambiente ruidoso, modelo `small` baixado com o sim do André; marketplace restaurado para a `develop` | plano aprovado antes de renderizar, `retime.py` usado, 33,9 s para 14,6 s; transcrição independente do vídeo cortado bate com o SRT (até 0,23 s); P-018 aberta (grave) | Decisão sobre a P-018; fechamento |
 | 2026-12-31 | 19 | Gravação de tela real do André, plugin instalado (README, passo 5: "analise este vídeo" sem gerar vídeo; depois "tire os silêncios") | VFR medido (20,2 fps contra 60 declarados), aprovação antes de cortar, 24,6 s para 7,8 s e 6,8 s, imagem e som a 35 ms; o André aprovou as edições; aviso de som grave não observado; P-016 e P-017 abertas | Teste 4 |
 | 2026-12-31 | 19 | CT-25, metade local, pelo André: F15 em pasta somente leitura, pedido em português (router acionado) | passou: saídas em `./edit/` do projeto, aviso no plano, esperou a aprovação, original com o mesmo SHA-256, 1920×1080 H.264/AAC conferido com `ffprobe` | Testes 3 e 4 |
