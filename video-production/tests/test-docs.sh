@@ -10,8 +10,9 @@ readme="$VP_DIR/README.md"
 changelog="$VP_DIR/CHANGELOG.md"
 claude_md="$VP_DIR/CLAUDE.md"
 skills="video-base cutting transcription captions audio quality color effects motion-graphics export"
+version=$(jq -r .version "$VP_DIR/.claude-plugin/plugin.json")
 # Tag format chosen by the user (D-20, P-003): the one "claude plugin tag" creates
-tag_link='[0.1.0]: https://github.com/RatadoColab/gaten-claude-plugin/releases/tag/video-production--v0.1.0'
+tag_base='https://github.com/RatadoColab/gaten-claude-plugin/releases/tag/video-production--v'
 
 # Copies a file with one sed edit and fails when the edit changed nothing: edited <sed script> <file> <copy>
 edited() {
@@ -39,6 +40,8 @@ for s in sys.argv[2:]:
     if len(cells) != 5:
         problems.append('%s: %d colunas (esperado 5)' % (s, len(cells)))
         continue
+    if s != 'video-base' and 'Python 3' not in cells[1]:
+        problems.append('%s: a coluna "Usa" não cita o Python 3' % s)
     for cell, want in zip(cells[2:], ('sudo apt install ', 'brew install ', 'winget install -e --id ')):
         if '`' + want not in cell:
             problems.append('%s: coluna sem `%s...`' % (s, want))
@@ -62,15 +65,19 @@ m = re.search(r'(?ms)^## Instalação\n(.*?)(?=^## )', text)
 if not m:
     sys.exit('sem a seção "Instalação"')
 steps = [
+    ('Git Bash instalado', 'winget install -e --id Git.Git'),
     ('FFmpeg instalado', 'winget install -e --id Gyan.FFmpeg'),
     ('FFmpeg do Homebrew no PATH', 'brew --prefix ffmpeg-full'),
     ('Python instalado', 'winget install -e --id Python.Python.'),
+    ('python3-venv instalado', 'python3-venv'),
     ('conferência', 'ffmpeg -hide_banner -version'),
     ('plugin instalado', '/plugin install video-production --marketplace RatadoColab/gaten-claude-plugin'),
     ('primeiro pedido', 'analise este vídeo'),
 ]
 pos = [(name, m[1].find(cmd)) for name, cmd in steps]
 problems = ['ausente: %s' % n for n, p in pos if p < 0]
+# apt comes before winget in the Python table: both only have to come before the check
+pos = [x for x in pos if x[0] != 'python3-venv instalado'] if 0 <= dict(pos)['python3-venv instalado'] < dict(pos)['conferência'] else pos
 problems += ['fora de ordem: "%s" vem antes de "%s"' % (b[0], a[0]) for a, b in zip(pos, pos[1:]) if 0 <= b[1] < a[1]]
 nums = [int(n) for n in re.findall(r'(?m)^### (\d+)\.', m[1])]
 if nums != list(range(1, len(nums) + 1)) or len(nums) < 4:
@@ -80,10 +87,20 @@ sys.exit(1 if problems else 0)
 PY
 }
 
-# Succeeds when the changelog has the version of plugin.json and the link of its tag
+# Succeeds when the newest entry of the changelog has the given version and the link of its tag, and
+# the changelog keeps the first release: changelog_ok <file> <version>
 changelog_ok() {
+  local first
+  first=$(awk '/^## \[[0-9]/ { sub(/^## \[/, ""); sub(/\].*/, ""); print; exit }' "$1")
+  equals "$first" "$2" || return 1
+  grep -qxF -- "[$2]: $tag_base$2" "$1" || { echo "sem o link da tag: $tag_base$2"; return 1; }
   grep -q '^## \[0\.1\.0\]' "$1" || { echo 'sem ## [0.1.0]'; return 1; }
-  grep -qxF -- "$tag_link" "$1" || { echo "sem o link da tag: $tag_link"; return 1; }
+}
+
+# Succeeds when the two README files show the given version: readme_versions <plugin readme> <root readme> <version>
+readme_versions() {
+  grep -qxF -- "> Versão $3" "$1" || { echo "README do plugin sem a versão $3"; return 1; }
+  grep -qF -- "| [\`video-production\`](./video-production/) | $3 |" "$2" || { echo "README da raiz sem a versão $3"; return 1; }
 }
 
 # Succeeds when CLAUDE.md has the required sections and names every skill
@@ -139,34 +156,48 @@ case_readme() {
   assert "controle: a cópia perdeu o winget do FFmpeg na linha da video-base" \
     edited '/^| `video-base` |/s/`winget install[^`]*`/ver o site/' "$readme" "$f"
   assert "linha sem winget reprova" must_fail deps_ok "$f"
+  assert "controle: a cópia perdeu o Python 3 da effects" edited '/^| `effects` |/s/FFmpeg e Python 3 |/FFmpeg |/' "$readme" "$f"
+  assert "skill sem o Python 3 na coluna Usa reprova" must_fail deps_ok "$f"
   assert "controle: a cópia perdeu o pip do scenedetect" edited 's/-m pip install scenedetect/-m pip install outro/' "$readme" "$f"
   assert "pacote Python sem pip reprova" must_fail deps_ok "$f"
   assert "controle: a cópia voltou ao ffmpeg comum do Homebrew" edited 's/brew install ffmpeg-full/brew install ffmpeg/' "$readme" "$f"
   assert "ffmpeg comum do Homebrew reprova" must_fail deps_ok "$f"
 }
 
-case_order() {
-  local f="$T_TMP/order.md"
-  assert "passos da instalação em ordem" order_ok "$readme"
-  # Moves the plugin step to the top of the section, before the FFmpeg one
-  python3 -I - "$readme" > "$f" <<'PY'
+# Moves step 4 (the plugin) before step 1 and numbers the steps again, so only the order is wrong
+plugin_first() {
+  python3 -I - "$1" <<'PY'
 import re, sys
 t = open(sys.argv[1], encoding='utf-8').read()
 step = re.search(r'(?ms)^### 4\..*?(?=^### 5\.)', t)[0]
-print(t.replace(step, '').replace('### 1. ', step + '### 1. ', 1))
+t = t.replace(step, '').replace('### 1. ', step + '### 1. ', 1)
+n = iter(range(1, 100))
+print(re.sub(r'(?m)^### \d+\.', lambda m: '### %d.' % next(n), t))
 PY
-  assert "controle: a cópia ainda tem o passo do plugin" grep -q '/plugin install video-production' "$f"
+}
+
+case_order() {
+  local f="$T_TMP/order.md"
+  assert "passos da instalação em ordem" order_ok "$readme"
+  plugin_first "$readme" > "$f"
   assert "plugin antes do FFmpeg reprova" must_fail order_ok "$f"
+  assert "e reprova pela ordem, não pela numeração" contains "$(order_ok "$f")" 'fora de ordem'
+  assert "controle: a numeração da cópia está certa" must_fail contains "$(order_ok "$f")" 'passos numerados'
   assert "controle: a cópia perdeu o PATH do Homebrew" edited '/brew --prefix ffmpeg-full/d' "$readme" "$f"
   assert "instalação sem o PATH do Homebrew reprova" must_fail order_ok "$f"
+  assert "controle: a cópia perdeu o python3-venv" edited 's/ python3-venv//' "$readme" "$f"
+  assert "instalação sem o python3-venv reprova" must_fail order_ok "$f"
 }
 
 case_changelog() {
   local f="$T_TMP/changelog.md"
-  assert "CHANGELOG com [0.1.0] e o link da tag" changelog_ok "$changelog"
-  assert "a versão do CHANGELOG é a do plugin.json" grep -q '"version": "0.1.0"' "$VP_DIR/.claude-plugin/plugin.json"
+  assert "versão lida do plugin.json" test -n "$version"
+  assert "CHANGELOG com a versão do plugin.json e o link da tag" changelog_ok "$changelog" "$version"
+  assert "versão que não é a primeira entrada reprova" must_fail changelog_ok "$changelog" 9.9.9
   assert "controle: a cópia tem a tag com um hífen" edited 's/video-production--v0/video-production-v0/' "$changelog" "$f"
-  assert "tag com um hífen reprova" must_fail changelog_ok "$f"
+  assert "tag com um hífen reprova" must_fail changelog_ok "$f" "$version"
+  assert "os dois READMEs mostram a versão do plugin.json" readme_versions "$readme" "$REPO_ROOT/README.md" "$version"
+  assert "README com outra versão reprova" must_fail readme_versions "$readme" "$REPO_ROOT/README.md" 9.9.9
 }
 
 case_claude() {

@@ -223,6 +223,11 @@ case_root_readme() {
   g checkout -q -- README.md
   sed 's/| 1.0 | x |/| 1.1 | x |/' "$r/README.md" > "$r/n" && mv "$r/n" "$r/README.md"
   assert "linha existente alterada sai 1" fails_with 1 bash "$t" "$r"
+  g checkout -q -- README.md
+  sed 's/^├── a.$/&\
+├── b\//' "$r/README.md" > "$r/n" && mv "$r/n" "$r/README.md"
+  assert "controle: a cópia tem uma pasta a mais" grep -qx '├── b/' "$r/README.md"
+  assert "linha nova fora dos 3 lugares sai 1" fails_with 1 bash "$t" "$r"
 }
 # Alias with the hyphenated name used on the command line
 case_root-readme() { case_root_readme; }
