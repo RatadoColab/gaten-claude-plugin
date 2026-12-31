@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 19 | CT-25, metade local, pelo André: F15 em pasta somente leitura, pedido em português (router acionado) | passou: saídas em `./edit/` do projeto, aviso no plano, esperou a aprovação, original com o mesmo SHA-256, 1920×1080 H.264/AAC conferido com `ffprobe` | Testes 3 e 4 |
 | 2026-12-31 | 19 | CT-23, 2ª execução ("50 KB, minuto inteiro, com som"): 47.466 bytes, 60 s, 256×144, 3 fps, áudio 8 kHz; original intacto. Pedidos de permissão de `ffprobe` e `ffmpeg` confirmados pelo André (D67) | 0 de 3 correções: CT-23 não provado; P-015 aberta | Decisão do André sobre o CT-23; testes 2 a 4 |
 | 2026-12-31 | 19 | CT-23, 1ª execução pelo André no comando instalado (modo `default`, `claude-opus-5-6`): viu a inviabilidade antes do plano, perguntou e entregou 1,19 MB com a escolha dele; original intacto | 0 correções: o limite de 3 não foi exercitado, critério ainda aberto | Decisão do André sobre o CT-23; testes 2 a 4 |
 | 2026-12-31 | 19 | Disparo do router com a versão final (modelo `claude-opus-5-6`, resumo por `--from`) e convivência com o `fullstack-development` | 27/27 positivos, 0/9 negativos; convivência exit 0 | Provas manuais e README |
