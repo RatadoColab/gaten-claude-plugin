@@ -97,4 +97,4 @@ D24 do `PLAN.md` e P-003.
 
 ## Emendas
 
-Nenhuma.
+- 2026-12-30 — origem P-003 (resposta do André, "Tag com dois hifens"), D63 — *Pré-requisito* e *Casos do teste*: a tag é `video-production--v0.1.0`; o link do `CHANGELOG.md` e o `test-docs.sh` usam esse formato, e a D-20 da spec foi emendada.

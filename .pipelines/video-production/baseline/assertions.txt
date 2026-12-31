@@ -1,4 +1,4 @@
-.pipelines/video-production/tools/tests/test-tools.sh 48 0
+.pipelines/video-production/tools/tests/test-tools.sh 57 0
 video-production/tests/fakes/make-fake-ffmpeg.sh 0 0
 video-production/tests/lib.sh 5 0
 video-production/tests/run.sh 0 0
@@ -14,6 +14,7 @@ video-production/tests/test-lib.sh 22 0
 video-production/tests/test-new-edit-frontmatter.sh 17 0
 video-production/tests/test-new-edit-retime.sh 20 0
 video-production/tests/test-packaging.sh 27 0
+video-production/tests/test-router-limits.sh 19 0
 video-production/tests/test-session-start.sh 65 0
 video-production/tests/test-skill-content.sh 10 0
 video-production/tests/test-validate-router.sh 16 0

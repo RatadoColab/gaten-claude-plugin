@@ -657,3 +657,12 @@ Pontos a validar com o André no portão:
 - Opções: A) corrigir na fase 16, com o teste; B) deixar pendente.
 - Decisão: A, confirmada pelo André na sessão ("confirmo correção"). `setparams` nos pontos que acrescentam marca (`video-base`, `export`, `color` e `lut`, `new-edit`, `drawtext` em origem RGB e na abertura) e no fixture do teste; nenhuma assertiva alterada. Scripts que só repassam a marca da origem não mudaram (conferido com `overlay` e `xfade` no 7.1).
 - Não provado: FFmpeg 6.1 (ausente nesta máquina); skills sem rodada de confirmação do `skill-creator`.
+
+## D63 — Documentação: formato da tag, FFmpeg do Homebrew e o que o teste confere (fase 17)
+- Data: 2026-12-30
+- Origem: resposta do André (tag) e execução da fase 17
+- Descrição: a P-003 pedia o formato da tag. No pré-voo, a página do Homebrew mostrou que a fórmula `ffmpeg` (9.1) não traz libass, freetype, libvidstab nem zimg, que ficam na `ffmpeg-full` (fora do `PATH`): o `brew install ffmpeg` das skills da fase 04 deixa o Mac sem legenda queimada, `drawtext`, `vidstab` e `zscale`.
+- Opções para o Homebrew: A) README com `ffmpeg-full` e o ajuste do `PATH`, e as skills numa pendência (P-008); B) corrigir também as skills agora (fora do escopo da fase, e sem rodada de confirmação).
+- Decisão: tag `video-production--v0.1.0`, escolhida pelo André; Homebrew, A. Outras escolhas: `[0.1.0] - Não lançado` no `CHANGELOG.md` até a tag existir; a matriz de D-11 é copiada no `CLAUDE.md` com teste de igualdade com a da `video-base`; o teste confere também a ordem dos passos, os caminhos e comandos citados e recusa `brew install ffmpeg` sem `-full`; pacotes Python por ambiente virtual ou `pipx`, porque o `pip` do sistema é bloqueado no Ubuntu 24.04, no Debian 12 ou mais novo e no Homebrew.
+- Conferido em 2026-12-30: `claude plugin install video-production --marketplace` com a pasta local e com `RatadoColab/gaten-claude-plugin#feature/video-production`, numa configuração vazia do Claude Code 2.1.358 (instala, lista e remove); pacotes `auto-editor`, `scenedetect`, `faster-whisper`, `whisperx` e Pillow no PyPI; versões mínimas do `--marketplace` (2.1.275 na sessão, 2.1.292 no terminal) na página de instalação de plugins do Claude Code.
+- Arquivos afetados: `video-production/README.md`, `CLAUDE.md`, `CHANGELOG.md`, `tests/test-docs.sh`, `README.md` da raiz, `tools/check-root-readme.sh`, `tools/tests/test-tools.sh`, `.claude/specs/video-production.md`, `phases/17-docs.md`, `phases/19-homologation-local.md`, `PENDING.md`.

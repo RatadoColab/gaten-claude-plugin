@@ -11,6 +11,7 @@ Este repositório centraliza plugins reutilizáveis para o [Claude Code](https:/
 | Plugin | Versão | Descrição |
 |--------|--------|-----------|
 | [`fullstack-development`](./fullstack-development/) | 0.8.0 | Desenvolvimento fullstack e mobile com agentes especializados em spec, backend, frontend, DevOps/CI-CD e mobile (Android/Flutter) |
+| [`video-production`](./video-production/) | 0.1.0 | Edição de vídeo com FFmpeg para quem não é editor: cortes, legendas, áudio, qualidade, cor, efeitos, títulos e exportação para cada destino |
 
 ## Como usar
 
@@ -78,6 +79,14 @@ Os agentes só são usados quando pedidos pelo nome; o fluxo normal acontece na 
 
 **Progressive disclosure:** cada `SKILL.md` mantém o corpo enxuto (~1.500–2.000 palavras) com o detalhamento (catálogos, exemplos longos) extraído para `references/` por tópico, carregados apenas quando necessários — foco em economia de tokens, evitando carregar conteúdo fora do contexto da tarefa.
 
+## Plugin: video-production
+
+Plugin para editar vídeos conversando, com o FFmpeg da própria máquina. O pedido é em português ("tire os silêncios", "coloque legenda", "exporte para o Reels"); o Claude mede o vídeo, propõe um plano, espera a aprovação e entrega o resultado na pasta `edit/`, sem alterar o original.
+
+- **Instalação:** precisa do FFmpeg 6.1 ou mais novo e do Python 3. Os passos por sistema (Linux, macOS e Windows) estão no [README do plugin](./video-production/README.md).
+- **Comando:** `/video-production:new-edit <pasta-ou-arquivo>` conduz uma edição do começo ao fim.
+- **Skills:** `video-production-router` é a única visível na conversa e indica as outras: `video-base`, `cutting`, `transcription`, `captions`, `audio`, `quality`, `color`, `effects`, `motion-graphics` e `export`.
+
 ## Estrutura do repositório
 
 ```
@@ -98,6 +107,18 @@ gaten-claude-plugin/
 │   │   ├── domains/              ← skills de domínio (inclui glpi-10/, glpi-11/ e glpi-12/)
 │   │   └── languages/            ← skills por linguagem
 │   ├── CLAUDE.md
+│   └── CHANGELOG.md
+├── video-production/             ← plugin de edição de vídeo
+│   ├── .claude-plugin/
+│   │   └── plugin.json           ← manifesto do plugin
+│   ├── commands/                 ← new-edit
+│   ├── hooks/                    ← detecção do FFmpeg e liberação de leitura das skills
+│   ├── scripts/                  ← verificação das skills e geração dos vídeos de teste
+│   ├── tests/                    ← suíte estática e de hooks
+│   ├── evals/                    ← casos de disparo do índice e de cada skill
+│   ├── skills/                   ← video-production-router/, base/ e domains/
+│   ├── CLAUDE.md
+│   ├── README.md
 │   └── CHANGELOG.md
 └── README.md
 ```

@@ -36,7 +36,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-26 | RF-8, D-15 | 07 + 20 (D23) | `check-e2e.sh transcription ct-26` (cache semeado; com motor na fase 20) | provado sem motor (fase 07, 2026-12-23); com motor pendente (fase 20) |
 | CT-27 | RF-1, RF-2 | 01 | `tests/test-packaging.sh` | provado (fase 01, 2026-12-22) |
 | CT-28 | RF-3, RNF-1 | 16 | `tests/test-router-limits.sh` | provado (fase 16, 2026-12-30) |
-| CT-29 | RF-31 | 17 | `tests/test-docs.sh` | pendente |
+| CT-29 | RF-31 | 17 | `tests/test-docs.sh` | provado (fase 17, 2026-12-30) |
 | CT-30 | RF-30 | 02 | `tests/test-check-evals.sh` | provado (fase 02, 2026-12-22) |
 | CT-31 | RF-6 | 04 | `check-e2e.sh video-base ct-31` | provado (fase 04, 2026-12-22) |
 | CT-32 | RNF-2 | 19 (computador do André) | manual | pendente |
@@ -51,7 +51,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-41 | RF-9, RF-18 (D5, proposto) | 08 | `check-e2e.sh captions ct-41` | provado (fase 08, 2026-12-23) |
 | CT-42 | RF-14, RF-18 (D5, proposto) | 14 | `check-e2e.sh motion-graphics ct-42` | provado (fase 14, 2026-12-25) |
 
-Total: 42 (38 da spec + 4 propostos em D5). Provados: 34 / 42, mais o CT-26 só sem motor e o CT-25 só na metade da nuvem (2026-12-25).
+Total: 42 (38 da spec + 4 propostos em D5). Provados: 38 / 42, mais o CT-26 só sem motor e o CT-25 só na metade da nuvem (2026-12-30).
 
 ## Cenários de aceite
 

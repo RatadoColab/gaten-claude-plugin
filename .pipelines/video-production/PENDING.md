@@ -14,11 +14,8 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: sem dono
 - Pronto quando: o André decide se aceita a cobertura por grader e revisão ou se a fase 08 ganha um check (ex.: comparar quadro com legenda × quadro reenquadrado).
 
-## P-003 — Formato da tag: D-20 × `claude plugin tag`
-- Registrada em: 2026-12-22
-- Contexto: D-20 da spec define `video-production-v0.1.0`; o `claude plugin tag` do Claude Code cria `video-production--v0.1.0`. O `CHANGELOG.md` (fase 17) cita o link da tag.
-- Dono: André
-- Pronto quando: formato escolhido e, se mudar, emenda em D-20 e na fase 17.
+## P-003 — Formato da tag: D-20 × `claude plugin tag` (resolvida)
+- Registrada em 2026-12-22. Resolvida em 2026-12-30 (fase 17, D63): o André escolheu `video-production--v0.1.0`; D-20 e CT-29 da spec emendados.
 
 ## P-004 — Caso do hook com lista de filtros cortada falha às vezes
 - Registrada em: 2026-12-22 (fase 06)
@@ -42,3 +39,9 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 
 ## P-007 — FFmpeg 7.1 ignora `-color_primaries` e `-color_trc` (resolvida)
 - Registrada e resolvida em 2026-12-30 (fase 16, D62). Falta só repetir no FFmpeg 6.1, na homologação (fase 19).
+
+## P-008 — Comandos de instalação das skills diferentes dos do README
+- Registrada em: 2026-12-30 (fase 17)
+- Contexto: (1) a `video-base` e o `ffmpeg-capabilities.md` mostram `brew install ffmpeg` no macOS; em 2026-12-30, a fórmula `ffmpeg` do Homebrew não traz libass, freetype, libvidstab nem zimg (página da fórmula), então legenda queimada, `drawtext`, `vidstab` e `zscale` faltam e as skills caem na alternativa. A `ffmpeg-full` traz tudo, mas fica fora do `PATH`. (2) A `motion-graphics` mostra `python3 -m pip install Pillow`, que o Ubuntu 24.04, o Debian 12 ou mais novo e o Python do Homebrew recusam. O README já traz os comandos certos.
+- Dono: sem dono (sugestão: corrigir as linhas nas 3 skills antes da fase 19, junto com a P-006)
+- Pronto quando: as skills mostram os mesmos comandos do README, com teste, ou o André aceita a diferença.

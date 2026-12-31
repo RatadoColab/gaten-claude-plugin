@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests the pipeline tools check-e2e.sh (2 of 3 rule, skipped case, missing iteration, numeric
-# order of iterations, checks.txt read after the media are deleted), check-skill-evidence.sh and
-# check-router-eval.sh (simulated results).
-# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence|router ...]
+# order of iterations, checks.txt read after the media are deleted), check-skill-evidence.sh,
+# check-router-eval.sh (simulated results) and check-root-readme.sh (scratch repository).
+# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence|router|root-readme ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/video-production/tests/lib.sh"
 
@@ -199,4 +199,32 @@ case_router() {
   assert "resumo sem casos sai 2" fails_with 2 router --read "$sum"
 }
 
-run_cases "e2e evidence router" "$@"
+# Repository whose README.md came from develop without the plugin and got the 3 additions
+case_root_readme() {
+  local r="$T_TMP/root-repo" t="$tools/check-root-readme.sh"
+  g() { git -C "$r" -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null "$@"; }
+  put() { printf '%s\n' "$@" > "$r/README.md"; }
+  mkdir -p "$r"
+  g init -q
+  put '# r' '## Plugins disponíveis' '| [`a`](./a/) | 1.0 | x |' '## Estrutura do repositório' '├── a/' '└── README.md'
+  g add README.md
+  g commit -qm base
+  assert "sem origin/develop sai 2" fails_with 2 bash "$t" "$r"
+  g update-ref refs/remotes/origin/develop HEAD
+  assert "sem os acréscimos sai 1" fails_with 1 bash "$t" "$r"
+  put '# r' '## Plugins disponíveis' '| [`a`](./a/) | 1.0 | x |' \
+    '| [`video-production`](./video-production/) | 0.1.0 | y |' '## Plugin: video-production' \
+    '[README](./video-production/README.md)' '## Estrutura do repositório' '├── a/' '├── video-production/' '└── README.md'
+  assert "com os 3 acréscimos sai 0" bash "$t" "$r"
+  g commit -qam add
+  assert "depois do commit continua 0" bash "$t" "$r"
+  sed 's/^├── video-production.*$/texto/' "$r/README.md" > "$r/n" && mv "$r/n" "$r/README.md"
+  assert "sem a pasta na árvore sai 1" fails_with 1 bash "$t" "$r"
+  g checkout -q -- README.md
+  sed 's/| 1.0 | x |/| 1.1 | x |/' "$r/README.md" > "$r/n" && mv "$r/n" "$r/README.md"
+  assert "linha existente alterada sai 1" fails_with 1 bash "$t" "$r"
+}
+# Alias with the hyphenated name used on the command line
+case_root-readme() { case_root_readme; }
+
+run_cases "e2e evidence router root-readme" "$@"

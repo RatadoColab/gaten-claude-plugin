@@ -77,7 +77,7 @@ Consultas feitas em 2026-12-22.
 - D-17: Comando `new-edit` com `allowed-tools: [Read, Write, Edit, Grep, Glob, AskUserQuestion, Bash(ffprobe:*)]`. `ffmpeg`, `python`, `auto-editor` e instalações seguem o fluxo normal de permissão — origem: revisão (`Bash` pré-aprovado contornaria os guardrails).
 - D-18: **Workspaces do `skill-creator`** em `video-production/evals/workspaces/` (ignorado pelo git), nunca ao lado da skill. Evidência versionada de cada skill: `evals/skills/<skill>/evals.json` e `evals/skills/<skill>/iteration-log.md` com, por iteração, data, taxa de aprovação com e sem a skill (do `benchmark.json`) e o que mudou. Desvio declarado do padrão do `skill-creator` (que põe `evals/evals.json` dentro da skill): manter `skills/` só com conteúdo carregável — origem: revisão.
 - D-19: Remotion e Manim não são padrão. O padrão de textos e cartões é `drawtext` ou Pillow. Ao indicar Remotion, a skill avisa que a licença é paga para empresas acima de um porte e que o enquadramento do órgão deve ser conferido antes do uso — origem: revisão.
-- D-20: Tags e releases por plugin: `video-production-v<versão>` (ex.: `video-production-v0.1.0`), para não colidir com as tags `v*` do `fullstack-development`; o `CHANGELOG.md` do plugin traz o link da tag no rodapé — origem: revisão.
+- D-20: Tags e releases por plugin: `video-production-v<versão>` (ex.: `video-production-v0.1.0`), para não colidir com as tags `v*` do `fullstack-development`; o `CHANGELOG.md` do plugin traz o link da tag no rodapé — origem: revisão. **Emenda 2026-12-30 (D63 do pipeline, P-003):** o usuário escolheu `video-production--v<versão>` (dois hifens, ex.: `video-production--v0.1.0`), o formato que o `claude plugin tag` cria.
 
 ## Diagnóstico dos requisitos iniciais
 
@@ -397,7 +397,7 @@ Cenário CA-15 (D-13): montagem com muitos cortes sem estalos
 | CT-26 | RF-8, D-15 | repetição | F11 transcrito uma vez | "transcreva de novo" | reaproveita `edit/transcripts/…json` sem rodar o motor | integração |
 | CT-27 | RF-1, RF-2 | fluxo principal | branch final | validar JSON (`python3 -m json.tool`) e comparar a entrada do fullstack com a da `develop` | válidos; entrada do fullstack idêntica | unitário |
 | CT-28 | RF-3, RNF-1 | valor limite | router | contar caracteres da `description` e palavras do `SKILL.md` | ≤ 1.024 caracteres; ≤ 800 palavras | unitário |
-| CT-29 | RF-31 | fluxo principal | plugin completo | checar `CLAUDE.md`, `README.md`, `CHANGELOG.md` | arquivos existem; README lista dependências por skill; CHANGELOG tem `[0.1.0]` e link `video-production-v0.1.0` | unitário |
+| CT-29 | RF-31 | fluxo principal | plugin completo | checar `CLAUDE.md`, `README.md`, `CHANGELOG.md` | arquivos existem; README lista dependências por skill; CHANGELOG tem `[0.1.0]` e link `video-production--v0.1.0` (emenda D63) | unitário |
 | CT-30 | RF-30 | partição | `check-evals.sh` sem argumentos; caso com check falso; caso válido | executar | sai 2; sai 1 com `FAIL`; sai 0 com `PASS` | unitário |
 | CT-31 | RF-6 | fluxo principal | F9 e F10 | "analise este vídeo" | inventário informa VFR em F9 e rotação de 90° em F10 (dimensões exibidas já rotacionadas) | e2e |
 | CT-32 | RNF-2 | partição | hook executado em macOS (`/bin/bash` 3.2) ou Git Bash | executar o hook | mesma linha que no Linux; registro manual se não houver máquina | manual |
@@ -423,6 +423,7 @@ Aprovadas pelo usuário no portão de 2026-12-22 (detalhes e motivos em `.pipeli
 - 2026-12-22 — D14: linhas do `.gitignore` sem barra final (cobrem o link simbólico dos workspaces).
 - 2026-12-22 — D25: extensões de vídeo do hook em maiúsculas ou minúsculas.
 - 2026-12-22 — D8 e D22: CT-18 e CT-25 provados em duas partes, em fases diferentes (sem mudança de resultado esperado).
+- 2026-12-30 — D63: tag `video-production--v<versão>` em D-20 e no CT-29 (escolha do usuário na fase 17).
 
 ## Histórico da revisão
 
