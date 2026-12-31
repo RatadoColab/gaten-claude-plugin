@@ -89,7 +89,11 @@ Segurança do pipeline (OIDC vs chaves longevas, secrets via cofre, pinning por 
 
 ## Exemplos — GitHub Actions e GitLab CI
 
-Pipelines completos em **`references/pipeline-examples.md`**. Pontos-chave dos exemplos: `permissions: contents: read` (menor privilégio), `npm ci` (instalação reproduzível), tag de imagem imutável por commit (`$CI_COMMIT_SHORT_SHA`) e `when: manual` + `environment` como gate de aprovação para produção.
+Pipelines completos em **`references/pipeline-examples.md`**. Pontos-chave dos exemplos: `permissions: contents: read` (menor privilégio), versão do Node lida do `.nvmrc` (`node-version-file`), `npm ci` (instalação reproduzível), imagem publicada no registry com tag imutável por commit (`$CI_COMMIT_SHA`) e deploy de produção restrito à branch padrão.
+
+- **Actions na versão atual:** `actions/checkout@v7` e `actions/setup-node@v7`. Os runners do GitHub não executam mais actions em Node 20 (removido em set/2026), então majors antigos que rodam em `node20` (ex.: `@v4`) deixam de ser opção.
+- **Gate manual no GitLab:** `when: manual` **dentro de `rules:`** bloqueia o pipeline até alguém executar o job (`allow_failure: false`); fora de `rules:` o job manual é opcional (`allow_failure: true`) e não segura nada. Quem pode executar vem do **environment protegido** (lista "Allowed to deploy"), não do YAML.
+- **Imagens de CI com versão fixa:** `docker:<versão>-cli` + serviço `docker:<versão>-dind`, nunca `docker:latest`.
 
 ---
 
@@ -102,3 +106,4 @@ Pipelines completos em **`references/pipeline-examples.md`**. Pontos-chave dos e
 - Ver `domains/devsecops/SKILL.md` para SAST/SCA/DAST, supply chain e gestão de secrets no pipeline
 - [DORA — Capabilities](https://dora.dev/capabilities/)
 - [GitHub Actions Documentation](https://docs.github.com/actions)
+- [GitLab CI/CD — Job control (manual jobs)](https://docs.gitlab.com/ci/jobs/job_control/)

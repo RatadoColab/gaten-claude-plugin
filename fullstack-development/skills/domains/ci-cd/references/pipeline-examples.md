@@ -15,10 +15,11 @@ jobs:
     permissions:
       contents: read            # menor privilégio
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # em produção, fixar cada action por SHA completo do commit (ver domains/devsecops)
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: '.nvmrc'   # versão fixada no repositório (ex.: 26, LTS ativa)
           cache: 'npm'
       - run: npm ci              # instalação reproduzível
       - run: npm run lint        # gate de estilo
@@ -31,23 +32,33 @@ jobs:
 ## GitLab CI
 
 ```yaml
-stages: [build, test, deploy]
-
-build:
-  stage: build
-  script:
-    - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" .   # tag imutável por commit
+stages: [test, build, deploy]   # fail fast: testes antes de empacotar
 
 test:
   stage: test
+  image: node:26                # mesma linha LTS do .nvmrc
   script:
     - npm ci
     - npm test
 
+build:
+  stage: build
+  image: docker:29.10.2-cli     # versão fixa; nunca docker:latest
+  services:
+    - docker:29.10.2-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .   # tag imutável por commit
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+
 deploy_prod:
   stage: deploy
-  when: manual                  # gate de aprovação para produção
-  environment: production
+  environment: production       # environment protegido: só "Allowed to deploy" executa
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual              # dentro de rules: bloqueante (allow_failure: false)
   script:
-    - ./scripts/deploy.sh "$IMAGE:$CI_COMMIT_SHORT_SHA"
+    - ./scripts/deploy.sh "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
 ```
