@@ -3,8 +3,8 @@
 ## Retomada
 
 - Etapa: 2 — Execução. Fases 01 a 18 concluídas (a 05 em 2026-12-31, depois da 18).
-- Fase em andamento: nenhuma.
-- Próximo passo exato: fase 19, no computador do André, quando ele pedir. A P-014 não a atrapalha e pode esperar.
+- Fase em andamento: 19 (desde 2026-12-31, na workstation do André).
+- Próximo passo exato: fase 19. Feito: pré-voo, fixtures F16 e F17, suíte, D74. Falta: disparo do router (com `--model claude-opus-5-6`, resumo por `--from`), convivência, provas manuais (CT-23, CT-25, gravação de tela, comando digitado, legenda sem o comando) e o passo do README com a configuração atual (escolha do André: trocar o `gaten-marketplace` pela branch e restaurar para a `develop`). CT-32 não exercitado (sem macOS nem Windows).
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 19 | Pré-voo (FFmpeg 7.1.6, Claude Code 2.1.358; Pillow 11.0.0 e `faster-whisper` 1.2.1 instalados pelo André); fixtures; `join.py` corrigido no FFmpeg 7.1 (D74) | suíte verde (19 arquivos), `check-assertions` OK, `check-skills` OK | Disparo do router e provas manuais |
 | 2026-12-31 | 05+ | P-012 (a `transcription` mede sem os graves se há fala) e P-013 (`--fps` na exportação e na abertura) corrigidas com o ok do André (D72); revisão `high` com 9 achados, nenhum alto, todos corrigidos (D73); P-014 aberta; push com o ok dele | suíte verde (19 arquivos), `check-assertions` OK, `test-screen-recording.sh` 70; não provado: o Claude seguindo os textos novos | Fase 19, no computador do André |
 | 2026-12-31 | 05+ | Push de `e20915c` e do commit da D71 com o ok do André. Correções escolhidas pelo André: P-010 (a `video-base` mede a taxa pelos tempos de todos os quadros) e P-011 (a `cutting` mede as pausas de novo sem os graves); F16 e F17, `test-screen-recording.sh` (D70); revisão `high` com 8 achados, nenhum alto, 7 corrigidos (D71) e um que virou P-013; P-012 aberta | suíte verde (19 arquivos), `check-assertions` OK, `test-tools.sh` 97; medido também nos 2 vídeos reais, sem editar; não provado: o Claude seguindo os textos novos, `awk` do macOS e do Git Bash | Decisão do André (P-012, P-013); fase 19 |
 | 2026-12-31 | 05 | O André conferiu a análise do vídeo do celular (prova manual), informou que o arquivo veio do Google Fotos e escolheu fechar a fase, enviar os commits e corrigir a P-010 e a P-011 | 8 de 8 critérios; fase 05 concluída; push para `origin/feature/video-production` com o ok dele, sem PR | Correções da P-010 e da P-011 |

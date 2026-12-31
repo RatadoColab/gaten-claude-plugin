@@ -18,7 +18,7 @@ Todos os scripts ficam nas referências: gravar em `.video-production-tmp/<nome>
 
 ## 1. Transições entre clipes
 
-`xfade` (vídeo) e `acrossfade` (áudio) exigem entradas iguais: mesma resolução, formato de pixel, fps e timebase. Diferente, o FFmpeg para com `First input link main parameters (size 1920x1080) do not match the corresponding second input link xfade parameters (size 1080x1920)`. Antes do `xfade`, cada entrada passa por `fps=<um fps só>`, `scale` + `pad` (ou corte, ou fundo desfocado) até a resolução de destino, `setsar=1`, `format=yuv420p`, `settb=AVTB` e `setpts=PTS-STARTPTS`.
+`xfade` (vídeo) e `acrossfade` (áudio) exigem entradas iguais: mesma resolução, formato de pixel, fps e timebase. Diferente, o FFmpeg para com `First input link main parameters (size 1920x1080) do not match the corresponding second input link xfade parameters (size 1080x1920)`. Antes do `xfade`, cada entrada passa por `setpts=PTS-STARTPTS`, depois `fps=<um fps só>` (nesta ordem), `scale` + `pad` (ou corte, ou fundo desfocado) até a resolução de destino, `setsar=1`, `format=yuv420p` e `settb=AVTB`.
 
 O `offset` de cada transição é o tempo, na saída, em que ela começa: **soma das durações anteriores − transições anteriores − duração desta**. Dois clipes de 10 s com 1 s de transição: `offset=9`, e o resultado tem 10 + 10 − 1 = 19 s. Três clipes de 10 s: 9 e 18, total 28 s. O `acrossfade` sobrepõe o mesmo segundo no áudio, então som e imagem terminam juntos.
 

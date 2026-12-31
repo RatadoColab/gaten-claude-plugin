@@ -750,3 +750,12 @@ Pontos a validar com o André no portão:
 - Decisão: corrigir todos. Com `--fps`, a exportação e a abertura repetem o último quadro até o fim do som, e a exportação confere as duas durações. Sem `--fps`, a abertura fica como estava (P-014). Sem segunda rodada: nenhum achado crítico ou alto (D43).
 - achado → teste: `test-screen-recording.sh export` (fim parado, tamanho-alvo, prévia, cor, `nan`), `opening` (fim do som, `nan`) e `speech` (texto do zumbido); os dois de texto de skill, por leitura.
 - Arquivos afetados: os da D72 e `PENDING.md`.
+
+## D74 — Junção com transição falha no FFmpeg 7.1
+- Data: 2026-12-31
+- Origem: testes (fase 19)
+- Descrição: no FFmpeg 7.1.6 da workstation, o `join.py` falhava (3 falhas no `test-security.sh`): `setpts` depois de `fps` apaga a taxa constante, e o `xfade` recusa a entrada (`current rate of 1/0 is invalid`). No 6.1.1 da nuvem passa.
+- Opções: A) corrigir agora, fora do escopo previsto da fase 19; B) só registrar pendência, com a suíte vermelha.
+- Decisão: A, escolhida pelo André. `setpts=PTS-STARTPTS` passa a vir antes do `fps` no script e nos textos. Entra na revisão final (R10).
+- achado → teste: `test-security.sh names` e `sources` (casos do `join`), que falhavam sem a correção no 7.1.6.
+- Arquivos afetados: `video-production/skills/domains/effects/SKILL.md` e `references/transitions.md`.

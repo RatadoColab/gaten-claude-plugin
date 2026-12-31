@@ -10,7 +10,7 @@ O `xfade` mistura dois vídeos quadro a quadro, então as duas entradas precisam
 
 O formato de pixel diferente o FFmpeg converte sozinho, mas sem controle da matriz: igualar antes.
 
-Cadeia de cada entrada, nesta ordem: `fps=<fps de destino>` (um só para todas, regra da `video-base`), ajuste de tamanho (`scale` + `pad`, ou corte, ou fundo desfocado), `setsar=1`, `format=yuv420p`, `settb=AVTB`, `setpts=PTS-STARTPTS`. No áudio: `aresample=48000`, `aformat` com o mesmo layout de canais (estéreo se alguma entrada for estéreo), `atrim` na duração do vídeo do clipe e `apad` até ela, `asetpts=PTS-STARTPTS`. Clipe com pixel não quadrado (SAR diferente de 1, como 1440×1080 com SAR 4:3 em HDV) passa primeiro para pixels quadrados no tamanho exibido (`scale=1920:1080,setsar=1`), senão entra espremido. Clipe sem áudio entra com `anullsrc` da mesma duração; sem isso, o `acrossfade` não tem o que misturar.
+Cadeia de cada entrada, nesta ordem: `setpts=PTS-STARTPTS`, `fps=<fps de destino>` (um só para todas, regra da `video-base`), ajuste de tamanho (`scale` + `pad`, ou corte, ou fundo desfocado), `setsar=1`, `format=yuv420p`, `settb=AVTB`. O `setpts` nunca vem depois do `fps`: no FFmpeg 7.1 ele apaga a taxa, e o `xfade` para com `The inputs needs to be a constant frame rate`. No áudio: `aresample=48000`, `aformat` com o mesmo layout de canais (estéreo se alguma entrada for estéreo), `atrim` na duração do vídeo do clipe e `apad` até ela, `asetpts=PTS-STARTPTS`. Clipe com pixel não quadrado (SAR diferente de 1, como 1440×1080 com SAR 4:3 em HDV) passa primeiro para pixels quadrados no tamanho exibido (`scale=1920:1080,setsar=1`), senão entra espremido. Clipe sem áudio entra com `anullsrc` da mesma duração; sem isso, o `acrossfade` não tem o que misturar.
 
 ## O `offset`
 
@@ -259,7 +259,8 @@ def main():
         fit = square + fit
         if abs(c['fps'] - fps) > 0.01:
             notes.append('%s: %.3f fps → %s fps' % (os.path.basename(c['f']), c['fps'], fps_s))
-        parts.append('[%d:v:0]%sfps=%s,%s,setsar=1,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v%d]' % (i, c['pre'], fps_s, fit, i))
+        # setpts vem antes do fps: no FFmpeg 7.1, depois dele apaga a taxa constante que o xfade exige
+        parts.append('[%d:v:0]%ssetpts=PTS-STARTPTS,fps=%s,%s,setsar=1,format=yuv420p,settb=AVTB[v%d]' % (i, c['pre'], fps_s, fit, i))
         if c['audio']:
             parts.append('[%d:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=%s,'
                          'atrim=0:%.6f,apad=whole_dur=%.6f,asetpts=PTS-STARTPTS[a%d]' % (i, layout, c['dur'], c['dur'], i))
