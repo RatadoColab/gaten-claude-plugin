@@ -205,7 +205,8 @@ h = hashlib.sha256()
 with open(a.video, 'rb') as fh:
     for block in iter(lambda: fh.read(1 << 20), b''): h.update(block)
 data.update(source=os.path.basename(a.video), source_sha256=h.hexdigest(), duration_s=round(dur, 3), words=words, segments=segments)
-if os.path.islink(a.saida): sys.exit('ERRO: %s é um link para outro arquivo: nada foi gravado; avisar o usuário' % a.saida)
+for p in ('.video-production-tmp', os.path.dirname(os.path.dirname(a.saida)), os.path.dirname(a.saida), a.saida):
+    if os.path.islink(p): sys.exit('ERRO: %s é um link: nada foi gravado; avisar o usuário' % p)
 with open(a.saida, 'w', encoding='utf-8') as fh: json.dump(data, fh, ensure_ascii=False, indent=1)
 print('%d de %d %s ficaram; primeira fala em %.3f s, última termina em %.3f s; vídeo %.3f s' % (
     kept, total, 'palavras' if unit == 'words' else 'frases', min(x['start'] for x in segments), last, dur))

@@ -38,6 +38,8 @@ Gravar em `.video-production-tmp/words_edl.py` e rodar com `python3 -I .video-pr
 # Uso: python3 -I words_edl.py <vídeo> <palavras.json> <saída.edl.json> <palavra> [palavra...]
 import json, os, subprocess, sys, unicodedata
 src, wpath, out, alvos = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]
+for p in ('.video-production-tmp', os.path.dirname(out)):
+    if os.path.islink(p): sys.exit('ERRO: %s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
 if os.path.lexists(out):
     sys.exit('já existe: %s (use -2, -3...)' % out)
 def norm(s):

@@ -2,16 +2,16 @@
 
 ## Retomada
 
-- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 17 concluídas. Fase 05 adiada (D26).
-- Fase em andamento: nenhuma. A 18 começa em seguida, na mesma sessão da nuvem, a pedido do André (2026-12-30).
-- Próximo passo exato: fase 18 (nuvem).
+- Etapa: 2 — Execução. Fases 01 a 04 e 06 a 18 concluídas. Fase 05 adiada (D26).
+- Fase em andamento: nenhuma.
+- Próximo passo exato: o André decide P-009 (`ffprobe` aprovado de antemão) e P-006 (com a P-008 junto, se quiser); depois, fase 19 no computador dele.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
-- Fase 17, não provado: os passos do README no macOS e no Windows (Homebrew, `winget`, `python3.exe`, `pipx`; fase 19).
+- Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
 - D62 no FFmpeg 6.1.1 da nuvem: a suíte inteira passa (17 arquivos, com o `color_tags` corrigido na fase 16). Falta a rodada de confirmação das skills alteradas.
-- Pendências abertas: P-001, P-002, P-008 (comandos de instalação das skills), P-005 (scripts da `effects` com origem RGB e Opus para MOV, sugerida para a 18), P-007 resolvida na 16 (D62), P-006 (tempos da legenda depois de um corte, fora do `new-edit`), P-004 (na fase 11, o caso do hook falhou 1 vez numa rodada da suíte e 1 vez isolado, e passou nas rodadas seguintes).
+- Pendências abertas: P-001, P-002, P-006 (tempos da legenda depois de um corte, fora do `new-edit`; recomendação registrada), P-008 (comandos de instalação das skills) e P-009 (decisão do André). Resolvidas na 18: P-004 e P-005.
 - Bloqueios: nenhum. Em aberto sem bloquear: D-8 da spec, vídeos reais (fase 05), limite do `.mts` (D33) e do `file_absent` (D36); casos que medem pouco registrados nos `iteration-log.md` (`cutting`, `transcription`, `captions`, `audio`, `quality`, `export`, `effects`, `motion-graphics` e `new-edit`: o F4 é um tom constante, sem fala, com pico folgado; o `afftdn` atrasa o som em cerca de 25 ms; nenhum check da `quality` mede quanto o tremido caiu, e o do `ct-40` passa com a palavra "vidstab"; na `export`, o limite do `ct-14` é 10 MiB e nenhum check distingue corte de reescala nem cobre lista de edição, GOP e B-frames; na `effects`, o F1 e o F7 só diferem na resolução, nenhum check mede o offset da transição nem os pixels da área escondida, e o `fake_log_contains` aceita qualquer `drawbox`; na `motion-graphics`, nenhum check mede tamanho, contraste ou acabamento do título, e o do `ct-42` aceita qualquer PNG em `edit/`, até os de conferência; no `new-edit`, os `checks` de "não" passam também sem o plugin, e nenhum caso exercita legenda queimada, vertical, abertura, vários vídeos ou uma correção); envio real ao YouTube de um MP4 sem lista de edição não testado (D52); a spec cita "scale+crop animados" para o zoom, que não centra no FFmpeg 6.1 (D57).
-- Testes de referência: suíte verde (`run.sh`: 17 arquivos do plugin) e `check-assertions` OK; `test-tools.sh` 65.
+- Testes de referência: suíte verde (`run.sh`: 18 arquivos do plugin) e `check-assertions` OK; `test-tools.sh` 79.
 - Cobertura provada: 38 / 42 (CT-24, CT-28 e CT-35 na fase 16; CT-29 na 17), mais o CT-26 só sem motor e o CT-25 só na metade da nuvem. Pendentes: CT-23, CT-25, CT-26 e CT-32.
 - Gasto acumulado: sem gasto externo; fase 04 cerca de 12,5 milhões de tokens em subagentes; fase 06 cerca de 20 milhões; fase 07 cerca de 5 milhões; fase 08 cerca de 9 milhões; fase 09 cerca de 5 milhões (30 execuções e 6 graders); fase 10 cerca de 5,7 milhões (30 execuções e 7 graders); fase 11 cerca de 7,7 milhões (40 execuções, 7 graders e 1 analyzer); fase 12 cerca de 5,3 milhões (30 execuções, 7 graders e 1 analyzer); fase 13 cerca de 7,5 milhões (40 execuções, 9 graders e 1 analyzer); fase 14 cerca de 6,1 milhões (31 execuções e 7 graders); fase 15 cerca de 7,8 milhões (40 execuções e 7 graders), mais as revisões.
 
@@ -19,6 +19,8 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 18 | `/security-review` e `security-reviewer` sobre a branch inteira; triagem com `check-triage.sh`; correções com `test-security.sh` (13 scripts, 2 regras na `video-base`, hook) e revisão `high` do commit de correção (10 achados, nenhum alto, D65 e D66); P-004 e P-005 resolvidas, P-009 aberta | nenhum achado crítico ou alto; suíte verde (18 arquivos), `check-assertions` OK, `check-proofs --run` 9/9, `test-tools.sh` 79 | Decisões do André (P-009, P-006); fase 19 no computador dele |
+| 2026-12-30 | 17 | Push de `bc6b4df` e `c30d654` para `origin/feature/video-production` com o ok do André | `origin/feature/video-production` = `c30d654`; `develop` intocada; sem PR | Fase 18 |
 | 2026-12-30 | 17 | `README.md`, `CLAUDE.md` e `CHANGELOG.md` do plugin; tabela, seção e árvore no README da raiz; `test-docs.sh` e `check-root-readme.sh`; tag `video-production--v0.1.0` (P-003 resolvida, D63); revisão `high` em 1 rodada (10 achados, nenhum alto, D64); P-008 aberta | suíte verde (17 arquivos), `check-assertions` OK, `check-proofs --run` 8/8, `test-tools.sh` 65; instalação pelo marketplace conferida numa configuração vazia (pasta local e branch no GitHub); não exercitado: passos do README no macOS e no Windows, `shellcheck` (ausente) | Fase 18 |
 | 2026-12-30 | 16 | Push de `3952906`, `09b1550` e `7a4913a` para `origin/feature/video-production` com o ok do André; Retomada atualizada | `origin/feature/video-production` = `7a4913a` antes deste commit; `develop` intocada; sem PR | Fase 17, quando o André pedir |
 | 2026-12-30 | 16 | 12 casos de disparo, 20 consultas, 3 ferramentas e `test-router-limits.sh`; disparo medido; `run_loop` (3 iterações, `description` mantida); P-007 corrigida (D62); revisão `medium` com correções | 13 provas OK; 27/27 positivos, 0/9 negativos; `shellcheck` sem avisos | Push com o ok do André; depois a fase 17 |
@@ -182,6 +184,14 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - [x] Provas do *Critério de pronto* (`check-proofs --run`)
 - [x] Revisão `high` (1 rodada, D64) e checagem de impacto
 
+### Fase 18
+- [x] Pré-voo (`origin/HEAD` na `develop`, merge-base presente, retrato das assertivas)
+- [x] `/security-review` (na sessão principal, sem subagentes) e `security-reviewer`; relatórios em `notes/`
+- [x] Triagem em `notes/security-18.md`, `tools/check-triage.sh` e o caso `triage` do `test-tools.sh`
+- [x] Correções com teste e varredura do mesmo padrão (`tests/test-security.sh`)
+- [x] Provas do *Critério de pronto* (`check-proofs --run`)
+- [x] Revisão `high` do commit de correção (1 rodada, D66) e checagem de impacto
+
 ## Checagem de impacto
 
 - Fase 01 (2026-12-22): D29 afeta fases futuras — ponteiros entre skills na forma `${CLAUDE_PLUGIN_ROOT}/skills/...` (emendas nas fases 04 e 06, só *Método*) e conferência do hook com raiz `C:\...` no Git Bash (emenda na fase 19, só *Método*). Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
@@ -200,3 +210,4 @@ Skills e arquivos lidos na sessão de 2026-12-22 (seção 6.1, item 1): `fullsta
 - Fase 15 (2026-12-25): D60 e D61. Fase 16: o comando fica fora do contexto do modelo (`disable-model-invocation`), então não entra na disputa de disparo do router nem nos evals dele. Fase 17: o README e o `CLAUDE.md` do plugin descrevem o `new-edit` (o que ele pergunta, a aprovação, onde ficam os arquivos, os pedidos de permissão do `ffmpeg` e do `python3`). Fase 18: revisar também o comando (permissões, pastas apagadas) e decidir P-005. Fase 19: além do CT-23, rodar o comando digitado no Claude Code, com as perguntas na tela e os pedidos de permissão, que a nuvem não exercita; P-006 decidida antes dela. A `cutting` (fase 06) ganhou a taxa do som no `render_edl.py`, conferida por script em `ct-04`, `ct-06` e `ct-38`, sem reabrir a fase. Nenhuma decisão anterior contrariada; nenhuma fase fechada reaberta.
 - Fase 16 (2026-12-30): sem mudança de escopo nas fases 17 e 18; a 19 herda o `--read` que recusa resumo de outra `description` e a prova da D62 no 6.1.
 - Fase 17 (2026-12-30): D63 e D64. Fase 18: os documentos entram no intervalo da revisão. Fase 19: emenda só no *Método* (instalar pela branch antes do merge; conferir os passos do Mac e do Windows). Fase 20: sem impacto. O `[0.1.0] - Não lançado` do CHANGELOG ganha a data quando a tag for criada. A P-008 (comandos de instalação das skills) não reabre a fase 04: nada quebra, as skills usam a alternativa e avisam. Nenhuma decisão anterior contrariada além de D-20, emendada a pedido do André.
+- Fase 18 (2026-12-31): D65 e D66 mudam scripts e regras das skills das fases 04 e 06 a 15 sem reabrir nenhuma: as saídas esperadas são as mesmas, os `evals.json` não mudaram e os scripts foram rodados nos fixtures; a fase 20 roda todos os casos de novo. Fase 19: emenda só no *Método*; P-009 e P-006 decididas antes. Fase 20: usa o `check-triage.sh` na revisão final. D-17 da spec só muda se o André escolher a opção A ou B da P-009. Nenhuma outra decisão anterior contrariada.

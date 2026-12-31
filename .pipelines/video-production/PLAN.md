@@ -96,7 +96,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 15 | concluída | 2026-12-25 | `66cc214`, `6cf4768` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D61); 2 iterações e 1 confirmação do skill-creator (D60) | sem gasto externo; cerca de 7,8 milhões de tokens em subagentes (40 executores e 7 graders; sem a revisão) |
 | 16 | concluída | 2026-12-30 | `3952906`, `09b1550` e o commit de fechamento seguinte | `medium` (R8), 1 rodada: 2 importantes, 1 anterior à fase e 4 menores, todos corrigidos; `run_loop` com 3 iterações, `description` mantida; P-007 corrigida (D62) | sem gasto externo; medição do disparo e `run_loop` consumiram o limite de 5 horas |
 | 17 | concluída | 2026-12-30 | `bc6b4df` e o commit de fechamento seguinte | `high` (autônomo), 1 rodada: 5 importantes e 5 menores, nenhum alto, todos corrigidos (D64) | sem gasto externo; tokens não medido |
-| 18 | pendente | | | | |
+| 18 | concluída | 2026-12-31 | `20d2708` e o commit de fechamento seguinte | `/security-review` e `security-reviewer`: nenhum crítico ou alto, 5 médios, 7 baixos, 3 informativos (D65); `high` no commit de correção, 1 rodada: 10 achados, nenhum alto, todos corrigidos (D66) | sem gasto externo; tokens não medido |
 | 19 | pendente | | | | |
 | 20 | pendente | | | | |
 
@@ -685,3 +685,11 @@ Pontos a validar com o André no portão:
 - Também corrigidos: P-005 e P-004. Causa da P-004: o prazo de leitura é contado em segundos inteiros; quando o relógio virava antes de o vigia parar a lista de filtros, o hook saía sem ler a resposta dos encoders, que já estava esperando. No momento ruim do relógio, 9 de 32 rodadas falhavam antes e 0 de 32 depois; o caso novo reproduz a falha sempre.
 - Não feito: rodada de confirmação do `skill-creator` (gasto de tokens). Os scripts foram rodados direto nos fixtures; a fase 20 roda todos os casos de novo.
 - Arquivos afetados: `hooks/session-start.sh`, `commands/new-edit.md`, `skills/base/video-base/SKILL.md`, `SKILL.md` e `references/` das 9 skills de domínio, `CLAUDE.md`, `tests/test-security.sh`, `tests/test-session-start.sh`, `tools/check-triage.sh`, `tools/tests/test-tools.sh`.
+
+## D66 — Achados da revisão do commit de correção da fase 18
+- Data: 2026-12-31
+- Origem: code-review
+- Descrição: a revisão `high` de `20d2708` trouxe 10 achados, nenhum crítico ou alto. Importantes (4): com um FFmpeg que ignora o sinal de parada, o hook levava 6 s e passava do limite de 5 s; a regra de links conflitava com "copiar ou ligar" do nome com apóstrofo; o `-I` escondia pacotes do `PYTHONPATH`; o teste de GPU perdia o `pip --user`. Anteriores à fase (3): a prévia do `hide.py` com trecho curto gravava em `edit/` quadros com o dado à vista; `python3 -m venv` e `-m pip` carregavam módulos da pasta do projeto; a legenda tradicional tinha o mesmo defeito de I1. Menores (3): ordem do `sys.path`; `silence_edl.py`, `words_edl.py` e `retime.py` sem a recusa de link; `check-triage.sh` aceitava "pendente: ...".
+- Decisão: corrigir todos. Leitura depois do prazo com 0,1 s por resposta (1 s no bash 3.2 do macOS, que só aceita segundos inteiros): 4,2 s no pior caso medido. Link físico no lugar do simbólico. Sem segunda rodada: nenhum achado crítico ou alto (D43).
+- achado → teste: hook lento → `test-session-start.sh detection` (FFmpeg surdo ao sinal); `PYTHONPATH` e `-m venv` → `test-security.sh isolated`; links → `links`; prévia → `hide`; legenda → `captions`; triagem → `test-tools.sh triage`. O texto do link físico e o teste de GPU ficam por leitura (não há GPU na nuvem).
+- Arquivos afetados: `hooks/session-start.sh`, `skills/base/video-base/SKILL.md`, `transcription`, `motion-graphics`, `effects`, `captions`, `cutting`, `commands/new-edit.md`, `README.md`, `CLAUDE.md`, `tests/test-security.sh`, `tests/test-session-start.sh`, `tools/check-triage.sh`, `tools/tests/test-tools.sh`.

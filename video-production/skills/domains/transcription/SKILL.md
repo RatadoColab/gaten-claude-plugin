@@ -40,7 +40,7 @@ O motor é escolhido pelo que **existe** na máquina, nunca pela versão do FFmp
 
 ```bash
 ffmpeg -hide_banner -filters | awk '$2=="whisper"'
-python3 -I -c "import site, sys, importlib.util as u; sys.path.append(site.getusersitepackages()); print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
+python3 -I -c "import os, site, sys, importlib.util as u; sys.path += [p for p in [site.getusersitepackages()] + os.environ.get('PYTHONPATH', '').split(os.pathsep) if os.path.isabs(p)]; print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
 ```
 
 Se existe o `python` de `~/.cache/video-production/venv` (`bin/python`; no Windows, `Scripts/python.exe`), onde o plugin manda instalar, conferir o `find_spec` também com ele. Para saber se o filtro existe, usar só o `-filters` com `awk`. Não usar `ffmpeg -h filter=whisper`: num FFmpeg sem o filtro ele imprime a mensagem e sai com 0, e não prova nada. O `find_spec` procura o pacote sem importar (rápido, sem efeito colateral).

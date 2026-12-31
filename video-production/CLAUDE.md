@@ -51,7 +51,7 @@ Os scripts Python moram dentro dos `references/*.md`; o Claude grava o que vai u
 - **Saídas em `edit/`**, ao lado do vídeo, sem sobrescrever (D-15).
 - **Marcas de cor com `setparams`:** o FFmpeg 7.1 ignora `-color_primaries` e `-color_trc` quando os quadros não trazem a marca (D62).
 - **Skill enxuta:** `SKILL.md` com alvo de 1.500 palavras e teto de 2.000, blocos de código de até 7 linhas; o resto em `references/`. Uma informação mora num lugar só.
-- **Script isolado:** todo comando de script leva `python3 -I`, e todo `python -c` também: sem isso, o Python carrega um `json.py` posto na pasta do projeto. Biblioteca que o usuário pode ter com `pip --user` precisa de `sys.path.append(site.getusersitepackages())` antes do `import`.
+- **Script isolado:** todo comando de script leva `python3 -I`, e todo `python -c` e `-m venv` também: sem isso, o Python carrega um `json.py` posto na pasta do projeto. O `-I` esconde o que o usuário instalou com `pip --user` ou pôs no `PYTHONPATH`: script que importa biblioteca opcional põe essas pastas de volta, como o `titulo.py` (`drawtext.md`).
 - **Script que grava em `.video-production-tmp/`** recusa a pasta quando ela é um link e apaga o nome fixo antes de gravar; as entradas passam por `os.path.abspath` (nome com `:` não vira protocolo de rede). `tests/test-security.sh` cobre isso; script novo entra lá.
 - **Idioma:** corpo em português; `description` em inglês nas skills base e de domínio, em português no router.
 - **Sem mídia no repositório:** nem vídeo, áudio, fonte, modelo ou LUT. Os testes geram os próprios vídeos.
@@ -94,9 +94,9 @@ Taxa de `expectations` aprovadas pelo grader, com o plugin (última iteração c
 
 | Skill ou comando | Com o plugin | Sem o plugin | Data | Palavras |
 |---|---|---|---|---|
-| `video-base` | 100% | 58,5% | 2026-12-22 | 1.858 |
+| `video-base` | 100% | 58,5% | 2026-12-22 | 1.862 |
 | `cutting` | 100% | 55,0% | 2026-12-22 | 1.737 |
-| `transcription` | 100% | 73,9% | 2026-12-23 | 1.421 |
+| `transcription` | 100% | 73,9% | 2026-12-23 | 1.433 |
 | `captions` | 100% | 60,0% | 2026-12-23 | 1.472 |
 | `audio` | 100% | 40,0% | 2026-12-23 | 1.046 |
 | `quality` | 100% | 48,4% | 2026-12-23 | 1.366 |
@@ -104,7 +104,7 @@ Taxa de `expectations` aprovadas pelo grader, com o plugin (última iteração c
 | `effects` | 100% | 52,5% | 2026-12-24 | 1.783 |
 | `motion-graphics` | 100% | 30,8% | 2026-12-25 | 1.418 |
 | `export` | 100% | 50,0% | 2026-12-24 | 1.661 |
-| `new-edit` | 100% | 42,5% | 2026-12-25 | 2.887 |
+| `new-edit` | 100% | 42,5% | 2026-12-25 | 2.891 |
 
 - Disparo do router (2026-12-30, Claude Code 2.1.358): 27 de 27 pedidos positivos e 0 de 9 negativos.
 - Custo em todo turno: cerca de 130 tokens (`claude plugin details video-production`, 2026-12-30).

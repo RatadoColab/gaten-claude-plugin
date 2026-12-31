@@ -110,7 +110,9 @@ data = json.load(open(src, encoding='utf-8'))
 units = []  # (palavra, início, fim, fim de frase)
 if data.get('word_timestamps') and data.get('words'):
     for w in data['words']:
-        units.append([w['word'].strip(), float(w['start']), float(w['end']), False])
+        if not w['word'].strip(): continue
+        # quebra de linha dentro da palavra criaria outro evento na legenda: todo espaço vira um só
+        units.append([' '.join(w['word'].split()), float(w['start']), float(w['end']), False])
 else:  # só segmentos: tempo da frase dividido pelas letras (estimativa, usada só para agrupar)
     print('AVISO: sem tempo por palavra; divisões dentro de uma frase usam tempo estimado')
     for s in data.get('segments', []):

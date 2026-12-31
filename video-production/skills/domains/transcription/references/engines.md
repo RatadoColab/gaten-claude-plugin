@@ -6,7 +6,7 @@ Escolha pela **presença** na máquina, nunca pela versão do FFmpeg. A ordem e 
 
 ```bash
 ffmpeg -hide_banner -filters | awk '$2=="whisper"'
-python3 -I -c "import site, sys, importlib.util as u; sys.path.append(site.getusersitepackages()); print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
+python3 -I -c "import os, site, sys, importlib.util as u; sys.path += [p for p in [site.getusersitepackages()] + os.environ.get('PYTHONPATH', '').split(os.pathsep) if os.path.isabs(p)]; print([m for m in ('faster_whisper','whisperx') if u.find_spec(m)])"
 command -v nvidia-smi && nvidia-smi -L
 ```
 
@@ -88,7 +88,10 @@ if out_dir is None:
     sys.exit('ERRO: nenhuma pasta edit/transcripts/ aceita escrita')
 if out_dir != dirs[0]:
     print('AVISO: sem escrita ao lado do vídeo; o JSON vai para %s' % out_dir)
-import site; sys.path.append(site.getusersitepackages())   # o -I esconde o que o usuário instalou com pip --user
+import site
+# o -I esconde o que o usuário instalou com pip --user ou pôs no PYTHONPATH: volta logo depois da biblioteca padrão
+at = next((i for i, p in enumerate(sys.path) if p.endswith(('site-packages', 'dist-packages'))), len(sys.path))
+sys.path[at:at] = [p for p in os.environ.get('PYTHONPATH', '').split(os.pathsep) + [site.getusersitepackages()] if os.path.isabs(p)]
 from faster_whisper import WhisperModel
 m = WhisperModel(model, device=device, compute_type='int8' if device == 'cpu' else 'float16')
 segs_it, info = m.transcribe(wav, language=lang, vad_filter=True, word_timestamps=True)
@@ -134,7 +137,7 @@ ffmpeg -nostdin -v error -i ".video-production-tmp/aula-16k.wav" -af \
   -f null -
 ```
 
-- Caminhos dentro do filtergraph: no Windows, trocar `\` por `/` antes; depois, cada caminho entre aspas simples, como no exemplo, e dentro delas cada `:` vira `\:` (`model='C\:/Users/ana/...'`). A opção do filtro passa por dois níveis de leitura, e um `\:` sem as aspas é consumido no primeiro (o FFmpeg 6.1 recusa `file=a\:b.txt` e aceita `file='a\:b.txt'`, conferido em 2026-12-23). Caminho com apóstrofo: copiar ou ligar o arquivo para um nome simples em `.video-production-tmp/` e usar esse nome. Espaço e acento funcionam dentro das aspas.
+- Caminhos dentro do filtergraph: no Windows, trocar `\` por `/` antes; depois, cada caminho entre aspas simples, como no exemplo, e dentro delas cada `:` vira `\:` (`model='C\:/Users/ana/...'`). A opção do filtro passa por dois níveis de leitura, e um `\:` sem as aspas é consumido no primeiro (o FFmpeg 6.1 recusa `file=a\:b.txt` e aceita `file='a\:b.txt'`, conferido em 2026-12-23). Caminho com apóstrofo: copiar o arquivo (ou link físico, `ln` sem `-s`) para um nome simples em `.video-production-tmp/` e usar esse nome. Espaço e acento funcionam dentro das aspas.
 - `destination` vai para `.video-production-tmp/` (o filtro sobrescreve sem perguntar); depois converter o SRT com o script de `json-format.md` (motor `ffmpeg-whisper`, modelo `small`, com `--vad` se usou `vad_model`), que grava no cache.
 - Sem `vad_model`, o filtro não tem VAD: avisar que trechos de silêncio podem ganhar texto inventado.
 - `format=json` existe, mas o formato de cada linha não é descrito na documentação: preferir `srt`.

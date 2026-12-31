@@ -84,10 +84,14 @@ probe() {
 # themselves before that deadline, so their answers are already waiting when an earlier fd was slow.
 drain() {
   local fd="$1" line left
-  while [ "$SECONDS" -le $((read_deadline + 1)) ]; do
+  # In the second of the deadline, what already waits in the pipe is still read (it was answered in
+  # time), with 0.1 s per fd; bash 3.2 (macOS) only takes whole seconds
+  while [ "$SECONDS" -le "$read_deadline" ]; do
     left=$((read_deadline - SECONDS))
-    # Past the deadline, what already waits in the pipe is still read (it was answered in time)
-    [ "$left" -ge 1 ] || left=1
+    if [ "$left" -lt 1 ]; then
+      left=0.1
+      [ "${BASH_VERSINFO[0]}" -ge 4 ] || left=1
+    fi
     line=""
     if IFS= read -t "$left" -r -u "$fd" line; then
       printf '%s\n' "${line%"$cr"}"

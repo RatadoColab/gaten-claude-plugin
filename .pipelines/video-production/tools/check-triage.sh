@@ -13,15 +13,16 @@ file="${1:-}"
 
 awk '
   function trim(s) { gsub(/^[ \t]+|[ \t\r]+$/, "", s); return s }
-  function open_cell(s) { s = tolower(s); gsub(/[`*.]/, "", s); return s == "" || s ~ /^(-+|—|nenhum|nenhuma|não|nao|n\/a|pendente|aberto|em aberto|a definir|todo|\?)( .*)?$/ }
+  function open_cell(s) { s = tolower(s); gsub(/[`*.]/, "", s); return s == "" || s ~ /^(-|—|\?)/ || s ~ /^(nenhum|nenhuma|não|nao|n\/a|pendente|aberto|em aberto|a definir|todo)([ :;,(\/-].*)?$/ }
   /^Nenhum achado\.\r?$/ { none = 1 }
   /^[ \t]*\|/ {
     line = $0
     gsub(/\\\|/, "\001", line)          # "\|" inside a cell is not a separator
     n = split(line, c, "|")
     for (i = 1; i <= n; i++) c[i] = trim(c[i])
-    if (c[2] == "Achado" && c[3] == "Severidade" && c[4] == "Classe" && c[5] == "Tratamento" && c[6] == "Teste") { on = 1; tables++; next }
-    if (!on || c[2] ~ /^:?-+:?$/) next
+    if (c[2] == "Achado" && c[3] == "Severidade" && c[4] == "Classe" && c[5] == "Tratamento" && c[6] == "Teste") { on = 1; sep = 0; tables++; next }
+    if (!on) next
+    if (!sep) { sep = 1; if (line ~ /^[ \t|:-]+\r?$/) next }   # only the line right after the header
     rows++
     if (n != 7) { print "FALHA: linha com número errado de colunas: " c[2]; bad = 1; next }
     sev = tolower(c[3])

@@ -21,9 +21,12 @@ setup() {
     join:effects/references/transitions lut:color/references/lut measure:color/references/basic \
     export:export/references/presets loudnorm:audio/references/loudness stabilize:quality/references/stabilization \
     diagnose:quality/references/diagnosis titulo:motion-graphics/references/drawtext \
-    silence_edl:cutting/references/silence ass_dynamic:captions/references/dynamic-ass; do
+    silence_edl:cutting/references/silence words_edl:cutting/references/edl \
+    ass_dynamic:captions/references/dynamic-ass srt_from_json:captions/references/traditional; do
     block "$skills/${pair#*:}.md" > "$S/${pair%%:*}.py"
   done
+  block "$VP_DIR/commands/new-edit.md" > "$S/retime.py"
+  printf '%s' '{"word_timestamps": true, "words": [{"word": "oi", "start": 0, "end": 1}, {"word": "tchau", "start": 1, "end": 1.9}], "segments": [{"start": 0, "end": 1.9, "text": "oi tchau"}]}' > "$T_TMP/words.json"
   ffmpeg -nostdin -v error -y -f lavfi -i "testsrc=s=320x240:r=10:d=2" -f lavfi -i "sine=f=440:d=2:r=48000" \
     -metadata location="-23.55-046.63/" -metadata artist="Ana" -metadata comment="Rua X" \
     -c:v libx264 -pix_fmt yuv420p -c:a aac "$T_TMP/src.mp4"
@@ -53,6 +56,8 @@ case_isolated() {
   assert "todo comando documentado de script usa python3 -I" equals "$bad" ""
   bad=$(grep -rnE '(python3?|<python>) -c' "$VP_DIR/skills" "$VP_DIR/commands" || true)
   assert "todo python -c documentado usa -I" equals "$bad" ""
+  bad=$(grep -rnE '(python3?|python\.exe) -m (venv|pip)' "$VP_DIR/skills" "$VP_DIR/commands" | grep -v 'cd ~ && python3 -m pip' || true)
+  assert "venv e pip documentados não carregam módulos da pasta do projeto" equals "$bad" ""
   d=$(project isolated)
   mkdir -p "$d/$W"
   cp "$S/hide.py" "$d/$W/hide.py"
@@ -61,6 +66,14 @@ case_isolated() {
   rm -f -- "$d/PWNED"
   assert "com -I, hide.py termina" bash -c "cd '$d' && python3 -I $W/hide.py v.mp4 edit/a.mp4 --area 0,0,50,50"
   assert "com -I, o json.py do projeto não roda" test ! -e "$d/PWNED"
+  # Packages the user points at in PYTHONPATH are found again, but never the project folder
+  mkdir -p "$T_TMP/pkgs/faster_whisper" "$d/whisperx"
+  : > "$T_TMP/pkgs/faster_whisper/__init__.py"
+  : > "$d/whisperx/__init__.py"
+  local cmd
+  cmd=$(grep -m 1 'python3 -I -c .*faster_whisper' "$skills/transcription/SKILL.md")
+  assert "a detecção acha o pacote do PYTHONPATH e não o da pasta do projeto" equals \
+    "$(cd "$d" && PYTHONPATH=":$T_TMP/pkgs" bash -c "$cmd" | sed "s/'whisperx'//")" "['faster_whisper']"
 }
 
 case_rules() {
@@ -79,7 +92,7 @@ case_rules() {
 case_links() {
   local d out s
   # The whole work folder is a link to a folder outside the project
-  for s in hide reframe speed join export loudnorm stabilize diagnose titulo lut; do
+  for s in hide reframe speed join export loudnorm stabilize diagnose titulo lut silence_edl words_edl retime; do
     d=$(project "link-$s")
     mkdir -p "$T_TMP/out-$s"
     ln -s "$T_TMP/out-$s" "$d/$W"
@@ -90,13 +103,16 @@ case_links() {
       export) set -- v.mp4 edit/a.mp4 --destino mp4 ;;
       loudnorm) set -- v.mp4 edit/a.mp4 --alvo -14 ;;
       diagnose) set -- v.mp4 ;;
+      silence_edl) set -- v.mp4 "$W/s.edl.json" ;;
+      words_edl) set -- v.mp4 "$T_TMP/words.json" "$W/w.edl.json" oi ;;
+      retime) set -- "$T_TMP/words.json" "$W/t.json" --video v.mp4 ;;
       titulo) set -- v.mp4 edit/a.mp4 --modo abertura --texto Oi ;;
       lut) printf 'LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n' > "$d/l.cube"
         set -- v.mp4 l.cube --so-conferir ;;
       *) set -- v.mp4 edit/a.mp4 ;;
     esac
     out=$(py "$d" "$s" "$@" 2>&1)
-    assert "$s: pasta de trabalho que é link é recusada" contains "$out" "é um link para outra pasta"
+    assert "$s: pasta de trabalho que é link é recusada" contains "$out" "é um link"
     assert "$s: nada gravado do outro lado do link" equals "$(ls -A "$T_TMP/out-$s")" ""
   done
   # A single file of the work folder is a link
@@ -126,6 +142,8 @@ case_hide() {
   assert "cor pelo código e trecho: hide.py termina" py "$d" hide v.mp4 edit/ok.mp4 --area 0,0,50,50 --cor '#FF0000' --inicio 0.8 --fim 1.2
   assert "quadros de fora do trecho não ficam em edit/" equals "$(ls "$d/edit/verificacao" | tr '\n' ' ')" "ok-0.90s-area.png ok-1.00s-area.png ok-1.00s.png ok-1.10s-area.png "
   assert "quadros de fora do trecho ficam na pasta de trabalho" test -s "$d/$W/effects/ok-0.60s.png"
+  assert "prévia com trecho curto: hide.py termina" py "$d" hide v.mp4 edit/pre.mp4 --area 0,0,50,50 --inicio 0.4 --fim 1 --previa
+  assert "prévia: nenhum quadro depois do trecho em edit/" equals "$(ls "$d/edit/verificacao" | grep '^pre-' | tr '\n' ' ')" "pre-0.10s-area.png pre-0.30s-area.png pre-0.30s.png pre-0.50s-area.png "
   assert "controle: a origem tem local e autor" contains "$(info "$d/v.mp4" format_tags)" "Ana"
   assert "GPS, autor e comentário não passam para a saída" must_fail grep -qE 'Ana|Rua X|23\.55' <(info "$d/edit/ok.mp4" format_tags)
 }
@@ -189,6 +207,8 @@ case_captions() {
   (cd "$d" && python3 -I "$S/ass_dynamic.py" t.json a.ass --largura 1080 --altura 1920 --duracao 2 >/dev/null 2>&1)
   assert "ass_dynamic gravou a legenda" test -n "$(ls "$d"/a.ass "$d/$W"/a.ass.rejeitado 2>/dev/null)"
   assert "quebra de linha na palavra não cria outro evento" equals "$(cat "$d"/a.ass "$d/$W"/a.ass.rejeitado 2>/dev/null | grep -c '^Dialogue:')" 1
+  (cd "$d" && python3 -I "$S/srt_from_json.py" t.json b.srt --fps 25 --duracao 2 --ass b.ass --largura 1080 --altura 1920 >/dev/null 2>&1)
+  assert "legenda tradicional: um evento só no ASS" equals "$(cat "$d"/b.ass "$d/$W"/b.ass.rejeitado 2>/dev/null | grep -c '^Dialogue:')" 1
 }
 
 setup

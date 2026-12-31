@@ -247,6 +247,8 @@ case_triage() {
   assert "alto sem teste sai 1" fails_with 1 triage '| A1 | alto | A08 | corrigido | |'
   assert "crítico em aberto depois de linhas boas sai 1" fails_with 1 triage \
     '| M1 | médio | A01 | corrigido | `t` |' '| C1 | Crítico | A03 | - | - |'
+  assert "pendente seguido de dois-pontos sai 1" fails_with 1 triage '| A1 | alto | A08 | pendente: decisão do usuário | pendente; fase 20 |'
+  assert "crítico com o nome vazio sai 1" fails_with 1 triage '| - | crítico | A08 | pendente | - |'
   assert "severidade desconhecida sai 1" fails_with 1 triage '| A1 | altíssimo | A08 | corrigido | `t` |'
   assert "linha sem uma coluna sai 1" fails_with 1 triage '| A1 | alto | corrigido | `t` |'
   assert "barra escapada dentro da célula não muda as colunas" triage '| A1 | alto | A08 | `a \| b` | `t` |'

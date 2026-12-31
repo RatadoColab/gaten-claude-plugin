@@ -41,7 +41,9 @@ Gravar em `.video-production-tmp/titulo.py`. Os dois motores usam o mesmo cálcu
 # com um traço de destaque sob o título, que se dissolve no primeiro quadro; o cartão é mudo e o vídeo começa inteiro depois dele.
 # Movimento sempre com easing cúbico; texto parado pelo menos 1 s. O texto nunca entra no filtergraph.
 import argparse, json, os, shutil, site, subprocess, sys, unicodedata
-sys.path.append(site.getusersitepackages())   # o -I esconde o que o usuário instalou com pip --user
+# o -I esconde o que o usuário instalou com pip --user ou pôs no PYTHONPATH: volta logo depois da biblioteca padrão
+at = next((i for i, p in enumerate(sys.path) if p.endswith(('site-packages', 'dist-packages'))), len(sys.path))
+sys.path[at:at] = [p for p in os.environ.get('PYTHONPATH', '').split(os.pathsep) + [site.getusersitepackages()] if os.path.isabs(p)]
 try:
     from PIL import Image, ImageDraw, ImageFont
 except ImportError:
@@ -331,10 +333,10 @@ def main():
     if a.motor == 'drawtext' and not draw:
         die('este FFmpeg não tem o filtro drawtext; usar --motor pillow')
     if a.motor == 'pillow' and not Image:
-        die('o Pillow não está instalado; pedir a aprovação do usuário para: python3 -m pip install Pillow')
+        die('o Pillow não está instalado; pedir a aprovação do usuário para: cd ~ && python3 -m pip install Pillow')
     if a.motor == 'auto':
         if not draw and not Image:
-            die('este FFmpeg não tem o filtro drawtext e o Pillow não está instalado; pedir a aprovação do usuário para: python3 -m pip install Pillow')
+            die('este FFmpeg não tem o filtro drawtext e o Pillow não está instalado; pedir a aprovação do usuário para: cd ~ && python3 -m pip install Pillow')
         if not draw:
             notes.append('este FFmpeg não tem o filtro drawtext: o título virou uma imagem PNG (Pillow) aplicada com overlay')
         elif len(set(color)) > 1 and Image:

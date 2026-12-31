@@ -30,6 +30,8 @@ src, out = os.path.abspath(sys.argv[1]), sys.argv[2]   # absoluto: um nome com "
 ruido = sys.argv[3] if len(sys.argv) > 3 else '-35dB'
 minimo = float(sys.argv[4]) if len(sys.argv) > 4 else 0.5
 ANTES, DEPOIS = 0.05, 0.10   # respiro de 0,15 s: pelo menos 0,05 s antes da fala que volta
+for p in ('.video-production-tmp', os.path.dirname(out)):
+    if os.path.islink(p): sys.exit('ERRO: %s é um link para outra pasta: nada foi gravado; avisar o usuário' % p)
 if os.path.lexists(out):
     sys.exit('já existe: %s (use -2, -3...)' % out)
 info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries',

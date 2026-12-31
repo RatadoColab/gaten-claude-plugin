@@ -251,7 +251,7 @@ def main():
         print('área: x=%d y=%d largura=%d altura=%d (%s, de %.3f a %.3f s; margem de %d px dentro da imagem)'
               % (x, y, w, h, a.modo, t0, t1, a.margem))
     base = os.path.splitext(os.path.basename(a.saida))[0]
-    w0, w1 = (0.0, min(5.0, D - t0)) if a.previa else (t0, t1)
+    w0, w1 = (0.0, min(5.0, t1 - t0)) if a.previa else (t0, t1)
     times = [w0 + 0.1, (w0 + w1) / 2, max(w0, w1 - 0.1)]
     for i, (x, y, w, h) in enumerate(boxes):
         cx, cy, cw, ch = (x, y, w, h) if not a.previa else (0, 0, 0, 0)

@@ -79,7 +79,7 @@ Pedido só de análise ("analise", "o que tem neste vídeo"): entregar o invent�
 - Ferramenta externa recebe a saída explícita em `edit/` (`auto-editor ... -o edit/...`, `scenedetect -o edit/...`).
 - **Pasta de trabalho segura.** Antes do primeiro uso na sessão: `find .video-production-tmp "<pasta-do-vídeo>/edit" -type l`. Se listar algum link, parar e avisar: gravar ou apagar por ele atingiria arquivos de fora. Sem link, criar a pasta com um `.gitignore` de uma linha, `*`. Gravar de novo cada script a partir da referência, sem aproveitar um que já estava lá, e rodar sempre com `python3 -I`, que não carrega módulos da pasta do projeto.
 - **Caminhos no shell**: entre aspas duplas quando o nome é simples; com `$`, crase, `\`, `!` ou `"` no nome, entre aspas simples, com cada `'` escrito `'\''` (entre aspas duplas, `aula $(x).mp4` executa `x`). Nome começado por `-` ou com `:` leva `./` ou o caminho absoluto.
-- Dentro do filtergraph, trocar `\` por `/` no caminho (Windows), pôr o caminho entre aspas simples e, dentro delas, escrever cada `:` como `\:` (`'C\:/Users/...'`): a opção passa por dois níveis de leitura, e um `\:` sem as aspas não chega ao filtro. Caminho com apóstrofo: copiar ou ligar o arquivo para um nome simples em `.video-production-tmp/` antes.
+- Dentro do filtergraph, trocar `\` por `/` no caminho (Windows), pôr o caminho entre aspas simples e, dentro delas, escrever cada `:` como `\:` (`'C\:/Users/...'`): a opção passa por dois níveis de leitura, e um `\:` sem as aspas não chega ao filtro. Caminho com apóstrofo: copiar o arquivo (ou link físico, `ln` sem `-s`) para um nome simples em `.video-production-tmp/` antes.
 
 ## 5. Copiar ou recodificar
 

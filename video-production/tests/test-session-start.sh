@@ -235,6 +235,14 @@ case_detection() {
   printf '#!/usr/bin/env bash\ncase "$*" in\n *-version*) echo "ffmpeg version 6.1.1 Copyright";;\n *-filters*) trap "" TERM; for i in 1 2 3 4 5 6; do sleep 1; done;;\n *-encoders*) printf " V..... libx265 x\\n V..... libsvtav1 x\\n";;\nesac\n' > "$T_TMP/ff-stuck/ffmpeg"
   chmod +x "$T_TMP/ff-stuck/ffmpeg"
   assert "lista de filtros que esgota o prazo: os encoders já respondidos são lidos" contains "$(context "$p" "$T_TMP/ff-stuck:$base")" "encoders: $E_ALL"
+  # FFmpeg that ignores the stop signal in the three calls: the line still comes before the 5 s timeout
+  mkdir -p "$T_TMP/ff-deaf"
+  printf '#!/usr/bin/env bash\ntrap "" TERM; for i in 1 2 3 4 5 6; do sleep 1; done\n' > "$T_TMP/ff-deaf/ffmpeg"
+  chmod +x "$T_TMP/ff-deaf/ffmpeg"
+  local t0=$SECONDS deaf
+  deaf=$(context "$p" "$T_TMP/ff-deaf:$base")
+  assert "FFmpeg que ignora o sinal: a linha sai antes do limite de 5 s do hook" test "$((SECONDS - t0))" -le 5
+  assert "FFmpeg que ignora o sinal: a linha diz que ele não respondeu" contains "$deaf" "ffmpeg não respondeu"
   # Windows python prints CRLF
   fake_python "$T_TMP/py-crlf" "$(printf '1 0\r')"
   assert "resposta do python com CRLF é lida" contains "$(context "$p" "$T_TMP/py-crlf:$base")" "; python: faster_whisper=sim whisperx=não; "
