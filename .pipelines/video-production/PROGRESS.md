@@ -4,7 +4,7 @@
 
 - Etapa: 2 — Execução. Fases 01 a 19 concluídas (a 19 em 2026-12-31, com CT-23 e CT-32 não exercitados, D76).
 - Fase em andamento: nenhuma.
-- Próximo passo exato: fase 20, na workstation, em sessão nova, quando o André pedir. Falta o FFmpeg 8 ou mais novo com `whisper`.
+- Próximo passo exato: fase 20, na workstation, em sessão nova, quando o André pedir. FFmpeg 8.1.4 com `whisper` compilado em 2026-12-31 em `~/.local/ffmpeg8` (abrir com `PATH="$HOME/.local/ffmpeg8/bin:$PATH" claude`); o do sistema segue 7.1.6. Falta o modelo `ggml`, a pedir no pré-voo.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
