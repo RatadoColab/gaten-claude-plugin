@@ -51,15 +51,17 @@ def detectar(antes=''):
     return subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-i', src, '-map', '0:a:0', '-af',
                            antes + 'silencedetect=noise=%s:d=%s' % (ruido, minimo), '-f', 'null', '-'],
                           capture_output=True, text=True).stderr
+# só as linhas do próprio filtro: uma etiqueta do vídeo, impressa no mesmo log, não vira pausa
+inicio, fim_de = (r'(?m)^\[[^\]\n]*silencedetect[^\]\n]*\] silence_%s: ' % x for x in ('start', 'end'))
 log, graves, filtro = detectar(), 0, ''
 for hz in (120, 200):                             # som grave contínuo esconde as pausas: medir sem ele
-    if 'silence_start: ' in log: break
+    if re.search(inicio, log): break
     filtro = 'highpass=f=%d,highpass=f=%d,' % (hz, hz)
     log = detectar(filtro)
-    if 'silence_start: ' in log: graves = hz
+    if re.search(inicio, log): graves = hz
 num = r'([-+]?[\d.]+(?:[eE][-+]?\d+)?)'
-ini = [max(0.0, float(x)) for x in re.findall(r'silence_start: ' + num, log)]
-fim = [float(x) for x in re.findall(r'silence_end: ' + num, log)] + [dur]
+ini = [max(0.0, float(x)) for x in re.findall(inicio + num, log)]
+fim = [float(x) for x in re.findall(fim_de + num, log)] + [dur]
 cortes = []                                       # trechos em quadros inteiros
 for s, e in zip(ini, fim):
     if e >= dur - 0.01:                           # pausa no fim: corta até o fim

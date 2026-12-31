@@ -810,3 +810,11 @@ Pontos a validar com o André no portão:
 - Decisão: corrigir todos os achados antes da iteração `homolog`. Escolhas de comportamento: HDR é recusado nos efeitos, no corte e na estabilização, em vez de convertido ali (a conversão é da `color`); a legenda tradicional queimada em vertical ou quadrado usa linha de até 28 caracteres; FFmpeg com a CVE-2026-8461 gera aviso só para vídeo de terceiros, sem bloquear.
 - achado → teste: `tests/test-sources.sh`, que falha no código de `065bc2c`.
 - Arquivos afetados: skills `video-base`, `cutting`, `effects`, `export`, `color`, `captions`, `audio`, `quality`, `transcription` e `motion-graphics`; `new-edit`; hook; README do plugin; `check-evals.sh`; `tools/check-e2e.sh`.
+
+## D81 — Etiqueta do vídeo injetava filtros na normalização de som
+- Data: 2026-12-31
+- Origem: segurança (`/security-review`, V1, alto; defeito da fase 09, que a revisão da fase 18 não pegou)
+- Descrição: o FFmpeg imprime as etiquetas do vídeo no mesmo log da medida. Uma etiqueta com o formato do JSON do `loudnorm` era lida no lugar dele, e o texto ia para o filtro da segunda passada: um vídeo de terceiros podia sobrescrever um arquivo do usuário, com `OK` no fim.
+- Decisão: converter as medidas em número antes de usar e ler a última do log. Varredura: `silence_edl.py` aceitava pausas forjadas (corrigido); `diagnose.py` e `export.py` só usam números e não os levam a filtro.
+- achado → teste: `tests/test-security.sh metadata`, que falhava antes da correção.
+- Arquivos afetados: `audio/references/loudness.md`, `cutting/references/silence.md`, `tests/test-security.sh`, `video-production/CLAUDE.md`.

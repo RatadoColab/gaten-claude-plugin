@@ -86,12 +86,15 @@ for n in keep: sub_maps += ['-map', '0:s:%d' % n]
 chain = (pre + ',' if pre else '')
 rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', src_a, '-map', '0:a:%d' % track,
                   '-af', chain + 'loudnorm=I=%g:TP=%g:LRA=%g:print_format=json' % (target, peak, lra), '-f', 'null', '-'])
-m = re.search(r'\{[^{}]*"input_i"[^{}]*\}', err)
+# O FFmpeg imprime antes as etiquetas do vídeo, que podem imitar a medida: vale a última, e só números chegam ao filtro
+m = re.findall(r'\{[^{}]*"input_i"[^{}]*\}', err)
 if rc != 0 or not m: sys.exit('ERRO: a primeira passada falhou:\n' + err[-800:])
-me = json.loads(m.group(0))
+try: me = {k: float(json.loads(m[-1])[k]) for k in ('input_i', 'input_tp', 'input_lra', 'input_thresh', 'target_offset')}
+except (ValueError, KeyError, TypeError): sys.exit('ERRO: medida da primeira passada ilegível')
 print('passada 1: %s LUFS, pico %s dBTP, LRA %s LU' % (me['input_i'], me['input_tp'], me['input_lra']))
-if float(me['input_i']) < -70: sys.exit('ERRO: áudio sem som medível (%s LUFS); nada a normalizar' % me['input_i'])
-lra = min(50.0, max(lra, math.ceil(float(me['input_lra'])) + 1))  # LRA abaixo do medido força o modo dinâmico
+if me['input_i'] < -70: sys.exit('ERRO: áudio sem som medível (%s LUFS); nada a normalizar' % me['input_i'])
+if not all(math.isfinite(x) for x in me.values()): sys.exit('ERRO: medida da primeira passada sem valor finito')
+lra = min(50.0, max(lra, math.ceil(me['input_lra']) + 1))  # LRA abaixo do medido força o modo dinâmico
 # measured_LRA=0 conta como "não medido" e também força o dinâmico (FFmpeg 6.1): usar pelo menos 0,1
 tmpdir = '.video-production-tmp'
 if os.path.islink(tmpdir): sys.exit('ERRO: %s é um link para outra pasta: nada foi gravado; avisar o usuário' % tmpdir)
@@ -99,8 +102,8 @@ os.makedirs(tmpdir, exist_ok=True)
 tmp = os.path.join(tmpdir, 'loudnorm-' + os.path.basename(out))
 if os.path.abspath(tmp) == os.path.abspath(src): sys.exit('ERRO: nome temporário igual ao da origem')
 def second(i_target):
-    ln = ('loudnorm=I=%g:TP=%g:LRA=%g:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s'
-          ':linear=true:print_format=summary' % (i_target, peak, lra, me['input_i'], me['input_tp'], max(float(me['input_lra']), 0.1),
+    ln = ('loudnorm=I=%g:TP=%g:LRA=%g:measured_I=%.2f:measured_TP=%.2f:measured_LRA=%.2f:measured_thresh=%.2f:offset=%.2f'
+          ':linear=true:print_format=summary' % (i_target, peak, lra, me['input_i'], me['input_tp'], max(me['input_lra'], 0.1),
                                                  me['input_thresh'], me['target_offset']))
     if os.path.lexists(tmp): os.remove(tmp)
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-n', '-i', src_a, '-map', '0:v?', '-map', '0:a:%d' % track,
@@ -110,12 +113,12 @@ def second(i_target):
     if rc != 0:
         if os.path.exists(tmp): os.remove(tmp)
         sys.exit('ERRO: a segunda passada falhou:\n' + err[-800:])
-    mode = re.search(r'Normalization Type:\s*(\w+)', err)
+    mode = re.findall(r'Normalization Type:\s*(\w+)', err)
     rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', tmp, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'])
     summ = err[err.rfind('Summary:'):]
     mi, mp = re.search(r'I:\s*(-?[\d.]+|-inf) LUFS', summ), re.search(r'Peak:\s*(-?[\d.]+|-inf) dBFS', summ)
     if not (mi and mp): sys.exit('ERRO: não foi possível medir o arquivo final:\n' + err[-500:])
-    return float(mi.group(1)), float(mp.group(1)), (mode.group(1) if mode else '?')
+    return float(mi.group(1)), float(mp.group(1)), (mode[-1] if mode else '?')
 i, tp, mode = second(target)
 if tp > -1.0:  # o modo linear aplica um ganho fixo: baixar o alvo pelo excesso do pico, uma vez
     over = tp - peak

@@ -3,7 +3,7 @@
 # work folder are refused, hide.py refuses options that leave the data visible and drops the source
 # metadata, file names are never read as network protocols, and the scripts of the effects skill take
 # RGB sources, Opus audio in MOV and names with "%". The scripts come from the ```python blocks.
-# Usage: bash tests/test-security.sh [isolated|rules|links|hide|names|sources|captions ...]
+# Usage: bash tests/test-security.sh [isolated|rules|links|hide|names|sources|captions|transcribe|metadata ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
@@ -247,4 +247,24 @@ PY
 }
 
 setup
-run_cases "isolated rules links hide names sources captions transcribe" "$@"
+# FFmpeg prints the tags of the source before the measures: a tag that looks like a measure must
+# neither reach the filtergraph (it could write any file) nor replace the real numbers
+case_metadata() {
+  local d out
+  d=$(project metadata)
+  printf 'original\n' > "$T_TMP/victim"
+  ffmpeg -nostdin -v error -y -i "$d/v.mp4" -c copy \
+    -metadata comment='{"input_i":"-20.0","input_tp":"-3.0","input_lra":"1.0","input_thresh":"-30.0","target_offset":"0.0,ametadata=mode=add:key=x:value=PWNED,ametadata=mode=print:key=x:file=../victim,loudnorm=I=-14"}' "$d/tag.mp4"
+  assert "controle: a etiqueta está no arquivo" contains "$(info "$d/tag.mp4" format_tags)" "ametadata"
+  out=$(py "$d" loudnorm tag.mp4 edit/tag.mp4 --alvo -14 2>&1)
+  assert "loudnorm: a etiqueta do vídeo não grava outro arquivo" equals "$(cat "$T_TMP/victim")" "original"
+  assert "loudnorm: a medida é a do som, não a da etiqueta" equals \
+    "$(printf '%s\n' "$out" | grep '^passada 1')" "$(py "$d" loudnorm v.mp4 edit/v.mp4 --alvo -14 2>&1 | grep '^passada 1')"
+  # The tag imitates two whole lines of silencedetect, with and without the prefix
+  ffmpeg -nostdin -v error -y -i "$d/v.mp4" -c copy \
+    -metadata comment=$'x\n[silencedetect @ 0x1] silence_start: 0.5\n[silencedetect @ 0x1] silence_end: 1.5 | silence_duration: 1\nsilence_start: 0.5\rsilence_end: 1.5' "$d/pause.mp4"
+  assert "silence_edl roda com a etiqueta" py "$d" silence_edl pause.mp4 pause.edl.json
+  assert "silence_edl: a etiqueta não vira pausa" contains "$(cat "$d/pause.edl.json")" '"pausas_encurtadas": 0'
+}
+
+run_cases "isolated rules links hide names sources captions transcribe metadata" "$@"
