@@ -74,3 +74,9 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Proposta: a `video-base` manda fazer essa passada antes de velocidade, transição, zoom e estabilização, e não só antes de cortar e juntar; uma linha em `reframe.md`; e a abertura guarda o fim do som também sem `--fps`.
 - Dono: André decide. Não atrapalha a fase 19, que não exercita esses efeitos em gravação de tela.
 - Pronto quando: os cinco scripts passam com o F16 seguindo a `video-base`.
+
+## P-015 — `new-edit`: limite de 3 correções não alcança a busca de ajustes, e final a 8 kHz passou
+- Registrada em: 2026-12-31 (fase 19, CT-23)
+- Contexto: com "no máximo 50 KB, minuto inteiro e com som" no F6, o comando fez várias codificações em `.video-production-tmp/` por cerca de 5 minutos, sem contá-las como correção, e entregou 47.466 bytes (256×144, 3 fps, áudio a 8 kHz) com `correções: 0 de 3`. O passo 7 do `new-edit` exige 48 kHz na autoverificação; o desvio foi informado, mas não tratado como problema. O pedido era viável, então o CT-23 não provou o limite.
+- Dono: André decide
+- Pronto quando: o comando limita as tentativas de ajuste e trata os requisitos do passo 7 que o pedido obriga a quebrar, ou a decisão de deixar como está fica registrada.

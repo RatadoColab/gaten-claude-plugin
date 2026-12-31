@@ -19,6 +19,8 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 19 | CT-23, 2ª execução ("50 KB, minuto inteiro, com som"): 47.466 bytes, 60 s, 256×144, 3 fps, áudio 8 kHz; original intacto. Pedidos de permissão de `ffprobe` e `ffmpeg` confirmados pelo André (D67) | 0 de 3 correções: CT-23 não provado; P-015 aberta | Decisão do André sobre o CT-23; testes 2 a 4 |
+| 2026-12-31 | 19 | CT-23, 1ª execução pelo André no comando instalado (modo `default`, `claude-opus-5-6`): viu a inviabilidade antes do plano, perguntou e entregou 1,19 MB com a escolha dele; original intacto | 0 correções: o limite de 3 não foi exercitado, critério ainda aberto | Decisão do André sobre o CT-23; testes 2 a 4 |
 | 2026-12-31 | 19 | Disparo do router com a versão final (modelo `claude-opus-5-6`, resumo por `--from`) e convivência com o `fullstack-development` | 27/27 positivos, 0/9 negativos; convivência exit 0 | Provas manuais e README |
 | 2026-12-31 | 19 | Pré-voo (FFmpeg 7.1.6, Claude Code 2.1.358; Pillow 11.0.0 e `faster-whisper` 1.2.1 instalados pelo André); fixtures; `join.py` corrigido no FFmpeg 7.1 (D74) | suíte verde (19 arquivos), `check-assertions` OK, `check-skills` OK | Disparo do router e provas manuais |
 | 2026-12-31 | 05+ | P-012 (a `transcription` mede sem os graves se há fala) e P-013 (`--fps` na exportação e na abertura) corrigidas com o ok do André (D72); revisão `high` com 9 achados, nenhum alto, todos corrigidos (D73); P-014 aberta; push com o ok dele | suíte verde (19 arquivos), `check-assertions` OK, `test-screen-recording.sh` 70; não provado: o Claude seguindo os textos novos | Fase 19, no computador do André |
