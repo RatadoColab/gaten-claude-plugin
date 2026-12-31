@@ -34,3 +34,18 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 
 ## P-009 — `ffprobe` aprovado de antemão no comando `new-edit` (resolvida)
 - Registrada e resolvida em 2026-12-31 (fase 18 e D67). O André escolheu a opção A: `Bash(ffprobe:*)` saiu do `allowed-tools`, com D-17 da spec emendada; `test-new-edit-frontmatter.sh` reprova se voltar.
+
+## P-010 — Gravação de tela com taxa variável é lida como 60 fps constantes
+- Registrada em: 2026-12-31 (fase 05, gravação de tela real)
+- Contexto: a `video-base` só suspeita de VFR quando `r_frame_rate` difere de `avg_frame_rate`. No MKV do gravador de tela os dois dizem 60, e o vídeo tem 28,4 quadros por segundo, com até 963 ms sem quadro novo. A amostra de 2 s da `inventory.md` também pode enganar: numa origem sintética que imita o caso, os 2 primeiros segundos são regulares e o resto não.
+- Efeito, medido na origem sintética (nenhum vídeo real foi editado): sem a passada para CFR, um corte que começa num trecho parado adianta a imagem em relação ao som (0,8 s no teste; com a passada para CFR, certo). A `export` sozinha sai certa, em 60 fps constantes. O fps do inventário sai errado, e a junção escolhe 60 em vez de 30.
+- Proposta: medir sempre os tempos de todos os quadros (`packet=pts_time`, sem decodificar), dizer VFR pelos intervalos e usar a média medida, não a declarada; quando quase todos os intervalos são iguais, o destino é o fps desse intervalo (30, e não 29,97, no celular). Muda a seção 2 e a 6 da `video-base`, a `inventory.md` e ganha um fixture novo com teste. Os scripts que leem `avg_frame_rate` ficam como estão se a passada para CFR vier antes.
+- Dono: André decide (muda regra de skill aprovada). Sugestão: antes da fase 19.
+- Pronto quando: o fixture novo é dado como VFR no inventário e o corte num trecho parado sai com imagem e som juntos.
+
+## P-011 — Zumbido grave esconde as pausas na remoção de silêncio
+- Registrada em: 2026-12-31 (fase 05, gravação de tela real)
+- Contexto: a `cutting` procura pausas com `silencedetect=noise=-35dB:d=0.5`. A gravação de tela tem um zumbido grave constante perto de −25 dB: a detecção acha 0 pausas, e a skill responderia que não há pausa longa. Com os graves abaixo de 120 Hz filtrados só na medida, aparecem 3 pausas, 5,6 s dos 14,4 s.
+- Proposta: quando a detecção achar 0 pausas, medir de novo com `highpass=f=120` aplicado duas vezes, só na medida (o som entregue não muda), e contar ao usuário; oferecer a limpeza da `audio`. Muda `silence.md` e o script de pausas.
+- Dono: André decide (muda regra de skill aprovada, D-14). Sugestão: antes da fase 19.
+- Pronto quando: um fixture com voz simulada e zumbido tem as pausas achadas, e o F1 e o F3 dão o mesmo resultado de hoje.

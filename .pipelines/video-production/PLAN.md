@@ -83,7 +83,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 02 | concluída | 2026-12-22 | `c072eaa`, `dffb974`, `1126b8d` | `xhigh` (autônomo), 2 rodadas: 15 + 15 achados corrigidos (D31) | sem gasto externo; tokens não medido |
 | 03 | concluída | 2026-12-22 | `c1cb9f7`, `fae27a9`, `ec5eefd` | `xhigh` (autônomo), 2 rodadas: 15 + 12 achados corrigidos (D33, D34) | sem gasto externo; tokens não medido |
 | 04 | concluída | 2026-12-22 | `b80696b`, `fd2b6be`, `49f4f3b`, `eb9922d` e o commit de fechamento seguinte | `xhigh` (autônomo), 2 rodadas: 15 + 15 achados corrigidos (D37, D38); 3 iterações do skill-creator (D35, D36) | sem gasto externo; cerca de 12,5 milhões de tokens em subagentes (executores, graders e análise; sem as revisões) |
-| 05 | pendente | | | | |
+| 05 | aguarda a prova manual do André | 2026-12-31 | (hash no fechamento) | `none` (spec); a ferramenta de prova entra na R10, porque a R3 já passou (D69) | sem gasto externo; nenhum subagente |
 | 06 | concluída | 2026-12-22 | `946db47`, `d1951c3` e o commit de fechamento seguinte | revisão das saídas pelo André (D40, aprovada com o ajuste); `high` da fase com 10 achados (D41) e `high` de integração `Base..HEAD` com 9 achados (D42), todos corrigidos; 5 iterações do skill-creator (D39) | sem gasto externo; cerca de 20 milhões de tokens em subagentes (110 executores, 17 graders e 2 revisões) |
 | 07 | concluída | 2026-12-23 | `38a7cf2`, `c7cbbfd`, `2cfada0` e o commit de fechamento seguinte | `high` (autônomo, D43), 2 rodadas: 10 + 10 achados corrigidos (D45); 2 iterações e 1 confirmação do skill-creator (D44) | sem gasto externo; cerca de 5 milhões de tokens em subagentes (30 executores e 7 graders; sem as 2 revisões) |
 | 08 | concluída | 2026-12-23 | `80c3899`, `3afa64d` e o commit de fechamento seguinte | `high` (autônomo, D43), 1 rodada: 10 achados corrigidos (D47); 2 iterações e 1 confirmação do skill-creator (D46) | sem gasto externo; cerca de 9 milhões de tokens em subagentes (50 executores e 11 graders; sem a revisão) |
@@ -711,3 +711,10 @@ Pontos a validar com o André no portão:
 - Também corrigido: a causa da P-004 ainda aparecia (1 falha em 40 rodadas no pior momento do relógio, e 1 na suíte), porque o corte da leitura tardia dependia do mesmo relógio em segundos inteiros. O limite agora é por número de leituras: 0 em 40, pior tempo 4,1 s. No bash 3.2 do macOS, que não espera menos de 1 s, resta uma janela pequena, em que a linha sai com `?` nos encoders.
 - achado → teste: formatos de JSON → `test-new-edit-retime.sh formats`; Pillow → `test-docs.sh installs`; os demais são texto de skill, por leitura, e a fase 19 exercita o pedido "tire os silêncios e coloque legenda".
 - Arquivos afetados: `references/retime.md`, `transcription`, `cutting`, `captions`, `effects`, `video-base`, router, `README.md`, `CLAUDE.md`, `tests/test-new-edit-retime.sh`, `tests/test-docs.sh`.
+
+## D69 — Execução da fase 05 com os vídeos reais
+- Data: 2026-12-31
+- Origem: mensagem do André ("Envio os dois vídeos necessários para execução da fase 5. Pode inicia-la")
+- Descrição: a fase adiada (D26) rodou na nuvem, depois das fases 06 a 18. Um vídeo de celular e uma gravação de tela, só leitura.
+- Decisão: (1) `check-real-hook.sh` confere também a quantidade de vídeos, a linha inteira e que nada mudou na pasta; `--truncated` corta cada vídeo ao meio, até 4 MiB, numa pasta temporária; só imprime números e versões. (2) Os casos de falha da ferramenta entram no `test-tools.sh real-hook`. (3) A ferramenta ia para a R3, que já aconteceu: entra na R10. (4) Os defeitos achados mudam regras aprovadas de skill, então viram P-010 e P-011 e esperam o André; nenhuma skill mudou nesta fase. (5) O efeito da P-010 foi medido numa origem sintética, porque editar vídeo real está fora do escopo.
+- Arquivos afetados: `tools/check-real-hook.sh`, `tools/tests/test-tools.sh`, `notes/real-env.md`, `PENDING.md`, fases 05 e 20.

@@ -34,6 +34,13 @@ Fases 01 a 04 concluídas. 1 a 3 vídeos reais na pasta acima, de preferência u
 | A estação tem FFmpeg 6.1.1 sem `whisper` e sem `espeak-ng` | `ffmpeg -version`, `-filters`, `which espeak-ng` (estação) | 2026-12-22 |
 | Execução na nuvem decidida pelo André (D10) | mensagem do André no thread do plano (2026-12-22) | 2026-12-22 |
 
+Conferido no pré-voo (2026-12-31, nuvem):
+
+| Fato | Comando | Resultado |
+|---|---|---|
+| FFmpeg da nuvem | `ffmpeg -version`, `-filters`, `-encoders` | 6.1.1, os mesmos filtros e encoders do pré-voo de 2026-12-22 |
+| Vídeos na pasta, sem alteração | `sha256sum` contra os arquivos enviados | 2 vídeos, iguais aos enviados antes e depois da fase |
+
 ## Requisitos não funcionais
 
 | Requisito | Marca |
@@ -98,7 +105,7 @@ Itens com prova manual (texto repetido do critério) e o que esta fase não prov
 
 ## Decisões
 
-D10, D14 e D26 do `PLAN.md`.
+D10, D14, D26 e D69 do `PLAN.md`.
 
 ## Emendas
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests the pipeline tools check-e2e.sh (2 of 3 rule, skipped case, missing iteration, numeric
 # order of iterations, checks.txt read after the media are deleted), check-skill-evidence.sh,
-# check-router-eval.sh (simulated results), check-root-readme.sh (scratch repository) and
-# check-triage.sh (simulated triage tables).
-# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence|router|root-readme|triage ...]
+# check-router-eval.sh (simulated results), check-root-readme.sh (scratch repository),
+# check-triage.sh (simulated triage tables) and check-real-hook.sh (fake FFmpeg and altered hooks).
+# Usage: bash .pipelines/video-production/tools/tests/test-tools.sh [e2e|evidence|router|root-readme|triage|real-hook ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/video-production/tests/lib.sh"
 
@@ -260,4 +260,40 @@ case_triage() {
   assert "arquivo ausente sai 2" fails_with 2 bash "$t" "$T_TMP/nao-existe.md"
 }
 
-run_cases "e2e evidence router root-readme triage" "$@"
+# Real hook with a fake FFmpeg, then hooks whose line is wrong in one point each
+case_real_hook() {
+  local t="$tools/check-real-hook.sh" d="$T_TMP/amostras" ff="$T_TMP/ff" alt="$T_TMP/alterado.sh" out
+  mkdir -p "$d" "$T_TMP/vazia"
+  head -c 300000 /dev/zero > "$d/Nome Privado.mp4"
+  head -c 9000 /dev/zero > "$d/outro.MKV"
+  bash "$VP_DIR/tests/fakes/make-fake-ffmpeg.sh" "$ff" 8.1 "whisper,subtitles" "libsvtav1" >/dev/null
+  real_hook() { env PATH="$ff:$PATH" bash "$t" "$@"; }
+  # Hook altered by a sed expression on its output
+  altered() {
+    printf '#!/usr/bin/env bash\nbash "%s" | sed "%s"\n%s\n' "$VP_DIR/hooks/session-start.sh" "$1" "${2:-}" > "$alt"
+    env PATH="$ff:$PATH" VP_HOOK="$alt" bash "$t" "$d"
+  }
+  assert "linha certa sai 0" real_hook "$d"
+  assert "cópias truncadas saem 0" real_hook --truncated "$d"
+  out=$(real_hook "$d"; real_hook --truncated "$d")
+  assert "conta os vídeos em qualquer caixa" contains "$out" "OK: 2 vídeo(s)"
+  assert "não mostra nome de arquivo nem pasta" fails_with 1 grep -qE 'Privado|outro|amostras' <<< "$out"
+  assert "hook alterado só no nome continua certo (controle)" altered 's/a/a/'
+  assert "versão errada sai 1" fails_with 1 altered 's/ffmpeg 8.1/ffmpeg 8/'
+  assert "filtro presente dado como ausente sai 1" fails_with 1 altered 's/zscale=sim/zscale=não/'
+  assert "filtro ausente dado como presente sai 1" fails_with 1 altered 's/whisper=não/whisper=sim/'
+  assert "filtro sem resposta sai 1" fails_with 1 altered 's/drawtext=sim/drawtext=?/'
+  assert "encoder errado sai 1" fails_with 1 altered 's/libsvtav1=não/libsvtav1=sim/'
+  assert "quantidade errada sai 1" fails_with 1 altered 's/: 2 v/: 3 v/'
+  assert "linha cortada sai 1" fails_with 1 altered 's/; remotion=não//'
+  assert "saída que não é JSON sai 1" fails_with 1 altered 's/^{//'
+  assert "hook que passa de 5 s sai 1" fails_with 1 altered 's/a/a/' 'sleep 5.2'
+  assert "arquivo criado na pasta sai 1" fails_with 1 altered 's/a/a/' "touch '$d/novo.txt'"
+  assert "pasta sem vídeo sai 2" fails_with 2 real_hook "$T_TMP/vazia"
+  assert "pasta ausente sai 2" fails_with 2 real_hook "$T_TMP/nao-existe"
+  mkdir "$d/sub"
+  assert "pasta com subpasta sai 2" fails_with 2 real_hook "$d"
+}
+case_real-hook() { case_real_hook; }
+
+run_cases "e2e evidence router root-readme triage real-hook" "$@"
