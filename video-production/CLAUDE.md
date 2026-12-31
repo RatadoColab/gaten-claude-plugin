@@ -96,7 +96,7 @@ Taxa de `expectations` aprovadas pelo grader, com o plugin (última iteração c
 |---|---|---|---|---|
 | `video-base` | 100% | 58,5% | 2026-12-22 | 1.984 |
 | `cutting` | 100% | 55,0% | 2026-12-22 | 1.873 |
-| `transcription` | 100% | 73,9% | 2026-12-23 | 1.458 |
+| `transcription` | 100% | 73,9% | 2026-12-23 | 1.471 |
 | `captions` | 100% | 60,0% | 2026-12-23 | 1.530 |
 | `audio` | 100% | 40,0% | 2026-12-23 | 1.046 |
 | `quality` | 100% | 48,4% | 2026-12-23 | 1.366 |
@@ -104,7 +104,7 @@ Taxa de `expectations` aprovadas pelo grader, com o plugin (última iteração c
 | `effects` | 100% | 52,5% | 2026-12-24 | 1.808 |
 | `motion-graphics` | 100% | 30,8% | 2026-12-25 | 1.460 |
 | `export` | 100% | 50,0% | 2026-12-24 | 1.686 |
-| `new-edit` | 100% | 42,5% | 2026-12-25 | 2.093 |
+| `new-edit` | 100% | 42,5% | 2026-12-25 | 2.103 |
 
 - Disparo do router (2026-12-30, Claude Code 2.1.358): 27 de 27 pedidos positivos e 0 de 9 negativos.
 - Custo em todo turno: cerca de 130 tokens (`claude plugin details video-production`, 2026-12-30).

@@ -16,7 +16,7 @@ video-production/tests/test-new-edit-frontmatter.sh 18 0
 video-production/tests/test-new-edit-retime.sh 30 0
 video-production/tests/test-packaging.sh 27 0
 video-production/tests/test-router-limits.sh 19 0
-video-production/tests/test-screen-recording.sh 39 0
+video-production/tests/test-screen-recording.sh 71 0
 video-production/tests/test-security.sh 56 0
 video-production/tests/test-session-start.sh 70 0
 video-production/tests/test-skill-content.sh 10 0

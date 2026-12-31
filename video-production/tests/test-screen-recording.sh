@@ -197,10 +197,11 @@ case_speech() {
   assert "F17: som e pausa se distinguem sob o zumbido" at_least "$(spread "$fx/F17.mp4")" 10
   assert "F9: um tom continua parecendo sinal constante" near "$(spread "$fx/F9.mp4")" 0 1
   sound hum-alone.mp4 '0.14*sin(2*PI*60*t)'
+  assert "só zumbido: o texto manda separar som grave de silêncio" grep -q "dizer que há um zumbido grave, não silêncio" "$domains/transcription/references/engines.md"
   assert "só zumbido continua parecendo sinal constante" near "$(spread "$T_TMP/hum-alone.mp4")" 0 1
 }
 
-# Prints the declared rate of file $1
+# Prints the rate the file $1 declares
 rate_of() { ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$1"; }
 
 case_export() {
@@ -211,16 +212,23 @@ case_export() {
   assert "F16 exportado sai no fps de destino" equals "$(rate_of "$T_TMP/yt.mp4")" "$fps"
   assert "F16 exportado é CFR" contains "$(measure "$T_TMP/yt.mp4")" "; CFR"
   assert "F16 exportado: a troca de cor continua em 4,0 s" near "$(turns_green "$T_TMP/yt.mp4")" 4.0 0.15
+  assert "F16 exportado: imagem e som acabam juntos (40 ms)" near "$(ends_apart "$T_TMP/yt.mp4")" 0 0.04
   # Phone with lost frames: 30, not the 29.97 of the mean
   clip "$T_TMP/phone.mp4" -vf "select='not(eq(n,50)+eq(n,120)+eq(n,121)+eq(n,200))'" -fps_mode passthrough
   (cd "$T_TMP" && python3 -I export.py phone.mp4 phone-30.mp4 --destino mp4 --fps 30 >/dev/null)
   assert "celular com quadros perdidos sai em 30" equals "$(rate_of "$T_TMP/phone-30.mp4")" 30/1
   (cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" size.mp4 --destino mp4 --tamanho 1MB --fps 29.97 >/dev/null)
   assert "tamanho-alvo com --fps 29.97 sai em 30000/1001" equals "$(rate_of "$T_TMP/size.mp4")" 30000/1001
+  assert "tamanho-alvo: imagem e som acabam juntos (50 ms)" near "$(ends_apart "$T_TMP/size.mp4")" 0 0.05
+  out=$(cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" preview.mp4 --destino mp4 --fps 30 --previa --inicio 7)
+  assert "prévia a partir de 7 s, com um trecho parado: passa e dura 5 s" near "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$T_TMP/preview.mp4")" 5 0.1
+  # The matrix of an untagged SD source depends on the header, not on the measured rate
+  assert "SD sem marca: --fps 25 não troca a conversão de cor" contains "$(grep -c "fps_cab in (23.976" "$T_TMP/export.py")" 1
   (cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" master.mov --destino mestre --fps 30 >/dev/null)
   assert "arquivo mestre com --fps sai constante em 30" contains "$(measure "$T_TMP/master.mov")" "medida: 30.00 fps; intervalos de 33 a 33 ms, 100.0% deles em 33 ms; CFR"
   assert "--fps fora dos padrões é recusado" contains "$(cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" x.mp4 --destino mp4 --fps 28.4)" "ERRO: --fps 28.4"
   assert "--fps que não é número é recusado" contains "$(cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" x.mp4 --destino mp4 --fps abc)" "ERRO: --fps abc"
+  assert "--fps nan é recusado" contains "$(cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" x.mp4 --destino mp4 --fps nan)" "ERRO: --fps nan"
   assert "as recusas não gravaram saída" test ! -e "$T_TMP/x.mp4"
 }
 
@@ -234,6 +242,9 @@ case_opening() {
   assert "título com --fps é recusado" contains "$(opening y.mp4 --modo titulo --fps 30)" "ERRO: --fps é do modo abertura"
   assert "abertura com --fps fora dos padrões é recusada" contains "$(opening y.mp4 --modo abertura --fps 28.4)" "ERRO: --fps 28.4"
   assert "abertura com --fps que não é número é recusada" contains "$(opening y.mp4 --modo abertura --fps abc)" "ERRO: --fps abc"
+  assert "abertura com --fps nan é recusada" contains "$(opening y.mp4 --modo abertura --fps nan)" "ERRO: --fps nan"
+  assert "abertura: o som não perde o fim (12,05 + 4 s)" near "$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "$T_TMP/open.mp4")" 16.05 0.05
+  assert "abertura: imagem e som acabam juntos (40 ms)" near "$(ends_apart "$T_TMP/open.mp4")" 0 0.04
 }
 
 run_cases "fps cut tail hum speech export opening" "$@"

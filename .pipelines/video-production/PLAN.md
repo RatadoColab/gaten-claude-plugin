@@ -742,3 +742,11 @@ Pontos a validar com o André no portão:
 - Decisão: (1) `transcription`: o comando de "Há fala?" mede com dois `highpass=f=200`, sempre; a primeira janela não conta. (2) `export.py` e a abertura do `titulo.py` ganham `--fps`, com o destino medido no inventário; só aceitam os padrões. Sem a opção, continuam lendo o cabeçalho. No modo `titulo`, `--fps` é recusado, porque ele mantém os quadros da origem. (3) As taxas fracionárias passam ao FFmpeg como fração exata (30000/1001, e não 29,97), também sem `--fps`. (4) Varredura do mesmo padrão nas outras skills: P-014, só registrada.
 - Não feito: rodada de confirmação do `skill-creator`, como em D67 e D70.
 - Arquivos afetados: `transcription`, `export`, `motion-graphics`, `commands/new-edit.md`, `tests/test-screen-recording.sh`.
+
+## D73 — Achados da revisão da D72
+- Data: 2026-12-31
+- Origem: code-review
+- Descrição: a revisão `high` de `ac4f3a1` trouxe 9 achados: 4 importantes, 1 anterior à mudança e 4 menores, nenhum crítico ou alto. Importantes: a exportação com `--fps` deixava a imagem quase 1 s mais curta que o som quando a tela termina parada, e dizia OK; um zumbido sozinho passava a ser descrito como silêncio; a regra do sinal constante no arquivo inteiro faltava na `SKILL.md`; no `new-edit`, a prévia que mede a legenda não levava o `--fps`. Anterior: a abertura cortava o som que passa do último quadro. Menores: matriz de cor de SD dependia do `--fps`; `--fps nan` era aceito; decisão citada que não existia; linha de base das assertivas anterior ao teste novo.
+- Decisão: corrigir todos. Com `--fps`, a exportação e a abertura repetem o último quadro até o fim do som, e a exportação confere as duas durações. Sem `--fps`, a abertura fica como estava (P-014). Sem segunda rodada: nenhum achado crítico ou alto (D43).
+- achado → teste: `test-screen-recording.sh export` (fim parado, tamanho-alvo, prévia, cor, `nan`), `opening` (fim do som, `nan`) e `speech` (texto do zumbido); os dois de texto de skill, por leitura.
+- Arquivos afetados: os da D72 e `PENDING.md`.

@@ -57,7 +57,7 @@ Comandos, script de cada motor e opções do filtro: `references/engines.md`.
 
 ## 3. Sem nenhum motor: pedir um SRT
 
-Sem filtro `whisper`, sem `faster_whisper` e sem `whisperx` (ou sem `python3`), antes de oferecer qualquer download, **medir se o áudio parece ter fala** (comando em `references/engines.md`, seção "Há fala?"): só silêncio, ou um nível constante por segundos inteiros (tom de teste, zumbido), não é fala. Nesse caso, dizer que a transcrição sairia vazia ou com texto inventado e que instalar um motor não resolve este arquivo; as opções abaixo ficam para quando houver fala. É um indício medido, não certeza: dizer isso.
+Sem filtro `whisper`, sem `faster_whisper` e sem `whisperx` (ou sem `python3`), antes de oferecer qualquer download, **medir se o áudio parece ter fala** (comando em `references/engines.md`, seção "Há fala?"): só silêncio, ou um nível constante **no arquivo inteiro** (tom de teste, zumbido), não é fala; um trecho constante com nível variando em outro pode ser pausa e fala. Nesse caso, dizer que a transcrição sairia vazia ou com texto inventado e que instalar um motor não resolve este arquivo; as opções abaixo ficam para quando houver fala. É um indício medido, não certeza: dizer isso.
 
 Depois, dizer ao usuário que não há motor e oferecer, nesta ordem:
 

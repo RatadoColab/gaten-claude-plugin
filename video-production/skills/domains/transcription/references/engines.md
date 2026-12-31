@@ -37,8 +37,8 @@ ffmpeg -hide_banner -nostdin -v error -i "./aula.mp4" -map 0:a:0 -af \
 
 - A primeira janela não conta: o filtro dos graves ainda está se acomodando.
 - Nenhuma linha impressa: o comando falhou (rodar de novo sem o `grep` para ver o erro). Não é silêncio.
-- Todas as janelas abaixo de cerca de −60 dB (ou `-inf`): só silêncio. Não há fala.
-- Janelas com som que variam menos de 1 dB entre si por vários segundos: sinal constante (tom de teste, resto de zumbido, ruído contínuo). Só vale se for assim no arquivo inteiro: janelas constantes num trecho e nível variando em outro podem ser pausa e fala. Fala sobe e desce várias vezes por segundo, com pausas curtas.
+- Todas as janelas abaixo de cerca de −60 dB (ou `-inf`): não há fala. Para saber se é silêncio ou só um som grave, repetir sem os dois `highpass`: se o nível subir, dizer que há um zumbido grave, não silêncio.
+- Janelas com som que variam menos de 1 dB entre si por vários segundos: sinal constante (tom de teste, resto de zumbido, ruído contínuo). Só vale se o arquivo inteiro for assim: um nível constante, com ou sem trechos de silêncio (ou de resto de zumbido) também constantes. Janelas constantes num trecho e nível variando em outro podem ser pausa e fala. Fala sobe e desce várias vezes por segundo, com pausas curtas.
 - Nível variando: pode ser fala ou música; só o motor dirá.
 
 É um indício, não prova: dizer ao usuário o que foi medido ("o áudio é um nível constante de −21 dB de 0 a 4 s e de 6 a 10 s, com silêncio no meio; parece um tom, não fala").

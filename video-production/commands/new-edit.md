@@ -84,7 +84,7 @@ Etapa que para com `PROBLEMA:` (resultado reprovado): corrigir pela skill dela, 
 
 **Tempos da legenda.** A transcrição tem os tempos da origem. Depois de corte, velocidade ou abertura, passar o JSON do cache pelo script de `${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/retime.md`, que diz o que passar em cada caso; o SRT, o ASS e o `--palavra` do título usam o JSON novo, nunca o do cache. `--video` é o vídeo que vai receber o texto: o de entrada da etapa 5 para o `--palavra` (ainda sem o atraso da abertura), e o de entrada da etapa 7 para a legenda. São dois JSON, os dois a partir do cache. Trecho acelerado só em parte: transcrever o vídeo editado.
 
-**Tamanho da legenda queimada.** Nenhum filtro vem depois dela, nem a escala da exportação. Antes de queimar, rodar `export.py --previa` do vídeo da etapa 6 para dentro de `.video-production-tmp/` e ler a linha `vídeo:`: essa largura e altura entram em `--largura`/`--altura` e num `scale=L:A` logo antes de `subtitles`. Com `--tamanho`, a exportação final leva `--manter-resolucao`.
+**Tamanho da legenda queimada.** Nenhum filtro vem depois dela, nem a escala da exportação. Antes de queimar, rodar `export.py --previa` do vídeo da etapa 6, com os mesmos `--destino`, `--tamanho` e `--fps` da exportação final, para dentro de `.video-production-tmp/` e ler a linha `vídeo:`: essa largura e altura entram em `--largura`/`--altura` e num `scale=L:A` logo antes de `subtitles`. Com `--tamanho`, a exportação final leva `--manter-resolucao`.
 
 ## 6. Prévia
 

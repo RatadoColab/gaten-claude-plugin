@@ -40,7 +40,7 @@ Destino que não está na tabela (LinkedIn, X, Vimeo, TV): usar `mp4` e dizer qu
 Gravar em `.video-production-tmp/export.py`. Os caminhos entram como argumentos (nada de caminho dentro do filtergraph), então nomes com espaço, acento, apóstrofo e dois-pontos funcionam sem escape. Opções:
 
 - `--destino`: um dos presets acima. A extensão da saída tem de ser a do contêiner (`.mp4`, `.mov`, `.webm`, `.gif`).
-- `--fps N`: o fps de destino que o inventário mediu (`30`, `29.97` ou `30000/1001`). Usar quando a origem que entra aqui é VFR: sem ele, o script lê o cabeçalho, que numa gravação de tela pode dizer 60 com 28 de verdade. Não usar quando uma etapa anterior já deixou o vídeo em fps constante. O GIF sai sempre a 12 fps.
+- `--fps N`: o fps de destino que o inventário mediu (`30`, `29.97` ou `30000/1001`). Usar quando a origem que entra aqui é VFR: sem ele, o script lê o cabeçalho, que numa gravação de tela pode dizer 60 com 28 de verdade. Se a tela fica parada no fim, o último quadro se repete até o som acabar. Não usar quando uma etapa anterior já deixou o vídeo em fps constante. O GIF sai sempre a 12 fps.
 - `--previa`: só 5 s a partir de `--inicio` (padrão 0), com as mesmas escolhas do final, na resolução do final; com `--tamanho`, o bitrate e a resolução são os do final (calculados pela duração inteira), e a prévia não precisa caber no alvo.
 - `--tamanho 10MB`: tamanho-alvo em duas passadas (`target-size.md`, nesta pasta).
 - `--codec h265|av1`, `--crf N`: troca o codec ou a qualidade (`codecs.md`, nesta pasta).
@@ -102,7 +102,7 @@ def frac(s):
 def parse_fps(s):
     x = frac(s if '/' in s else s.replace(',', '.') + '/1')
     best = min(STD_FPS, key=lambda r: abs(r - x))
-    if abs(best - x) > 0.005:
+    if not abs(best - x) <= 0.005:   # também recusa nan
         die('--fps %s: usar o destino do inventário, um destes: %s' % (s, ', '.join('%g' % r for r in STD_FPS)))
     return best
 
@@ -201,6 +201,7 @@ def main():
     avg, rfr = frac(v.get('avg_frame_rate')), frac(v.get('r_frame_rate'))
     vfr = avg > 0 and rfr > 0 and abs(avg - rfr) / rfr > 0.01
     fps = min(STD_FPS, key=lambda x: abs(x - (avg or rfr or 30)))
+    fps_cab = fps
     if a.fps:   # taxa medida quadro a quadro no inventário: vale mais que o cabeçalho
         fps, vfr = parse_fps(a.fps), True
     full = dur
@@ -222,7 +223,7 @@ def main():
         if w >= 1280 or h > 576:
             notes.append('origem sem marca de cor em HD: marcada BT.709 sem converter (o player já lê HD sem marca como BT.709)')
         else:
-            ntsc = h in (480, 486) or (h != 576 and fps in (23.976, 29.97, 59.94, 30, 60))
+            ntsc = h in (480, 486) or (h != 576 and fps_cab in (23.976, 29.97, 59.94, 30, 60))
             vf.append('colorspace=all=bt709:iall=%s:fast=1' % ('bt601-6-525' if ntsc else 'bt601-6-625'))
             notes.append('origem SD sem marca: cor convertida de BT.601 para BT.709')
     elif all(t == 'bt709' for t in known):
@@ -347,9 +348,12 @@ def main():
         chain = vf + ['format=' + pix]
         if tag709:  # FFmpeg 7.1 ignores -color_primaries and -color_trc: the frames carry the tags
             chain.append('setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709')
+        to_cfr = vfr and (a.fps or cont != 'mov')
+        if to_cfr:   # tela parada no fim: o último quadro se repete até o fim do som
+            chain += ['fps=' + FPS_EXATO.get(fps, '%g' % fps), 'tpad=stop=-1:stop_mode=clone']
         vmap = ['-map', '0:v:0', '-vf', ','.join(chain)] + vcodec
-        if vfr and (a.fps or cont != 'mov'):
-            vmap += ['-fps_mode', 'cfr', '-r', FPS_EXATO.get(fps, '%g' % fps)]
+        if to_cfr:
+            vmap += ['-fps_mode', 'cfr', '-r', FPS_EXATO.get(fps, '%g' % fps), '-t', '%.3f' % dur]
             notes.append('VFR convertido para CFR a %g fps%s' % (fps, ' (taxa medida no inventário)' if a.fps else ''))
         if tag709:
             vmap += ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
@@ -407,6 +411,8 @@ def main():
     ow, oh = int(ov.get('width', 0)), int(ov.get('height', 0))
     if abs(odur - dur) > 0.1:
         problems.append('duração %.3f s (origem %.3f s)' % (odur, dur))
+    if a.fps and oa and ov.get('duration') and oa.get('duration') and abs(float(ov['duration']) - float(oa['duration'])) > 0.1:
+        problems.append('imagem com %.3f s e som com %.3f s' % (float(ov['duration']), float(oa['duration'])))
     if cont != 'gif':
         if ow % 2 or oh % 2:
             problems.append('dimensões ímpares %dx%d' % (ow, oh))

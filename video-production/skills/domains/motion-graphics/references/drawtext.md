@@ -22,7 +22,7 @@ ffmpeg -n -i "videos/aula.mp4" -vf "drawtext=fontfile=/usr/share/fonts/truetype/
 Gravar em `.video-production-tmp/titulo.py`. Os dois motores usam o mesmo cálculo de linhas, tamanho e tempos, então o resultado é quase o mesmo.
 
 - `titulo`: uma passada, `-fps_mode passthrough` (um VFR continua VFR), áudio copiado quando o contêiner aceita. O vídeo inteiro é recodificado (`libx264 -crf 18`).
-- `--fps`, só na `abertura`: o fps de destino que o inventário mediu, quando a origem é VFR (`30`, `29.97` ou `30000/1001`). Sem ele, o script lê o cabeçalho, que pode errar numa gravação de tela. Não usar se uma etapa anterior já deixou o vídeo em fps constante.
+- `--fps`, só na `abertura`: o fps de destino que o inventário mediu, quando a origem é VFR (`30`, `29.97` ou `30000/1001`). Sem ele, o script lê o cabeçalho, que pode errar numa gravação de tela. Com ele, se a tela fica parada no fim, o último quadro se repete até o som acabar. Não usar se uma etapa anterior já deixou o vídeo em fps constante.
 - `abertura`: `--duracao` é a do cartão, com a dissolução de 0,5 s no fim; o texto fica parado até ela e some junto com o cartão. O cartão termina no primeiro quadro do vídeo parado, e o vídeo começa logo em seguida: não há salto nem fala perdida. A saída tem fps constante (o padrão mais próximo da média) e áudio AAC 48 kHz, com silêncio no cartão.
 - O traço de destaque é uma cor pequena com a transparência animada no `geq` (cresce do centro) e entra com `overlay`, também no motor `drawtext`.
 - `--previa`: menor lado em 720. No `titulo`, de 1 s antes a 1 s depois do texto; na `abertura`, o cartão e 3 s de vídeo. Os nomes dos quadros da prévia seguem o tempo dela, não o do vídeo inteiro.
@@ -392,8 +392,10 @@ def main():
         except ValueError:
             want = 0
         rate = min(STD_FPS, key=lambda r: abs(frac(r) - want))
-        if abs(frac(rate) - want) > 0.005:
+        if not abs(frac(rate) - want) <= 0.005:   # também recusa nan
             die('--fps %s: usar o destino do inventário, um destes: %s' % (a.fps, ', '.join(STD_FPS)))
+        if aus:   # tela parada no fim: o som pode ir além do último quadro
+            total = max(total, track_end(a.origem, info, aus[0]))
     seek, clip = 0.0, total
     if a.modo == 'abertura':
         if a.inicio is not None:
@@ -490,7 +492,8 @@ def main():
         else:
             graph = still + ',split=2[s][b];[s]trim=end_frame=%d[still];[b]gblur=sigma=%d,eq=brightness=-0.25:contrast=0.55:saturation=0.8[base];' % (nd, max(10, side // 30))
         graph += chain + '%s[still]xfade=transition=fade:duration=%.4f:offset=%.4f,setsar=1,format=yuv420p[card];' % (cur, nd / frac(rate), (n - nd) / frac(rate))
-        graph += '[0:v:0]fps=%s:start_time=0,trim=end=%.4f,%s[main];' % (rate, clip, square)
+        hold = ',tpad=stop=-1:stop_mode=clone' if a.fps else ''
+        graph += '[0:v:0]fps=%s:start_time=0%s,trim=end=%.4f,%s[main];' % (rate, hold, clip, square)
         cmd += ['-i', a.origem, '-t', '1', '-i', a.origem] + inputs
         if aus:
             cl = {1: 'mono', 2: 'stereo'}.get(int(aus[0].get('channels', 2)), 'stereo')
