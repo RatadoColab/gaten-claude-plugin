@@ -3,7 +3,7 @@
 
 -- Tabela de auditoria genérica para rastrear quem alterou o quê e quando
 CREATE TABLE audit_log (
-    id          BIGSERIAL    PRIMARY KEY,
+    id          BIGINT       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     table_name  VARCHAR(100) NOT NULL,
     record_id   BIGINT       NOT NULL,
     action      CHAR(1)      NOT NULL CHECK (action IN ('I', 'U', 'D')),

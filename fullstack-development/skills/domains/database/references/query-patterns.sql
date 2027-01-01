@@ -18,11 +18,27 @@
 
 -- OFFSET degrada linearmente conforme o offset cresce
 -- Evitar em tabelas grandes:
-SELECT * FROM orders ORDER BY id LIMIT 20 OFFSET 10000;
+SELECT id, customer_id, status FROM orders ORDER BY id LIMIT 20 OFFSET 10000;
 
 -- Cursor/keyset pagination: performance constante independente da página
 -- O cliente guarda o último id visto e passa na próxima requisição
-SELECT * FROM orders WHERE id > :last_seen_id ORDER BY id LIMIT 20;
+SELECT id, customer_id, status FROM orders WHERE id > :last_seen_id ORDER BY id LIMIT 20;
+
+-- Ordenação por coluna não única: acrescente um desempate único (id)
+-- e um índice na mesma ordem: (created_at, id)
+-- PostgreSQL usa a comparação de row values no acesso ao índice:
+SELECT id, customer_id, created_at FROM orders
+WHERE (created_at, id) > (:last_created_at, :last_id)
+ORDER BY created_at, id
+LIMIT 20;
+
+-- MySQL não usa row values como predicado de acesso ao índice;
+-- forma expandida, com a primeira condição indexável sozinha:
+SELECT id, customer_id, created_at FROM orders
+WHERE created_at >= :last_created_at
+  AND NOT (created_at = :last_created_at AND id <= :last_id)
+ORDER BY created_at, id
+LIMIT 20;
 
 -- =============================================================
 -- FUNÇÕES EM COLUNAS INDEXADAS — impede uso do índice
@@ -32,4 +48,5 @@ SELECT * FROM orders WHERE id > :last_seen_id ORDER BY id LIMIT 20;
 -- WHERE DATE(date_creation) = '2025-01-01'
 
 -- Correto: comparação por intervalo preserva o uso do índice B-Tree
+SELECT id, status FROM orders
 WHERE date_creation >= '2025-01-01' AND date_creation < '2025-01-02';
