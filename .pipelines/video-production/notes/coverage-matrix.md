@@ -33,7 +33,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-23 | RF-22 | 19 (computador do André) | manual (D7) | não exercitado (o pedido de 50 KB era viável e o limite de 3 correções não foi provocado; D76, P-015) |
 | CT-24 | RF-27, RF-28 | 16 (de novo na 19) | `tools/check-router-eval.sh --read notes/router-eval-19.json` (D7) | provado (fase 16, 2026-12-30: 27/27 e 0/9; fase 19, 2026-12-31: 27/27 e 0/9) |
 | CT-25 | Invariantes, D-15 | 11 + 19 (D22) | `check-e2e.sh export ct-25` (nome especial) e prova manual da fase 19 (pasta somente leitura) | provado manual (fase 19, 2026-12-31; metade nuvem na fase 11) |
-| CT-26 | RF-8, D-15 | 07 + 20 (D23) | `check-e2e.sh transcription ct-26` (cache semeado; com motor na fase 20) | provado sem motor (fase 07, 2026-12-23); com motor pendente (fase 20) |
+| CT-26 | RF-8, D-15 | 07 + 20 (D23) | `check-e2e.sh transcription ct-26` (cache semeado; com motor na fase 20) | provado (fase 07, 2026-12-23, sem motor; fase 20, 2027-01-01, com motor) |
 | CT-27 | RF-1, RF-2 | 01 | `tests/test-packaging.sh` | provado (fase 01, 2026-12-22) |
 | CT-28 | RF-3, RNF-1 | 16 | `tests/test-router-limits.sh` | provado (fase 16, 2026-12-30) |
 | CT-29 | RF-31 | 17 | `tests/test-docs.sh` | provado (fase 17, 2026-12-30) |
@@ -77,7 +77,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 39 / 42, mais o CT-26 só 
 
 | Premissa | Fase que confere |
 |---|---|
-| P1 filtro `whisper` 9.0.x | 20 (computador do André) |
+| P1 filtro `whisper` 9.0.x | 20: confirmado no 8.1.4 (F11 transcrito, `notes/real-env.md`); 9.x não exercitado (não instalado) |
 | P2 datas do FFmpeg 9.0 | 04 (página oficial) |
 | P3 FFmpeg no apt, brew, winget | 04 (páginas oficiais) e 19 (máquina real) |
 | P4 YouTube | 11 |
@@ -91,7 +91,7 @@ Total: 42 (38 da spec + 4 propostos em D5). Provados: 39 / 42, mais o CT-26 só 
 | P12 público-alvo (D-8) | portão (André) |
 | P13 `claude plugin eval` | 16 |
 | P14 scripts do `skill-creator` | 06 (conferido em 2026-12-22, D39) |
-| P15 `espeak-ng` pt-BR | 20 (computador do André) |
+| P15 `espeak-ng` pt-BR | 20: confirmado (F11 gerado e transcrito, 2026-12-31) |
 | P16 `python3` no Git Bash | 03 e 19 |
 
 ## Requisitos sem CT próprio

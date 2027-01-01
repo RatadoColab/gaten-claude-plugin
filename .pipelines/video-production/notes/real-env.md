@@ -104,3 +104,15 @@ Edição completa, com os scripts das skills: normalização, corte de pausas, t
 - O `check_edl.py` aponta bordas dentro de palavras no corte por silêncio, porque o `faster-whisper` estica a palavra sobre a pausa; as bordas vêm do silêncio medido.
 - Primeira conferência do André (2027-01-01): título da tela certo; no celular, imagem piscando perto de 0:09 e dois erros do modelo `small` na legenda; na tela, pausas não cortadas. Os defeitos do corte viraram a D87.
 - Segunda versão: celular com 37,1 s (cena mostrada em silêncio mantida, legenda corrigida, −17,4 LUFS); tela com 15,7 s (limiar medido de −21 dB; 6 pausas). Aprovada pelo André em 2027-01-01 (prova manual: viu e ouviu os dois resultados e recebeu o inventário sem reparos).
+
+## Dados adversariais (fase 20, FFmpeg 8.1.4, 2027-01-01)
+
+| Dado | Como foi provado | Resultado |
+|---|---|---|
+| Nome com apóstrofo, espaço, acento e dois-pontos (F15) | `export ct-25`, iteração `homolog` | 2 de 2 |
+| Legenda com caracteres especiais | `captions ct-10`, iteração `homolog` | 2 de 2 |
+| Título com `& < > ' " { } \ : %` e acentos, nos motores `drawtext` e Pillow, com entrada e saída de nome especial | `titulo.py`, quadro olhado | texto certo nos dois |
+| Pausas de 0,49, 0,50 e 0,51 s (F3) | `cutting ct-06`, iteração `homolog` | 2 de 2 |
+| Nome repetido em `edit/` | `export ct-12`, iteração `homolog-repeat` | 2 de 2 |
+| Pasta vazia | `new-edit rf-21-empty`, iteração `homolog` | 2 de 2 |
+| Celular com rotação e gravação de tela VFR | vídeos reais do André (acima) | aprovados |
