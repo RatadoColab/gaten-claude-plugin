@@ -51,7 +51,7 @@ Estado: `pendente` até a fase que o prova fechar com `check-proofs.sh --run`; e
 | CT-41 | RF-9, RF-18 (D5, proposto) | 08 | `check-e2e.sh captions ct-41` | provado (fase 08, 2026-12-23) |
 | CT-42 | RF-14, RF-18 (D5, proposto) | 14 | `check-e2e.sh motion-graphics ct-42` | provado (fase 14, 2026-12-25) |
 
-Total: 42 (38 da spec + 4 propostos em D5). Provados: 39 / 42, mais o CT-26 só sem motor; CT-23 e CT-32 não exercitados (2026-12-31).
+Total: 42 (38 da spec + 4 propostos em D5). Provados: 40 / 42, com o CT-26 também com motor; CT-23 e CT-32 não exercitados (2027-01-01).
 
 ## Cenários de aceite
 

@@ -19,8 +19,11 @@ Primeira versão.
   no máximo 3 correções e um relatório com as medidas do arquivo final e o que não pôde ser conferido.
 - **Cortes e montagem:** cortar trechos, juntar vídeos, encurtar pausas, cortar pela transcrição e separar cenas,
   sem partir palavras nem criar estalos nas emendas. As pausas são achadas mesmo com o zumbido grave comum da rede elétrica.
+  Um ruído de fundo que esconde pausas gera aviso, e nenhum trecho curto demais fica solto entre dois cortes, para a
+  imagem não piscar.
 - **Gravação de tela e de celular:** a taxa de quadros é medida quadro a quadro, porque o cabeçalho do arquivo pode
-  errar, e a taxa variável é acertada antes de cortar ou juntar, para imagem e som continuarem juntos.
+  errar, e a taxa variável é acertada antes de cortar, juntar, mudar a velocidade, dar zoom ou estabilizar, para imagem
+  e som continuarem juntos. Gravação irregular sai com pelo menos 30 quadros por segundo.
 - **Transcrição:** feita no próprio computador, com tempo por palavra, e reaproveitada enquanto o vídeo não muda.
   Quem não tem um motor de transcrição pode usar uma legenda que já exista.
 - **Legendas:** arquivo separado, faixa dentro do vídeo ou queimada na imagem, nos limites de leitura da legenda

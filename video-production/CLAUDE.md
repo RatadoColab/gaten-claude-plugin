@@ -108,7 +108,7 @@ Taxa de `expectations` aprovadas pelo grader, com o plugin (iteração `homolog`
 | `export` | 100% | 50,0% | 2026-12-31 | 1.691 |
 | `new-edit` | 100% | 42,5% | 2026-12-31 | 2.139 |
 
-- Disparo do router (2026-12-30, Claude Code 2.1.358): 27 de 27 pedidos positivos e 0 de 9 negativos.
+- Disparo do router (2026-12-30 e, de novo, 2026-12-31, Claude Code 2.1.358): 27 de 27 pedidos positivos e 0 de 9 negativos.
 - Custo em todo turno: cerca de 130 tokens (`claude plugin details video-production`, 2026-12-30).
 - Hook `SessionStart`: 0,1 s normal; 3,0 s com FFmpeg e Python travados (2026-12-22, limite de 5 s).
 

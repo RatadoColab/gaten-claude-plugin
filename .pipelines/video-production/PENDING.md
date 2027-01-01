@@ -109,3 +109,11 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Risco a medir: o modelo `small` errou palavras curtas ("queijo" por "erro"); testar se ele reconhece "Comando editor" e "fim do comando", com variações de grafia e com a lista de termos do motor.
 - Dono: André (fazer depois da fase 20, como feature própria com spec)
 - Pronto quando: a feature tem spec aprovada e implementada, ou o André desiste dela.
+
+## P-020 — `test-sources.sh` reprova no FFmpeg 6.1, sem defeito de skill
+- Registrada em: 2027-01-01 (encerramento, suíte rodada na nuvem)
+- Contexto: no FFmpeg 6.1.1, a versão mínima da spec, a suíte dá 19 arquivos verdes e 1 vermelho: 8 das 150 verificações do `test-sources.sh` falham, todas no caso `tags`. A fase 20 só rodou esse arquivo no 8.1.4 e no 7.1.6. Causa: no 6.1, `format=yuv420p` converte a faixa cheia do celular para limitada e grava a marca certa; no 7.1 e no 8.1, mantém a faixa cheia. O teste exige a mesma marca da origem (3 falhas) e diferença de cor de até 0,5 de 255, e o arredondamento dá de 1,3 a 1,4 (5 falhas). Conferido nos pixels: as amostras seguem a conta da conversão (190 vira 179) e a marca acompanha, então a cor vista é a mesma.
+- Efeito: nenhum para quem usa o plugin. Quem roda a suíte no Ubuntu 24.04 vê vermelho.
+- Proposta, pronta e testada no 6.1 (50 de 50 no caso `tags`), sem commit: comparar a matriz pelo nome e a faixa pela cor vista, com limite de 2 de 255. Uma marca errada dá de 5,2 a 8,0, então o teste continua pegando o defeito. Falta rodar no 8.1.4 e no 7.1.6 da workstation.
+- Dono: André decide. Muda o valor esperado de um teste, o que pede a linha `Corrigir oráculo` da tabela de autorização.
+- Pronto quando: a suíte sai verde no 6.1.1, no 7.1.6 e no 8.1.4.
