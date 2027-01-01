@@ -1,8 +1,10 @@
 -- Referência: domains/database/SKILL.md — Seção Normalização e Denormalização
 -- Quando usar: exemplos de modelagem relacional correto vs incorreto
+-- Dialeto: PostgreSQL (o mesmo das demais referências); o arquivo roda inteiro
 
 -- Violação de 3NF: zip_code determina city e state (dependência transitiva)
-CREATE TABLE orders (
+-- (nome diferente só para o exemplo errado e o correto coexistirem no arquivo)
+CREATE TABLE orders_sem_3nf (
     id          BIGINT PRIMARY KEY,
     customer_id BIGINT,
     zip_code    VARCHAR(10),
@@ -31,5 +33,5 @@ CREATE TABLE order_summary_view (
     customer_name   VARCHAR(200),
     total_amount    DECIMAL(12,2),
     item_count      INT,
-    last_date_mod   DATETIME
+    last_date_mod   TIMESTAMPTZ
 );
