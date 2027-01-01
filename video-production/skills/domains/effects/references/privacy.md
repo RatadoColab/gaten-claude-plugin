@@ -231,7 +231,9 @@ def main():
              for s in info['streams'] if s.get('codec_type') == 'audio'):
         cmd += ['-c:a', 'copy']
     else:
-        cmd += ['-c:a', 'aac', '-ar', '48000', '-b:a', '192k']
+        # mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
+        aus = [s for s in info['streams'] if s.get('codec_type') == 'audio']
+        cmd += ['-c:a', 'aac', '-ar', '48000'] + sum((['-b:a:%d' % i, '160k' if s.get('channels') == 1 else '192k'] for i, s in enumerate(aus)), [])
     for k, o in (('color_space', '-colorspace'), ('color_primaries', '-color_primaries'), ('color_transfer', '-color_trc')):
         if v.get(k) and v[k] not in ('unknown', 'reserved'):
             cmd += [o, v[k]]

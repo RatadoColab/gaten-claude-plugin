@@ -295,7 +295,8 @@ def main():
         prev_v, prev_a = ov, oa
     cmd += ['-filter_complex', ';'.join(parts), '-map', '[vout]', '-map', '[aout]',
             '-c:v', 'libx264', '-crf', '23' if a.previa else '18', '-preset', 'veryfast' if a.previa else 'medium',
-            '-c:a', 'aac', '-ar', '48000', '-b:a', '192k']
+            '-c:a', 'aac', '-ar', '48000',
+            '-b:a', '160k' if layout == 'mono' else '192k']   # mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
     tags = {c['tags'] for c in clips}
     if len(tags) == 1 and 'unknown' not in next(iter(tags)):
         t = next(iter(tags))

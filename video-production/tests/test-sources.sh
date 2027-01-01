@@ -3,7 +3,7 @@
 # picture that starts late, full range phone video, HDR, RGB, embedded subtitles, false duration in
 # the header, frozen last frame, video without colour tags, and the measures that must say "not measured".
 # The scripts come from the ```python blocks of the skills.
-# Usage: bash tests/test-sources.sh [delay|range|hdr|rgb|tags|audio|pauses|quality|captions|engine|header|hook|texts ...]
+# Usage: bash tests/test-sources.sh [delay|range|hdr|rgb|tags|audio|mono|pauses|quality|captions|engine|header|hook|texts ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
@@ -319,6 +319,61 @@ case_audio() {
   assert "denoise.md não copia legenda para o MP4" grep -q -- '-c:v copy -c:s mov_text' "$skills/audio/references/denoise.md"
 }
 
+# P-021: FFmpeg 9.1 never ends when it writes mono AAC at 192 kbps after digital silence
+# Runs script $1 and keeps the ffmpeg command lines in $T_TMP/cmds; a hung ffmpeg ends in 40 s
+recorded() {
+  local s="$1"
+  shift
+  : > "$T_TMP/cmds"
+  (cd "$P" && PATH="$T_TMP/rec:$PATH" python3 -I "$S/$s.py" "$@")
+}
+
+# Succeeds when script $1 ends, and every AAC it wrote has the bitrates $2 (one for each sound track)
+rates() {
+  local want="$2" s="$1" got
+  shift 2
+  recorded "$s" "$@" || return 1
+  got=$(awk '/ -c:a aac / { l = ""; for (i = 1; i < NF; i++) if ($i ~ /^-b:a(:[0-9]+)?$/) l = l (l == "" ? "" : " ") $(i + 1); print l }' "$T_TMP/cmds" | sort -u)
+  equals "$got" "$want"
+}
+
+case_mono() {
+  local sound="0.4*sin(2*PI*440*t)*gte(t,2)" one="160k" pair="160k 192k"
+  mkdir -p "$T_TMP/rec" "$P/edit"
+  cat > "$T_TMP/rec/ffmpeg" <<SH
+#!/bin/sh
+echo "\$*" | tr '\n' ' ' >> "$T_TMP/cmds"
+echo >> "$T_TMP/cmds"
+exec timeout -k 2 40 "$(command -v ffmpeg)" "\$@"
+SH
+  chmod +x "$T_TMP/rec/ffmpeg"
+  mk -f lavfi -i "testsrc2=s=320x240:r=10:d=5" -f lavfi -i "aevalsrc='$sound':d=5:s=48000" -c:v libx264 -pix_fmt yuv420p -c:a pcm_s16le "$P/m1.mov"
+  mk -i "$P/m1.mov" -c:v copy -c:a pcm_s16le -ac 2 "$P/m2.mov"
+  mk -i "$P/m1.mov" -i "$P/m2.mov" -map 0:v -map 0:a -map 1:a -c copy "$P/m12.mov"
+  printf 'LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n' > "$P/id.cube"
+  printf '{"sources": {"a": "%s", "b": "%s"}, "ranges": [{"source": "a", "start": 0, "end": 4}, {"source": "b", "start": 0, "end": 4}]}' \
+    "$P/m1.mov" "$P/m2.mov" > "$P/edit/mono.edl.json"
+  assert "som mono depois de silêncio: join termina, a 160 kbps" rates join "$one" edit/o-join.mp4 m1.mov m1.mov --duracao 0.5
+  assert "som mono depois de silêncio: speed termina, a 160 kbps" rates speed "$one" m1.mov edit/o-speed.mp4 2
+  assert "som mono depois de silêncio: reframe, cada faixa com a sua taxa" rates reframe "$pair" m12.mov edit/o-reframe.mp4
+  assert "som mono depois de silêncio: hide, cada faixa com a sua taxa" rates hide "$pair" m12.mov edit/o-hide.mp4 --area 20,20,80,40
+  assert "som mono depois de silêncio: stabilize, cada faixa com a sua taxa" rates stabilize "$pair" m12.mov edit/o-stab.mp4 --previa
+  assert "som mono depois de silêncio: título, cada faixa com a sua taxa" rates titulo "$pair" m12.mov edit/o-titulo.mp4 --modo titulo --texto Oi
+  assert "som mono depois de silêncio: abertura termina, a 160 kbps" rates titulo "$one" m1.mov edit/o-abertura.mp4 --modo abertura --texto Oi
+  assert "som mono depois de silêncio: lut termina, a 160 kbps" rates lut "$one" m1.mov id.cube edit/o-lut.mp4
+  assert "som mono depois de silêncio: loudnorm termina, a 160 kbps" rates loudnorm "$one" m1.mov edit/o-loud.mp4 --alvo -20
+  assert "loudnorm: mono feito pelos --filtros também sai a 160 kbps" rates loudnorm "$one" m2.mov edit/o-loudp.mp4 --alvo -20 --filtros "pan=mono|c0=c0"
+  assert "render_edl: mono e depois estéreo sai mono, a 160 kbps" rates render_edl "$one" edit/mono.edl.json edit/o-edl.mp4
+  assert "controle: o som dessa saída é mono" equals "$(ffprobe -v error -select_streams a -show_entries stream=channels -of csv=p=0 "$P/edit/o-edl.mp4")" 1
+  assert "controle: estéreo continua a 192 kbps" rates join 192k edit/o-st.mp4 m2.mov m2.mov --duracao 0.5
+  printf '{"sources": {"a": "%s", "b": "%s"}, "ranges": [{"source": "b", "start": 0, "end": 4}, {"source": "a", "start": 0, "end": 4}]}' \
+    "$P/m1.mov" "$P/m2.mov" > "$P/edit/stereo.edl.json"
+  assert "controle: render_edl, estéreo e depois mono, continua a 192 kbps" rates render_edl 192k edit/stereo.edl.json edit/o-edl2.mp4
+  assert "controle: loudnorm em estéreo continua a 192 kbps" rates loudnorm 192k m2.mov edit/o-loud2.mp4 --alvo -20
+  assert "denoise.md avisa do mono a 192 kbps" grep -q 'FFmpeg 9.1 trava' "$skills/audio/references/denoise.md"
+  assert "codecs.md avisa do mono a 192 kbps" grep -q 'FFmpeg 9.1 trava' "$skills/export/references/codecs.md"
+}
+
 # R8, R9, R13: measures and temporary names of the quality scripts
 # Prints the kept ranges of the EDL $1, rounded to 0.1 s
 ranges() { python3 -I -c 'import json, sys; print(" ".join("%.1f-%.1f" % (r["start"], r["end"]) for r in json.load(open(sys.argv[1]))["ranges"]))' "$P/$1"; }
@@ -498,4 +553,4 @@ case_texts() {
   assert "scripts rodam python em modo isolado" must_fail grep -nE 'python3 -( |c)' "$VP_DIR/scripts/check-evals.sh"
 }
 
-run_cases "delay range hdr rgb tags audio pauses quality captions engine header hook texts" "$@"
+run_cases "delay range hdr rgb tags audio mono pauses quality captions engine header hook texts" "$@"

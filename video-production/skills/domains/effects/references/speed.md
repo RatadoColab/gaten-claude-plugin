@@ -157,7 +157,10 @@ def main():
     v = vs[0]
     if v.get('color_transfer') in ('smpte2084', 'arib-std-b67'):
         die('a origem é HDR: converter antes para SDR com a skill color (hdr.md); aqui viraria 8 bits com marca de HDR')
-    has_audio = any(s.get('codec_type') == 'audio' for s in info['streams']) and not a.sem_audio
+    aud = next((s for s in info['streams'] if s.get('codec_type') == 'audio'), None)
+    has_audio = aud is not None and not a.sem_audio
+    # mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
+    abr = '160k' if aud and aud.get('channels') == 1 else '192k'
     D = float(info['format']['duration'])
     fps = v.get('avg_frame_rate') if v.get('avg_frame_rate') not in (None, '0/0') else v.get('r_frame_rate')
     t0 = a.inicio if a.inicio is not None else 0.0
@@ -191,7 +194,7 @@ def main():
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-n', '-i', a.origem,
            '-filter_complex', ';'.join(parts), '-map', '[v]'] + (['-map', '[a]'] if has_audio else []) + [
            '-c:v', 'libx264', '-crf', '23' if a.previa else '18', '-preset', 'veryfast' if a.previa else 'medium',
-           '-pix_fmt', 'yuv420p'] + (['-c:a', 'aac', '-ar', '48000', '-b:a', '192k'] if has_audio else [])
+           '-pix_fmt', 'yuv420p'] + (['-c:a', 'aac', '-ar', '48000', '-b:a', abr] if has_audio else [])
     for k, o in (('color_space', '-colorspace'), ('color_primaries', '-color_primaries'), ('color_transfer', '-color_trc')):
         if v.get(k) and v[k] not in ('unknown', 'reserved'):
             cmd += [o, v[k]]

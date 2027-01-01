@@ -41,7 +41,7 @@ ffmpeg -v error -f lavfi -i color=s=256x256:d=0.1 -frames:v 1 -c:v h264_nvenc -f
 
 ## Áudio
 
-- AAC-LC a **48000** Hz em todo MP4 (`-c:a aac -b:a 192k -ar 48000`): é o que as plataformas pedem e evita reamostragem na plataforma. Estéreo 192 kbps nas redes, 128 kbps no WhatsApp, 96 kbps em proxy; no YouTube, 128 kbps em mono, 384 em estéreo e 512 em 5.1. Mono nos outros destinos: metade do bitrate de estéreo. O AAC do FFmpeg não passa de cerca de 288 kbps num canal só e gasta menos que o pedido num som simples (tom, silêncio): dizer o bitrate medido, não o pedido.
+- AAC-LC a **48000** Hz em todo MP4 (`-c:a aac -b:a 192k -ar 48000`): é o que as plataformas pedem e evita reamostragem na plataforma. Estéreo 192 kbps nas redes, 128 kbps no WhatsApp, 96 kbps em proxy; no YouTube, 128 kbps em mono, 384 em estéreo e 512 em 5.1. Mono nos outros destinos: metade do bitrate de estéreo, e nunca `192k`: a essa taxa, o AAC do FFmpeg 9.1 trava quando o som mono vem depois de silêncio (conferido em 2027-01-01). O AAC do FFmpeg não passa de cerca de 288 kbps num canal só e gasta menos que o pedido num som simples (tom, silêncio): dizer o bitrate medido, não o pedido.
 - Opus no WebM, PCM 24 bits (`pcm_s24le`) no mestre.
 - Áudio já em AAC 48 kHz e nenhum filtro de áudio: copiar (`-c:a copy`) também serve e evita uma geração de perda; o script recodifica sempre, para o bitrate ficar o do preset.
 - Volume: a exportação não normaliza. Pedido de "volume certo para o YouTube" é da skill `audio` (−14 LUFS), antes da exportação.

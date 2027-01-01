@@ -199,7 +199,8 @@ def main():
     if aus and all(s.get('codec_name') in COPIA.get(ext, ()) for s in aus):
         cmd += ['-c:a', 'copy'] if not a.previa else ['-c:a', 'aac', '-ar', '48000']
     elif aus:
-        cmd += ['-c:a', 'aac', '-ar', '48000', '-b:a', '192k']
+        # mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
+        cmd += ['-c:a', 'aac', '-ar', '48000'] + sum((['-b:a:%d' % i, '160k' if s.get('channels') == 1 else '192k'] for i, s in enumerate(aus)), [])
         notes.append('áudio %s recodificado em AAC 48 kHz' % aus[0].get('codec_name'))
     others = [s for s in info['streams'] if s.get('codec_type') in ('subtitle', 'data')]
     if others:

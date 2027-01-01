@@ -64,7 +64,9 @@ g = ';'.join(partes) + ';%sconcat=n=%d:v=1:a=%d[vc]%s;[vc]scale=trunc(iw/2)*2:tr
     pares, len(edl['ranges']), 1 if audio else 0, '[a]' if audio else '', escala,
     ',setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709' if all(rgb.values()) else '')
 cmd += ['-filter_complex', g, '-map', '[v]', '-c:v', 'libx264', '-crf', '20']
-cmd += ['-map', '[a]', '-c:a', 'aac', '-b:a', '%dk' % max(192, 64 * max(v[2] for v in info.values())), '-ar', '48000'] if audio else []
+# O som sai com os canais do primeiro trecho; mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
+kbps = 160 if info[edl['ranges'][0]['source']][2] == 1 else max(192, 64 * max(v[2] for v in info.values()))
+cmd += ['-map', '[a]', '-c:a', 'aac', '-b:a', '%dk' % kbps, '-ar', '48000'] if audio else []
 if all(rgb.values()):   # RGB convertido: a marca diz com que matriz
     cmd += ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
 cmd += ['-movflags', '+faststart', out]
@@ -80,7 +82,7 @@ O que ele faz, para quem montar à mão:
 - áudio com `atrim=start=..:end=..` (tempo exato), `asetpts=PTS-STARTPTS` e `afade` de entrada e de saída de 30 ms (menos, se o trecho for muito curto);
 - todos os trechos num único `concat` (`v=1:a=1`; sem faixa de áudio, `v=1:a=0`, como num corte por cena de uma gravação de tela muda);
 - ignora capa embutida (`attached_pic`) e usa `r_frame_rate` quando a taxa média vem `0/0`;
-- áudio em AAC a 192 kbps (64 kbps por canal acima de estéreo): sem `-b:a`, um som mono sai a 69 kbps, e num tom que para de repente o codificador subiu o nível 4 dB nos últimos 30 ms (conferido em 2026-12-25);
+- áudio em AAC a 192 kbps (64 kbps por canal acima de estéreo) ou, em mono, a 160 kbps, porque a 192 o FFmpeg 9.1 trava com som mono depois de silêncio (conferido em 2027-01-01): sem `-b:a`, um som mono sai a 69 kbps, e num tom que para de repente o codificador subiu o nível 4 dB nos últimos 30 ms (conferido em 2026-12-25);
 - os argumentos vão em lista para o FFmpeg (nada passa pelo shell, então espaço, acento, apóstrofo e dois-pontos no nome não precisam de escape).
 
 Origem VFR: normalizar para CFR antes (regra da `video-base`); o script usa a taxa declarada do vídeo, que só é confiável num CFR. Mais de uma origem: igualar resolução, fps, `pix_fmt` e áudio antes, ou o `concat` falha.

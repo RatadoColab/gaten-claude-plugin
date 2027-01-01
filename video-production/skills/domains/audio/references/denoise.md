@@ -23,6 +23,8 @@ ffmpeg -nostdin -n -i "./aula.mp4" -map "0:v?" -map 0:a:0 -map "0:s?" -c:v copy 
   -af "highpass=f=80,afftdn=nr=12:nf=-30" -ar 48000 -c:a aac -b:a 192k -movflags +faststart "edit/aula-sem-ruido.mp4"
 ```
 
+Som mono: `-b:a 160k` no lugar de `192k` (a 192, o FFmpeg 9.1 trava quando o som mono vem depois de silêncio).
+
 `-c:s mov_text`: o MP4 não aceita SRT nem ASS copiados. Legenda em imagem (`hdmv_pgs_subtitle`, `dvd_subtitle`) não converte: tirar o `-map "0:s?"` e avisar. Saída em MKV: `-c:s copy`.
 
 ## Sem modelo do `arnndn`

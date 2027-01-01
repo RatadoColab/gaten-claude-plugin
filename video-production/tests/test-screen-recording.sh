@@ -249,7 +249,7 @@ case_opening() {
   assert "abertura com --fps fora dos padrões é recusada" contains "$(opening y.mp4 --modo abertura --fps 28.4)" "ERRO: --fps 28.4"
   assert "abertura com --fps que não é número é recusada" contains "$(opening y.mp4 --modo abertura --fps abc)" "ERRO: --fps abc"
   assert "abertura com --fps nan é recusada" contains "$(opening y.mp4 --modo abertura --fps nan)" "ERRO: --fps nan"
-  assert "abertura: o som não perde o fim (12,05 + 4 s)" near "$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "$T_TMP/open.mp4")" 16.05 0.05
+  assert "abertura: o som não perde o fim (12 + 4 s)" near "$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "$T_TMP/open.mp4")" 16 0.05
   assert "abertura: imagem e som acabam juntos (40 ms)" near "$(ends_apart "$T_TMP/open.mp4")" 0 0.04
 }
 

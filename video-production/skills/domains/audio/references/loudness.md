@@ -34,7 +34,7 @@ No FFmpeg 6.1, a saída do `loudnorm` codificada em AAC num MP4 ganhou um salto 
 
 ## Script: normalização em duas passadas
 
-Gravar em `.video-production-tmp/loudnorm_2pass.py`. Copia o vídeo e as legendas (`-c:v copy`, `-c:s copy`), codifica o áudio em AAC 192 kb/s a 48 kHz, refaz os tempos do áudio depois do `loudnorm` e confere taxa e sincronia, grava em `.video-production-tmp/` e só move para a saída quando tudo passa (reprovado, fica em `.video-production-tmp/<nome>.rejeitado`), recusa sobrescrever e recusa a saída igual à origem. Sem faixa de áudio, para com a mensagem. Com mais de uma faixa de áudio, só a faixa de `--faixa` entra na saída, e o script avisa (dizer ao usuário). Se o pico depois do AAC passar de -1,0 dBTP, refaz uma vez com o alvo do loudness baixado pelo excesso do pico (no modo linear o ganho é fixo, então mirar o pico mais baixo não muda nada); se o loudness sair do ±1 LU, o resultado é `PROBLEMA` e o usuário escolhe entre o loudness um pouco abaixo e um limitador. `--filtros` acrescenta filtros antes do `loudnorm` (passa-alta, redução de ruído, compressor), que entram nas duas passadas.
+Gravar em `.video-production-tmp/loudnorm_2pass.py`. Copia o vídeo e as legendas (`-c:v copy`, `-c:s copy`), codifica o áudio em AAC a 48 kHz (192 kb/s; mono, 160), refaz os tempos do áudio depois do `loudnorm` e confere taxa e sincronia, grava em `.video-production-tmp/` e só move para a saída quando tudo passa (reprovado, fica em `.video-production-tmp/<nome>.rejeitado`), recusa sobrescrever e recusa a saída igual à origem. Sem faixa de áudio, para com a mensagem. Com mais de uma faixa de áudio, só a faixa de `--faixa` entra na saída, e o script avisa (dizer ao usuário). Se o pico depois do AAC passar de -1,0 dBTP, refaz uma vez com o alvo do loudness baixado pelo excesso do pico (no modo linear o ganho é fixo, então mirar o pico mais baixo não muda nada); se o loudness sair do ±1 LU, o resultado é `PROBLEMA` e o usuário escolhe entre o loudness um pouco abaixo e um limitador. `--filtros` acrescenta filtros antes do `loudnorm` (passa-alta, redução de ruído, compressor), que entram nas duas passadas.
 
 ```bash
 python3 -I .video-production-tmp/loudnorm_2pass.py "./aula.mp4" "edit/aula-instagram.mp4" --alvo -14
@@ -91,6 +91,10 @@ rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', src_a,
 # O FFmpeg imprime antes as etiquetas do vídeo, que podem imitar a medida: vale a última, e só números chegam ao filtro
 m = re.findall(r'\{[^{}]*"input_i"[^{}]*\}', err)
 if rc != 0 or not m: sys.exit('ERRO: a primeira passada falhou:\n' + err[-800:])
+# Canais depois dos --filtros, lidos na saída da 1ª passada.
+# mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
+pcm = re.findall(r'^\s*Stream #0:0\S*: Audio: pcm_\w+[^\n]*? Hz, ([^,\n]+)', err, re.M)
+abr = '160k' if pcm and pcm[-1] in ('mono', '1 channels') else '192k'
 try: me = {k: float(json.loads(m[-1])[k]) for k in ('input_i', 'input_tp', 'input_lra', 'input_thresh', 'target_offset')}
 except (ValueError, KeyError, TypeError): sys.exit('ERRO: medida da primeira passada ilegível')
 print('passada 1: %s LUFS, pico %s dBTP, LRA %s LU' % (me['input_i'], me['input_tp'], me['input_lra']))
@@ -110,7 +114,7 @@ def second(i_target):
     if os.path.lexists(tmp): os.remove(tmp)
     cmd = ['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-n', '-i', src_a, '-map', '0:v?', '-map', '0:a:%d' % track,
            *sub_maps, '-c:v', 'copy', '-c:s', sub_codec, '-af', chain + ln + ',aresample=48000,asetpts=N/SR/TB+STARTPTS',
-           '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]
+           '-ar', '48000', '-c:a', 'aac', '-b:a', abr, '-movflags', '+faststart', tmp]
     rc, _, err = run(cmd)
     if rc != 0:
         if os.path.exists(tmp): os.remove(tmp)

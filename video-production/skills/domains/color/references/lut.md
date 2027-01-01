@@ -303,7 +303,8 @@ def main():
            '-map', '[v]', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-fps_mode', 'passthrough',
            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
     if aud:
-        cmd += ['-map', '0:a:0'] + (['-c:a', 'copy'] if aud.get('codec_name') in AUDIO_COPY else ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000'])
+        abr = '160k' if aud.get('channels') == 1 else '192k'   # mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
+        cmd += ['-map', '0:a:0'] + (['-c:a', 'copy'] if aud.get('codec_name') in AUDIO_COPY else ['-c:a', 'aac', '-b:a', abr, '-ar', '48000'])
     cmd += ['-movflags', '+faststart', tmp]
     rc, _, err = run(cmd, cwd=tmpdir)
     if rc != 0:

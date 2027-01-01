@@ -110,10 +110,12 @@ base = re.sub(r'[^A-Za-z0-9_-]+', '_', stem) or 'video'
 # Nome simples (lido com cwd = pasta da saída: nada a escapar no filtergraph) e próprio deste arquivo de origem
 trf = '%s-%s-%s.trf' % (base, re.sub(r'[^A-Za-z0-9]+', '', ext) or 'video', key)
 ascii = ':fileformat=ascii' if 'fileformat' in run(['ffmpeg', '-hide_banner', '-h', 'filter=vidstabdetect'])[1] else ''
-streams = json.loads(run(['ffprobe', '-v', 'error', '-show_entries', 'stream=index,codec_type,codec_name', '-of', 'json', src])[1] or '{}').get('streams', [])
+streams = json.loads(run(['ffprobe', '-v', 'error', '-show_entries', 'stream=index,codec_type,codec_name,channels', '-of', 'json', src])[1] or '{}').get('streams', [])
 audio = [x for x in streams if x.get('codec_type') == 'audio']
 dropped = [x for x in streams if x.get('codec_type') in ('subtitle', 'data', 'attachment')]
 copy_audio = all(x.get('codec_name') in ('aac', 'mp3', 'ac3', 'eac3', 'opus', 'alac') for x in audio)  # o MP4 aceita
+# mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
+rates = sum((['-b:a:%d' % i, '160k' if s.get('channels') == 1 else '192k'] for i, s in enumerate(audio)), [])
 scale = ",scale='if(gt(iw,ih),-2,720)':'if(gt(iw,ih),720,-2)'" if preview else ''
 def jitter(video):
     t = tempfile.mkdtemp()
@@ -152,7 +154,7 @@ part = os.path.join(tmpdir, 'estabilizar-%d%s' % (os.getpid(), os.path.splitext(
 if os.path.lexists(part): os.remove(part)
 rc, o, e = run(['ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-i', src, '-map', '0:v:0', '-map', '0:a?',
                 '-vf', vf + scale + ',format=yuv420p', '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '18',
-                '-preset', 'medium', *(['-c:a', 'copy'] if copy_audio else ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']),
+                '-preset', 'medium', *(['-c:a', 'copy'] if copy_audio else ['-c:a', 'aac', *rates, '-ar', '48000']),
                 '-movflags', '+faststart', part], outdir)  # passthrough: VFR continua VFR, com os mesmos quadros
 if rc != 0:
     if os.path.exists(part): os.remove(part)

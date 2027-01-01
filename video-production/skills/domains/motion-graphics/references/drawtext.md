@@ -535,7 +535,8 @@ def main():
         mark = ':'.join('%s=%s' % (o, v[k]) for k, o in keys if v.get(k) and v[k] not in ('unknown', 'reserved'))
         if mark:
             graph = graph.replace('[v]', '[vc]') + ';[vc]setparams=%s[v]' % mark
-        cmd += ['-filter_complex', graph, '-map', '[v]'] + (['-map', '[a]', '-c:a', 'aac', '-b:a', '192k'] if aus else [])
+        # mono a 160k: a 192k, o AAC do FFmpeg 9.1 trava quando o som vem depois de silêncio
+        cmd += ['-filter_complex', graph, '-map', '[v]'] + (['-map', '[a]', '-c:a', 'aac', '-b:a', '160k' if cl == 'mono' else '192k'] if aus else [])
         if aus:
             notes.append('áudio recodificado em AAC 48 kHz, com %.2f s de silêncio no cartão' % card)
         if len(aus) > 1:
@@ -547,7 +548,7 @@ def main():
         if aus and not a.previa and all(s.get('codec_name') in COPIA.get(ext, ()) for s in aus):
             cmd += ['-c:a', 'copy']
         elif aus:
-            cmd += ['-c:a', 'aac', '-ar', '48000', '-b:a', '192k']
+            cmd += ['-c:a', 'aac', '-ar', '48000'] + sum((['-b:a:%d' % i, '160k' if s.get('channels') == 1 else '192k'] for i, s in enumerate(aus)), [])
             if not a.previa:
                 notes.append('áudio %s recodificado em AAC 48 kHz' % aus[0].get('codec_name'))
     others = [s for s in info['streams'] if s.get('codec_type') in ('subtitle', 'data')]
