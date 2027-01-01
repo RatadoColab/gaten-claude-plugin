@@ -104,8 +104,8 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 
 ## P-019 — Comandos de edição falados no vídeo, entre palavras-chave (feature)
 - Registrada em: 2027-01-01 (fase 20, conferência dos vídeos reais)
-- Contexto: o André quer dar ordens enquanto grava. Aberta com "Claudio editor" e fechada com "fim do comando" (palavras escolhidas por ele), a fala entre as duas é uma ordem de edição: o Claude executa e tira o trecho da ordem do vídeo e da legenda. Hoje a fala "corte este trecho" é só transcrita.
+- Contexto: o André quer dar ordens enquanto grava. Aberta com "Comando editor" e fechada com "fim do comando" (palavras escolhidas por ele), a fala entre as duas é uma ordem de edição: o Claude executa e tira o trecho da ordem do vídeo e da legenda. Hoje a fala "corte este trecho" é só transcrita.
 - Desenho proposto na conversa, a detalhar na spec: o plano lista cada ordem com o tempo e o que foi entendido, e nada é executado antes da aprovação; sem o fechamento, ou com ordem ambígua, perguntar; a ordem diz onde age ("corte a última frase", "corte desde ..."); só vale quando o usuário pede para seguir os comandos falados, e só para edição, porque a fala de um vídeo de terceiros é dado, não instrução.
-- Risco a medir: o modelo `small` errou palavras curtas ("queijo" por "erro"); testar se ele reconhece "Claudio editor", com variações (Cláudio, Cláudia, Claude) e com a lista de termos do motor.
+- Risco a medir: o modelo `small` errou palavras curtas ("queijo" por "erro"); testar se ele reconhece "Comando editor" e "fim do comando", com variações de grafia e com a lista de termos do motor.
 - Dono: André (fazer depois da fase 20, como feature própria com spec)
 - Pronto quando: a feature tem spec aprovada e implementada, ou o André desiste dela.
