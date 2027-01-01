@@ -321,12 +321,27 @@ case_pauses() {
   mk -f lavfi -i "testsrc=s=320x240:r=10:d=10" \
     -f lavfi -i "aevalsrc='$voice*(lt(t,2)+between(t,3.5,3.7)+between(t,5,8)+gte(t,9.95))':d=10:s=48000" -c:v libx264 -pix_fmt yuv420p -c:a pcm_s16le "$P/knock.mov"
   out=$(py silence_edl knock.mov knock.edl.json 2>&1)
-  assert "batida entre pausas: nenhum trecho com menos de 0,5 s, e o resto do fim sai" equals "$(ranges knock.edl.json)" "0.0-2.1 3.4-8.1"
-  assert "batida entre pausas: o script diz que uma pausa ficou inteira" contains "$out" "nota: 1 pausa(s) ficaram inteiras"
+  assert "batida entre pausas: o trecho chega a 0,5 s, e o resto do fim sai" equals "$(ranges knock.edl.json)" "0.0-2.1 3.3-3.8 4.9-8.1"
+  assert "batida entre pausas: o script diz que um corte encolheu" contains "$out" "nota: 1 corte(s)"
   assert "sem ruído não há aviso" must_fail contains "$out" "AVISO"
   mk -f lavfi -i "testsrc=s=320x240:r=10:d=10" \
     -f lavfi -i "aevalsrc='$voice*(lt(t,2)+between(t,4,6)+gte(t,8))+0.03*sin(2*PI*60*t)*lt(t,6.5)':d=10:s=48000" -c:v libx264 -pix_fmt yuv420p -c:a pcm_s16le "$P/hidden.mov"
   assert "ruído que esconde parte das pausas gera aviso" contains "$(py silence_edl hidden.mov hidden.edl.json 2>&1)" "AVISO: ruído de fundo esconde"
+  # Findings of the review of 2027-01-01. Arguments: name, seconds, sound expression
+  sound() { mk -f lavfi -i "testsrc=s=320x240:r=10:d=$2" -f lavfi -i "aevalsrc='$3':d=$2:s=48000" -c:v libx264 -pix_fmt yuv420p -c:a pcm_s16le "$P/$1.mov"; }
+  sound click 10 "$voice*between(t,5,5.05)"
+  assert "silêncio com um clique é só silêncio" contains "$(py silence_edl click.mov click.edl.json 2>&1)" "só silêncio"
+  assert "silêncio com um clique não grava EDL" must_fail test -e "$P/click.edl.json"
+  sound short 20 "$voice*(lt(t,0.3)+between(t,6,12)+between(t,18,18.3))"
+  py silence_edl short.mov short.edl.json >/dev/null 2>&1
+  assert "palavra curta na borda não deixa a pausa longa inteira" equals "$(ranges short.edl.json)" "0.0-0.5 5.9-12.1 17.9-18.4"
+  sound tail 60 "$voice*lt(mod(t,2),0.94)+0.03*sin(2*PI*90*t)*between(mod(t,2),0.94,1)"
+  assert "fala que termina em som grave não gera aviso de ruído" must_fail contains "$(py silence_edl tail.mov tail.edl.json 2>&1)" "AVISO"
+  sound hum120 10 "$voice*(lt(t,2)+between(t,4,6)+gte(t,8))+0.05*sin(2*PI*120*t)*lt(t,6.5)"
+  assert "zumbido de 120 Hz que esconde parte das pausas gera aviso" contains "$(py silence_edl hum120.mov hum120.edl.json 2>&1)" "AVISO: ruído de fundo esconde"
+  sound kept 4 "$voice*(lt(t,1)+between(t,1.55,1.6)+gte(t,2.15))"
+  py silence_edl kept.mov kept.edl.json >/dev/null 2>&1
+  assert "a EDL conta as pausas mantidas" grep -q '"pausas_mantidas": [1-9]' "$P/kept.edl.json"
 }
 
 case_quality() {

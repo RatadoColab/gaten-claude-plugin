@@ -92,12 +92,12 @@ claude plugin validate video-production
 
 ## Baselines
 
-Taxa de `expectations` aprovadas pelo grader, com o plugin (iteração `homolog` de 2026-12-31, no FFmpeg 8.1.4, 2 execuções por caso) e sem ele (medida entre 2026-12-22 e 2026-12-25, no FFmpeg 6.1.1, não repetida). A data da linha é a da medida com o plugin. Palavras medidas com `wc -w` no arquivo inteiro.
+Taxa de `expectations` aprovadas pelo grader, com o plugin (iteração `homolog` de 2026-12-31, no FFmpeg 8.1.4, 2 execuções por caso) e sem ele (medida entre 2026-12-22 e 2026-12-25, no FFmpeg 6.1.1, não repetida). A data da linha é a da medida com o plugin. As correções D84 a D89 são posteriores: só `motion-graphics` (`ct-42`) e `export` (`ct-14`) repetiram caso, depois da D84; as outras têm teste próprio e a edição dos vídeos reais. Palavras medidas com `wc -w` no arquivo inteiro.
 
 | Skill ou comando | Com o plugin | Sem o plugin | Data | Palavras |
 |---|---|---|---|---|
 | `video-base` | 100% | 58,5% | 2026-12-31 | 1.997 |
-| `cutting` | 100% | 55,0% | 2026-12-31 | 1.932 |
+| `cutting` | 100% | 55,0% | 2026-12-31 | 1.930 |
 | `transcription` | 100% | 73,9% | 2026-12-31 | 1.471 |
 | `captions` | 100% | 60,0% | 2026-12-31 | 1.538 |
 | `audio` | 100% | 40,0% | 2026-12-31 | 1.051 |

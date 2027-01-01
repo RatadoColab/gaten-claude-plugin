@@ -38,7 +38,7 @@ Valores padrão (o usuário pode pedir outros):
 - detecção com `silencedetect=noise=-35dB:d=0.5`: só pausas de **0,50 s ou mais** contam;
 - cada pausa detectada é encurtada para **0,15 s** de respiro: cerca de 0,10 s depois da fala que termina e **pelo menos 0,05 s** antes da fala que volta;
 - pausas menores que 0,50 s ficam **intactas** (0,49 s não é tocada);
-- nenhum trecho com menos de 0,5 s entre dois cortes (a imagem piscaria): a pausa vizinha mais curta fica inteira;
+- nenhum trecho com menos de 0,5 s (a imagem piscaria): o maior corte vizinho encolhe o que falta;
 - pausa no começo ou no fim do arquivo: removida, mantendo 0,05 s antes da primeira fala e 0,10 s depois da última;
 - fade de áudio de **30 ms** (`afade`) em cada junção.
 

@@ -98,7 +98,7 @@ Pontos de revisão agrupada (modo assistido): `RUNBOOK.md`, tabela "Agrupamento 
 | 17 | concluída | 2026-12-30 | `bc6b4df` e o commit de fechamento seguinte | `high` (autônomo), 1 rodada: 5 importantes e 5 menores, nenhum alto, todos corrigidos (D64) | sem gasto externo; tokens não medido |
 | 18 | concluída | 2026-12-31 | `20d2708` e o commit de fechamento seguinte | `/security-review` e `security-reviewer`: nenhum crítico ou alto, 5 médios, 7 baixos, 3 informativos (D65); `high` no commit de correção, 1 rodada: 10 achados, nenhum alto, todos corrigidos (D66) | sem gasto externo; tokens não medido |
 | 19 | concluída (CT-23 e CT-32 não exercitados, D76) | 2026-12-31 | `d7a3723`, `6cbf2f5`, `3721323`, `ad34584`, `d29fc69`, `c0a9521`, `4f6c358`, `546d054` e o commit de fechamento | `none` (spec); o código de D74 e D75 entra na R10 | sem gasto externo; tokens não medido (disparo, convivência e provas manuais no limite do plano) |
-| 20 | em andamento | 2026-12-31 | | | |
+| 20 | concluída | 2027-01-01 | `065bc2c`, `af35a88`, `89a91fd`, `8ce7351`, `6cb4d40`, `d6f9c82`, `13ecf07`, `28ee126` e o commit de fechamento (lista completa no `git log`) | `xhigh`, `/security-review`, `security-reviewer` e `release-review`, 2 rodadas (D79 a D82); `high` no código posterior, 1 rodada: 5 achados, todos corrigidos (D89) | sem gasto externo; tokens não medido (82 execuções, 11 avaliadores e 6 repetições no limite do plano) |
 
 ## Pré-voo do pipeline inteiro (2026-12-22, estação = este container na nuvem)
 
@@ -876,3 +876,11 @@ Pontos a validar com o André no portão:
 - achado → teste: `tests/test-screen-recording.sh`, gravação irregular de média baixa.
 - O check "F16 exportado sai no fps de destino" comparava `30` com `30/1`: passou a comparar o valor, com o ok do André.
 - Arquivos afetados: `video-base/references/inventory.md`, `tests/test-screen-recording.sh`.
+
+## D89 — Revisão do código posterior à revisão final
+- Data: 2027-01-01
+- Origem: `/code-review high` de `8ce7351..28ee126`, pedido pelo André (5 achados, todos na D87)
+- Descrição: a pausa vizinha mantida inteira (D87) deixava pausas de vários segundos ao lado de uma palavra curta e gerava EDL para um vídeo de silêncio com um clique; o aviso de ruído contava o fim grave das palavras e não via zumbido de 120 Hz; a EDL não dizia quantas pausas foram mantidas.
+- Decisão: o maior corte vizinho encolhe só até o trecho ter 0,5 s (D-14 da spec acompanha); a proteção de "só silêncio" conta o som antes desse ajuste; o aviso considera só pausas novas, sem sobreposição, medidas com 120 e 200 Hz; a EDL ganha `pausas_mantidas`. Cor (D84, D86), altura ímpar e fps (D88): nenhum achado.
+- achado → teste: `tests/test-sources.sh pauses`, um caso por achado, que falhavam antes da correção.
+- Arquivos afetados: `cutting/SKILL.md`, `cutting/references/silence.md`, `tests/test-sources.sh`, spec.
