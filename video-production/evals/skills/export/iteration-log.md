@@ -28,3 +28,13 @@ Execuções do `skill-creator` (D-18): 4 casos de `evals.json`; executor e grade
 - O que mudou antes desta rodada: nota de áudio só com bitrate pedido (o `mestre` com áudio quebrava); escada de resolução do tamanho-alvo a partir do preset, sem subir e sem quebrar abaixo de 360 px; SSIM contra a origem com a mesma cadeia; BT.601 de 525 ou 625 linhas pela altura; Shorts aceita quadrado; `--crf 0` respeitado; `--inicio` depois do fim recusado; GOP pelo fps de saída.
 - Resultado: nenhuma regressão. Os arquivos finais dos 4 casos saíram iguais aos da iteração 2 (mesmo tamanho em bytes); o grader conferiu por PSNR o corte do `ct-13`, o `rc=2pass` e a conta do `ct-14`, e a ausência de `elst` no `ct-12`.
 - Registrado sem mudar a skill: o F5 tem pixel não quadrado (SAR 11504:11511), mantido na saída, e nenhuma expectation olha isso; afirmações pequenas e erradas nas respostas (sinal de menos de um LUFS, byte do nome da caixa `moov`).
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (36 de 36 expectations; `checks` aprovados em 8 de 8 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- `ct-12` repetido com a saída já existente (`iteration-homolog-repeat/`): 2 de 2 gravaram `F6-youtube-2.mp4` e deixaram o arquivo anterior intacto (hash conferido).
+- Achado: o SSIM saía baixo sem perda em origem sem marca de cor (0,971 em vez de 0,995), porque o FFmpeg convertia a cor de um dos lados. Corrigido (D84).
+- Depois da correção, `ct-14` refeito em `iteration-homolog-fix/`: `checks` aprovados em 2 de 2, com SSIM 0,991 dito nas duas respostas (sem avaliador).

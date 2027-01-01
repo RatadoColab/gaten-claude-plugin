@@ -450,6 +450,11 @@ def main():
     def ease_out(t='t'):     # saída, acelerando: 1 -> 0
         return '1' if a.modo == 'abertura' else '(1-pow(clip((%s-%.3f)/%.3f,0,1),3))' % (t, t1, SAIDA)
 
+    # O PNG entra com a mesma marca e a mesma faixa da origem, senão o overlay converte as cores do vídeo inteiro
+    full = v.get('color_range') == 'pc' and not is_rgb
+    known = lambda k: v.get(k) not in (None, 'unknown')
+    same = ''.join([',setparams=range=pc' if full else '' if known('color_range') else ',setparams=range=unknown',
+                    '' if known('color_space') else ',setparams=colorspace=unknown'])
     first = 2 if a.modo == 'abertura' else 1
     cur = '[base]'
     edge = (0, 0, 0) if color[0] * 0.2126 + color[1] * 0.7152 + color[2] * 0.0722 >= 100 else (255, 255, 255)   # contorno que contrasta
@@ -458,10 +463,10 @@ def main():
         lw = even(min(limit, max(width(l, font, blocks[0][1]) for l in blocks[0][0])))
         lh = even(max(4, side * 0.007))
         ly = top + blocks[0][2] * len(blocks[0][0]) + gap * 0.4
-        chain += ("color=c=0x%02X%02X%02X:s=%dx%d:r=%s:d=%.3f,format=gbrp,scale=out_color_matrix=%s:out_range=tv,format=yuva420p,"
+        chain += ("color=c=0x%02X%02X%02X:s=%dx%d:r=%s:d=%.3f,format=gbrp,scale=out_color_matrix=%s:out_range=%s,format=yuva420p%s,"
                   "setpts=PTS-STARTPTS+%.3f/TB,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='255*lte(abs(X-W/2),W/2*%s)*%s'[ln];"
                   "[base][ln]overlay=x=(W-w)/2:y=%d:eof_action=pass[l0];"
-                  % (accent + (lw, lh, rate, t1 + leave - t0, matrix, t0, ease_in(0, 'T'), ease_out('T'), ly)))
+                  % (accent + (lw, lh, rate, t1 + leave - t0, matrix, 'pc' if full else 'tv', same, t0, ease_in(0, 'T'), ease_out('T'), ly)))
         cur = '[l0]'
     for i, (lines, size, step, delay) in enumerate(blocks):
         border = 0 if a.modo == 'abertura' else max(2, size // 18)
@@ -483,10 +488,10 @@ def main():
             pw, ph, bl = layer_png(png, lines, font, size, step, color, border, shadow, edge)
             pngs.append(png)
             inputs += ['-loop', '1', '-framerate', rate, '-t', '%.3f' % (t1 + leave - t0 - delay), '-i', png]
-            chain += ("[%d:v]scale=out_color_matrix=%s:out_range=tv,format=yuva420p,setpts=PTS-STARTPTS+%.3f/TB,"
+            chain += ("[%d:v]scale=out_color_matrix=%s:out_range=%s,format=yuva420p%s,setpts=PTS-STARTPTS+%.3f/TB,"
                       "geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='alpha(X,Y)*%s*%s'[p%d];"
                       "%s[p%d]overlay=x=(W-w)/2:y='%.1f+%d*(1-%s)':eof_action=pass[t%d];"
-                      % (first + i, matrix, t0 + delay, ease_in(delay, 'T'), ease_out('T'), i,
+                      % (first + i, matrix, 'pc' if full else 'tv', same, t0 + delay, ease_in(delay, 'T'), ease_out('T'), i,
                          cur, i, y0 + size * 0.95 - bl, slide, ease_in(delay), i))
         cur = '[t%d]' % i
         y0 += step * len(lines) + (gap if i == 0 else 0)

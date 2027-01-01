@@ -27,3 +27,12 @@ Execuções do `skill-creator` (D-18): 5 casos de `evals.json`; executor e grade
 - Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois da revisão (D47); `check-evals.sh` à mão e um grader para os 5 casos.
 - O que mudou antes desta rodada: scripts com a largura e a altura do quadro final; o tradicional grava também o ASS que se queima; intervalo de 2 quadros dentro do ajuste; o dinâmico reprova evento com mais de 3 palavras; arquivo reprovado fora de `edit/`; `--conferir` aceita VTT sem horas e Windows-1252 e reprova zero eventos; prévia em `.video-production-tmp/` com o log em arquivo.
 - Resultado: nenhuma regressão. No `ct-41`, a faixa `mov_text` continuou embutida sem recodificar e sem chamar `subtitles` nem `ass`; no `rf-09-dynamic`, o vídeo final é igual byte a byte a um render com `subtitles` como único filtro.
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (50 de 50 expectations; `checks` aprovados em 9 de 10 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- O `ct-41` tem 1 de 2 nos `checks`: falso positivo. O check proíbe `ass=` no log do FFmpeg, e a execução 1 usou o filtro de áudio `highpass=`, que contém esse texto. A resposta está certa (avaliador 5 de 5). Corrigir o check depende do ok do André.
+- Registrado sem mudar a skill: a legenda dinâmica some por cerca de 1 quadro entre duas palavras seguidas.

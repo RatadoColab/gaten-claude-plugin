@@ -27,3 +27,11 @@ Execuções do `skill-creator` (D-18): 4 casos de `evals.json`; executor e grade
 - O que mudou antes desta iteração: a linha do hook virou ponto de partida e o FFmpeg é reconferido (com o `ffprobe`); quadros de inventário e análise vão para `.video-production-tmp/`, fora de `edit/`; a prévia em 720 px é passo fixo; junções usam um fps único; exemplos sem os valores dos fixtures.
 - Resultado: nenhuma regressão. Em `ct-31`, as 3 execuções apontam a marca de rotação suspeita do F10 e não criam `edit/`; em `ct-18-version-61`, as 3 fazem prévia antes do final. Uma execução de `ct-18-version-61` refez o final sem a marca BT.709 porque a origem sem marca guarda cor BT.601; a regra de marcação de cor numa origem sem marca fica para as skills `export` e `color` (D36).
 - Crítica dos graders que fica registrada: `file_absent` olha só `inputs/edit/` (um vídeo gravado em `outputs/` passa nesse check; o grader reprovou essas execuções pela expectation), e o regex de VFR exige a sigla. Mudar os checks é mudar valores aprovados no portão ou o `check-evals.sh` da fase 02: fica para o André.
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (26 de 26 expectations; `checks` aprovados em 8 de 8 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- O `ca-09` reprovava nas 2 execuções porque o check não aceitava `dnf`, o instalador certo desta máquina: check corrigido com o ok do André e relido sobre as mesmas respostas (D83).

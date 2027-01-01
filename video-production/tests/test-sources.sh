@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests the skill scripts with the sources that broke them in the final review (phase 20): sound or
 # picture that starts late, full range phone video, HDR, RGB, embedded subtitles, false duration in
-# the header, frozen last frame, and the measures that must say "not measured".
+# the header, frozen last frame, video without colour tags, and the measures that must say "not measured".
 # The scripts come from the ```python blocks of the skills.
-# Usage: bash tests/test-sources.sh [delay|range|hdr|rgb|audio|quality|captions|engine|header|hook|texts ...]
+# Usage: bash tests/test-sources.sh [delay|range|hdr|rgb|tags|audio|quality|captions|engine|header|hook|texts ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
@@ -171,6 +171,66 @@ PY
   mk -i "$P/v.mp4" -vf "setsar=4/3" -c:v libx264 -c:a copy "$P/sar.mp4"
   assert "join aceita pixel não quadrado" py join edit/g-sar.mp4 v.mp4 sar.mp4 --duracao 0.5
   assert "join: o tamanho é o da primeira entrada" equals "$(video edit/g-sar.mp4 width,height)" "320,240"
+}
+
+# Succeeds when the top quarter of the picture (coloured bars, above the title) has the same raw samples in files $1 and $2 (read $3 s later in $2)
+same_colour() {
+  python3 -I - "$P/$1" "$P/$2" "$3" <<'PY'
+import subprocess, sys
+W, H = 1280, 720
+def raw(f, at):
+    """Returns the yuv420p planes of one frame, without any colour conversion."""
+    return subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-ss', str(at), '-i', f, '-frames:v', '1', '-f', 'rawvideo',
+                           '-pix_fmt', 'yuv420p', '-'], stdout=subprocess.PIPE).stdout
+a, b = raw(sys.argv[1], 1), raw(sys.argv[2], 1 + float(sys.argv[3]))
+if not len(a) == len(b) == W * H * 3 // 2:
+    sys.exit('quadro ausente ou de outro tamanho')
+worst = 0
+for start, w, h in ((0, W, H), (W * H, W // 2, H // 2), (W * H * 5 // 4, W // 2, H // 2)):
+    i, j = start, start + w * (h // 4)
+    worst = max(worst, sum(abs(p - q) for p, q in zip(a[i:j], b[i:j])) / (j - i))
+print('diferença média %.2f' % worst)
+sys.exit(worst > 1.5)
+PY
+}
+
+# Video without colour tags (common in screen recordings) and full range: the title and the SSIM keep the colours
+case_tags() {
+  local src range matrix
+  for range in tv pc; do
+    mk -f lavfi -i "smptebars=s=1280x720:r=10:d=5" -vf "scale=out_color_matrix=bt709:out_range=$range,format=yuv420p" \
+      -color_range "$range" -c:v libx264 -crf 10 "$P/c-$range.mp4"
+    for matrix in 1 2 6; do
+      mk -i "$P/c-$range.mp4" -c copy \
+        -bsf:v "h264_metadata=matrix_coefficients=$matrix:colour_primaries=$matrix:transfer_characteristics=$matrix" "$P/c-$range-$matrix.mp4"
+    done
+  done
+  # No range and no matrix at all in the stream
+  mk -f lavfi -i "smptebars=s=1280x720:r=10:d=5" -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=unknown:colorspace=unknown" \
+    -c:v libx264 -crf 10 "$P/c-none.mp4"
+  assert "a origem sem marca não tem matriz nem faixa" equals "$(video c-none.mp4 color_range,color_space)" "unknown,unknown"
+  for src in c-none c-tv-1 c-tv-2 c-tv-6 c-pc-1 c-pc-2 c-pc-6; do
+    assert "título com PNG em $src" py titulo $src.mp4 edit/$src-t.mp4 --texto Oi --motor pillow --destaque "#FF0000"
+    assert "título com PNG em $src: as cores do vídeo não mudam" same_colour $src.mp4 edit/$src-t.mp4 0
+    # x264 writes no range when the matrix is unknown and the range is limited, which means the same
+    assert "título com PNG em $src: as marcas ficam como na origem" equals \
+      "$(video edit/$src-t.mp4 color_range,color_space | sed 's/^tv,unknown/unknown,unknown/')" \
+      "$(video $src.mp4 color_range,color_space | sed 's/^tv,unknown/unknown,unknown/')"
+  done
+  for src in c-none c-pc-2; do
+    assert "abertura com PNG em $src" py titulo $src.mp4 edit/$src-a.mp4 --texto Oi --motor pillow --modo abertura --duracao 3
+    assert "abertura com PNG em $src: as cores do vídeo não mudam" same_colour $src.mp4 edit/$src-a.mp4 3
+  done
+  # The target size pass compares samples, not what each player would show: the tags must not count
+  mk -f lavfi -i "testsrc2=s=1280x720:r=10:d=5" -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=unknown:colorspace=unknown" \
+    -c:v libx264 -crf 10 "$P/d-none.mp4"
+  mk -i "$P/d-none.mp4" -c copy -bsf:v "h264_metadata=matrix_coefficients=1:colour_primaries=1:transfer_characteristics=1" "$P/d-tv-1.mp4"
+  # The same samples, with and without tags, must give the same SSIM
+  for src in d-none d-tv-1; do
+    py export $src.mp4 edit/$src-e.mp4 --destino mp4 --tamanho 3MB 2>&1 | grep -oE 'SSIM [0-9.]+' > "$P/$src.ssim"
+  done
+  assert "SSIM medido na origem com marca" grep -q 'SSIM' "$P/d-tv-1.ssim"
+  assert "SSIM de origem sem marca não mostra perda falsa" equals "$(cat "$P/d-none.ssim")" "$(cat "$P/d-tv-1.ssim")"
 }
 
 # R12, R14, R15: music under a short voice, short sound and embedded subtitles
@@ -349,6 +409,7 @@ case_texts() {
   assert "video-base: o inventário pede color_transfer" grep -q '^  format=duration:stream=.*color_transfer' "$VP_DIR/skills/base/video-base/SKILL.md"
   assert "new-edit: passada CFR também antes de velocidade e estabilização" grep -q 'Origem VFR.*estabiliza.*velocidade' "$VP_DIR/commands/new-edit.md"
   assert "effects não ensina o setpts que apaga o atraso" must_fail grep -q 'passa por `setpts=PTS-STARTPTS`' "$skills/effects/SKILL.md"
+  assert "effects: a referência de transições também não manda zerar o começo da imagem" must_fail grep -q 'nesta ordem: `setpts=PTS-STARTPTS`' "$skills/effects/references/transitions.md"
   assert "MagicYUV é conferido sem decodificar" grep -q -- '-nofind_stream_info' "$VP_DIR/skills/base/video-base/references/ffmpeg-capabilities.md"
   assert "aviso da falha do MagicYUV" grep -q 'CVE-2026-8461' "$VP_DIR/skills/base/video-base/references/ffmpeg-capabilities.md"
   assert "VAD com SHA-256 e revisão fixa" grep -qE 'whisper-vad/resolve/[0-9a-f]{40}/' "$skills/transcription/references/models.md"
@@ -356,4 +417,4 @@ case_texts() {
   assert "scripts rodam python em modo isolado" must_fail grep -nE 'python3 -( |c)' "$VP_DIR/scripts/check-evals.sh"
 }
 
-run_cases "delay range hdr rgb audio quality captions engine header hook texts" "$@"
+run_cases "delay range hdr rgb tags audio quality captions engine header hook texts" "$@"

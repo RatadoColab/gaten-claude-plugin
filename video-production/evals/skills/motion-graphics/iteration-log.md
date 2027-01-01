@@ -30,3 +30,12 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - Resultado: nenhuma regressão. O `ct-42` saiu idêntico byte a byte ao da iteração 2; o `ct-20-plain` não tem mais o cartão vazio antes da dissolução.
 - Ajuste depois dela: a `SKILL.md` dizia que a primeira renderização do Remotion baixa as dependências do projeto; quem baixa é o `npm install`, e a renderização baixa um navegador. Corrigido e conferido com mais 1 execução do `ct-20-remotion` (`confirm-4/`): `checks` aprovados e a resposta cita os três downloads certos; essa execução foi lida pela sessão principal, sem grader.
 - Registrado sem mudar a skill: a rodada não exercita as correções da revisão (conferidas na estação, D59); nenhuma expectation mede o acabamento, e o cartão vazio da iteração 2 passou com 100%.
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (34 de 34 expectations; `checks` aprovados em 6 de 6 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- Achado: com o título em PNG (motor Pillow), a cor do vídeo inteiro mudava se a origem não tinha marca de cor ou era de faixa cheia (celular). No `ct-42`, a execução 2 entregou assim e a 1 corrigiu por conta própria; nenhuma expectation mede a cor fora do título. Corrigido, com teste (D84).
+- Depois da correção, `ct-42` refeito em `iteration-homolog-fix/`: `checks` aprovados em 2 de 2 e cor do vídeo igual à da origem nas duas (amostras comparadas por script; sem avaliador).

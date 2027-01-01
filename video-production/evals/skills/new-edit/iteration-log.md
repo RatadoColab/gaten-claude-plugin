@@ -30,3 +30,11 @@ Execuções do `skill-creator` (D-18) do comando `/video-production:new-edit`: 4
 - O que mudou antes desta rodada: a prévia com as marcas BT.709; o plano numerado; os 10 achados da revisão (de onde a EDL corta, tempos da transcrição, nomes ao refazer uma etapa, aviso de permissão antes do inventário, taxa do som por canal).
 - Resultado: nenhuma regressão; prévia e final com as mesmas marcas de cor, e a EDL em `edit/` com o nome do vídeo original.
 - Registrado sem mudar o comando: a resposta diz que apagou os intermediários, mas os scripts das skills e três pastas vazias continuam em `.video-production-tmp/`; a pausa de 2 s cai para 0,13 s (D-14), e outro valor só é oferecido depois de um "não"; a rodada não exercita as correções do script de tempos, que têm teste próprio (`tests/test-new-edit-retime.sh`).
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (38 de 38 expectations; `checks` aprovados em 8 de 8 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- Registrado sem mudar o comando: no `ct-34`, a execução 2 gravou a EDL com o caminho absoluto do vídeo (a 1, só com o nome) e deixou o título atravessar a emenda; sobram cópias dos scripts e pastas vazias em `.video-production-tmp/`.

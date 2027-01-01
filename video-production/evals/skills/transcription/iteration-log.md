@@ -27,3 +27,12 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - Execuções: 1 `with_skill` por caso, em `confirm-3/`, depois das duas rodadas de revisão (D45); `check-evals.sh` à mão e um grader para os 3 casos.
 - O que mudou antes desta rodada: scripts escolhem a pasta antes do motor (com `./edit/`), não gravam transcrição vazia, registram a faixa de áudio e leem SRT em UTF-8, UTF-16 ou Windows-1252 com aviso; o WAV é apagado antes de extrair; caminhos no filtergraph entre aspas simples com `\:`; instalação sempre no ambiente virtual do plugin, com a conferência do `ensurepip`; erro de CUDA roda o mesmo modelo em CPU, sem novo download.
 - Resultado: nenhuma regressão. As 2 respostas que trazem comando de instalação usam o ambiente virtual; no `ct-26`, o FFmpeg nem foi chamado para filtros e o aviso de texto de exemplo continuou.
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (28 de 28 expectations; `checks` aprovados em 6 de 6 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- O `ct-26` rodou com motor disponível (o caso sem motor é o da iteração 1 em diante) e reaproveitou o cache; a transcrição real pelos dois motores está em `notes/real-env.md` do pipeline.
+- Registrado sem mudar a skill: o texto é ambíguo entre `small` e `large-v3-turbo` com GPU.

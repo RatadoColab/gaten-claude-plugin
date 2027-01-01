@@ -834,3 +834,12 @@ Pontos a validar com o André no portão:
 - Opções: A) aceitar `dnf`; B) deixar o caso reprovado nesta máquina.
 - Decisão: A, do André. O check continua exigindo um comando de instalação. A tabela de instalação da `video-base` ganha AlmaLinux, Rocky, RHEL e CentOS Stream. As 2 execuções não são refeitas: o check é relido sobre as mesmas respostas.
 - Arquivos afetados: `evals/skills/video-base/evals.json`, `tests/test-evals-values.sh`, `video-base/references/ffmpeg-capabilities.md`.
+
+## D84 — Cor do vídeo com título em PNG e SSIM sem marca de cor
+- Data: 2026-12-31
+- Origem: iteração `homolog` (avaliadores de `motion-graphics`, `export` e `effects`)
+- Descrição: no `titulo.py` com motor Pillow, o `overlay` convertia a cor do vídeo inteiro quando a origem não tinha marca de cor ou era de faixa cheia, mesmo marcada (celular). No `export.py`, o SSIM do tamanho-alvo saía baixo sem perda em origem sem marca. `transitions.md` mandava usar o `setpts` que o `join.py` já não usa.
+- Decisão: o PNG e o traço entram com a mesma marca e a mesma faixa da origem; o SSIM compara as amostras sem marca de matriz; texto alinhado ao script. Varredura: `hide`, `reframe`, `speed`, `join`, `render_edl` e `lut` dão pixels iguais com e sem marca; as receitas de logo e do `pillow.md` não mudam a cor do vídeo.
+- achado → teste: `tests/test-sources.sh tags` e `texts`, que falhavam antes da correção, no 8.1.4 e no 7.1.6.
+- Registrado: no 7.1.6, `test-fixtures.sh` dá 5 falhas de geração determinística quando os fixtures do disco vieram de outra versão; duas gerações seguidas no 7.1.6 são idênticas.
+- Arquivos afetados: `motion-graphics/references/drawtext.md`, `export/references/presets.md`, `effects/references/transitions.md`, `tests/test-sources.sh`.

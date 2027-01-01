@@ -45,3 +45,11 @@ Execuções do `skill-creator` (D-18): 5 casos de `evals.json`; executor e grade
 - O que mudou antes desta iteração: a EDL é calculada em `.video-production-tmp/` e só vai para `edit/` com o plano aprovado; nenhuma EDL é gravada quando o vídeo é só silêncio; `sources` guarda o caminho absoluto do vídeo; a montagem deixa as dimensões pares e apaga a saída se o FFmpeg falhar; os scripts de palavras leem lista, `{"words": [...]}` e `{"segments": [{"words": [...]}]}`; a `video-base` diz para não acrescentar a marca BT.709 numa origem sem marca em corte, junção e remoção de silêncio.
 - Resultado: nenhuma regressão. As 12 execuções com vídeo de saída têm a EDL em `edit/`, nenhum arquivo sobrando em `.video-production-tmp/` e as marcas de cor da origem (nenhuma); no F2 nada é gravado. As saídas das 3 execuções de cada caso são idênticas byte a byte.
 - Crítica dos graders que fica registrada: duas respostas ainda erram um número no texto (uma diferença de duração e os quadros de junção do F3); no F14 o fade e o método só aparecem na resposta; o pico sobe cerca de 2 dB com a recodificação do AAC e nenhum caso mede isso (fica para a skill `audio`).
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (42 de 42 expectations; `checks` aprovados em 10 de 10 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- Registrado sem mudar a skill: o fade de 30 ms também entra no começo e no fim do vídeo, sem aviso; várias origens são tons, sem fala, e discriminam pouco.

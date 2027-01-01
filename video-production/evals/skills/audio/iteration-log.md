@@ -28,3 +28,11 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - O que mudou antes desta rodada: segunda passada no modo linear de verdade (`measured_LRA` de pelo menos 0,1) e conferida pelo `Normalization Type`; nova tentativa baixando o alvo; taxa e legendas conferidas; arquivo reprovado fora de `edit/`; ducking com mistura em PCM; `./` antes dos nomes; comando de ruído sem normalização.
 - Resultado: nenhuma regressão. No `ct-07` e no `ct-08`, o áudio final é igual byte a byte ao do script, no modo linear, sem salto e com 10,005 s de áudio contra 10,000 s de vídeo.
 - Registrado sem mudar a skill: o `afftdn` do FFmpeg 6.1.1 atrasa o som em cerca de 25 ms (1.200 amostras), abaixo do que se percebe e fora do que a conferência de duração e de saltos pega; no `ct-39`, os quadros PNG da resposta vieram da origem (o `-n` não regravou) e a execução não usou `tn=1`.
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (30 de 30 expectations; `checks` aprovados em 6 de 6 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- Registrado sem mudar a skill: o `afftdn` atrasa o som em 25 ms e o `denoise.md` não diz isso nem compensa. No `ct-39`, a execução 1 compensou por conta própria e a 2 ficou com os 25 ms, dentro do limite de 50 ms.

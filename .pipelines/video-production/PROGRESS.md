@@ -4,7 +4,7 @@
 
 - Etapa: 2 — Execução. Fases 01 a 19 concluídas (a 19 em 2026-12-31, com CT-23 e CT-32 não exercitados, D76).
 - Fase em andamento: 20 (assistida), aberta em 2026-12-31. Pré-voo e decisões do André feitos (D77, D78).
-- Próximo passo exato: continuar a iteração `homolog` (D78), um lote por skill. Feitos: `video-base` (26/26; `ca-09` com `dnf` aceito no check, D83), `cutting` (42/42), `color` (30/30); da `transcription`, `ct-26` e `rf-08-no-engine` rodados, sem avaliação. Faltam: `ct-18-whisper`, `audio`, `quality`, `captions`, `effects`, `export`, `motion-graphics` e `new-edit`. Uma execução está feita quando existe `run-K/outputs/response.md`; avaliada, quando existe `run-K/grading.json`. A cada lote, medir o limite de 5 horas com `claude -p "/usage"`; em 98%, parar e esperar a renovação (pedido do André). Depois `homolog-repeat` do `export ct-12`, CT-26 com motor, dados adversariais, vídeos reais de `/tmp/video-edit` (com o André) e a tabela "Baselines" do `CLAUDE.md` do plugin. Revisões encerradas (`notes/release-review-20.md`). FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`.
+- Próximo passo exato: iteração `homolog` concluída (11 skills, 388 de 388 expectations; defeitos corrigidos na D84; `ct-42` e `ct-14` refeitos; nome repetido conferido). Depende do André: ok para o check do `ct-41` (`ass=` casa com `highpass=`). Faltam: dados adversariais, vídeos reais de `/tmp/video-edit` (com o André), matriz sem `pendente`, provas da fase e fechamento. A cada lote, medir o limite de 5 horas com `claude -p "/usage"`; em 98%, parar e esperar a renovação (pedido do André). FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 20 | Iteração `homolog` (82 execuções, 2 por caso) avaliada; cor do título em PNG e SSIM sem marca corrigidos (D84) | 41 de 42 casos nos checks (`ct-41`: falso positivo); suíte verde no 8.1.4 | Ok do check do `ct-41`; dados adversariais |
 | 2026-12-31 | 20 | `release-review` (pronta com ressalvas) e segunda rodada do `/code-review` (10 achados, 6 das próprias correções), corrigidos (D82) | suíte verde no 8.1.4; testes de vídeo verdes no 7.1.6 | Iteração `homolog` |
 | 2026-12-31 | 20 | `/security-review`: 1 alto (etiqueta do vídeo injetava filtros no `loudnorm`), reproduzido e corrigido, com varredura (D81) | suíte verde | `release-review` (confirmar o escopo com o André) |
 | 2026-12-31 | 20 | R1 a R19, S1 a S8, P-014, P-016 e P-017 corrigidos (D79, D80); `test-sources.sh` novo, que falha em `065bc2c` | 20 suítes verdes no 8.1.4; `test-sources.sh` também no 7.1.6 | `/security-review` e `release-review` |

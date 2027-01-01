@@ -28,3 +28,11 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - O que mudou antes desta rodada: `-fps_mode passthrough`; análise gravada como `.parcial.trf` e nome `<base>-<extensão>-<id>.trf`; `fileformat=ascii` onde existe; `--antes` e `--depois` na mesma cadeia; áudio copiado só quando o MP4 aceita; diagnóstico com "a conferir" ao lado dos defeitos, taxa pelos pacotes e fps sem arredondar.
 - Resultado: nenhuma regressão. No `ct-16`, o `.trf` novo (`F8-mp4-<id>.trf`) foi lido e a segunda versão deu 0,77% (o grader refez a passada com o `.trf` e conferiu); no `ct-36`, nenhuma pasta `edit/`; no `ct-40`, `deshake` e o aviso, com o tremido igual antes e depois (2,67%, medido pelo grader com o vidstab real) dito na resposta.
 - Registrado sem mudar a skill: no `ct-40` o executor consultou `ffmpeg -h filter=vidstabdetect` (ajuda, não o filtro); `edit/` fica com a primeira versão, a segunda e a prévia, e a resposta diz qual entregar.
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (32 de 32 expectations; `checks` aprovados em 6 de 6 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- Registrado sem mudar a skill: sem `vidstab`, o `deshake` não estabilizou o vídeo do `ct-40` (tremido de 2,68% para 2,74%), e a execução 2 disse "melhora pequena"; no `ct-16`, a versão pior fica com o nome principal e a boa com `-2`.

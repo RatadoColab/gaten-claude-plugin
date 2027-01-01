@@ -470,8 +470,9 @@ def main():
         problems.append('%d bytes, acima do alvo de %d' % (os.path.getsize(tmp), target))
     size = os.path.getsize(tmp)
     if vbr and not problems:
+        # As duas sem marca de matriz: com marcas diferentes o FFmpeg converteria uma delas e o SSIM cairia sem perda nenhuma
         rc, _, err = run(['ffmpeg', '-nostdin', '-hide_banner', '-i', tmp] + inp + ['-i', src, '-lavfi',
-                          '[1:v:0]%s,scale=%d:%d:flags=lanczos,format=yuv420p[r];[0:v:0]format=yuv420p[o];[o][r]ssim' % (
+                          '[1:v:0]%s,scale=%d:%d:flags=lanczos,format=yuv420p,setparams=colorspace=unknown[r];[0:v:0]format=yuv420p,setparams=colorspace=unknown[o];[o][r]ssim' % (
                               ','.join(vf + (['fps=' + FPS_EXATO.get(fps, '%g' % fps)] if vfr else [])) or 'null', ow, oh),
                           '-f', 'null', '-'])
         m = re.findall(r'SSIM .*All:([0-9.]+)', err)   # a última: as etiquetas do vídeo vêm antes no log

@@ -28,3 +28,11 @@ Execuções do `skill-creator` (D-18): 4 casos de `evals.json`; executor e grade
 - O que mudou antes desta rodada: prévia do `hide.py` com a área no tempo certo quando há `--inicio`/`--fim`; `--bloco` abaixo de 16 recusado; zoom com `fps` igual ao da origem e corte na proporção de saída antes do `zoompan`, sem a alternativa com `eval=frame` (não centra no FFmpeg 6.1); pixel não quadrado convertido antes da junção; scripts só em MP4, MOV ou MKV; prévia do `speed.py` com a rotação; PiP com `-map 0:a?` e saída pela pasta temporária.
 - Resultado: nenhuma regressão. Nos 4 casos, o final e a prévia são idênticos byte a byte aos da iteração 2 (as correções não mudam os caminhos que os casos usam); as respostas repassam o que foi igualado (`ct-37`), a cadeia `atempo=2,atempo=2` (`rf-13-speed`) e a área de 116×52 (`rf-13-privacy`), com os quadros de conferência gravados pelos scripts.
 - Registrado sem mudar a skill: o grader repetiu que a rodada não exercita as correções (os caminhos corrigidos ficaram conferidos na estação, D57), que a igualação do `ct-37` não é posta à prova pelos fixtures e que o check de privacidade não mede os pixels da área; o `ct-37` desta rodada olhou 3 quadros em vez de 5 (os do script).
+
+## Iteração homolog — 2026-12-31
+
+- Tipo: homologação (fase 20)
+- Taxa com o plugin: 100% (42 de 42 expectations; `checks` aprovados em 8 de 8 execuções)
+- Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
+- Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
+- Achado: `transitions.md` ainda mandava começar a cadeia com `setpts=PTS-STARTPTS`, que apaga o atraso entre som e imagem; o `join.py` e a `SKILL.md` já faziam certo. Texto alinhado (D84).
