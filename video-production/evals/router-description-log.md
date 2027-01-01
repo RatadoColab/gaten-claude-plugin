@@ -12,7 +12,7 @@
 
 Nenhuma consulta negativa disparou nas 3 iterações.
 
-A baixa revocação não reflete o plugin instalado: o `claude plugin eval`, com o plugin carregado, deu 27/27 positivos e 0/9 negativos (`.pipelines/video-production/notes/router-eval-16.json`). Hipótese não confirmada: o `run_loop` só conta o disparo quando a primeira ferramenta é `Skill` ou `Read`, e roda numa pasta sem os vídeos citados.
+A baixa revocação não reflete o plugin instalado: o `claude plugin eval`, com o plugin carregado, deu 27/27 positivos e 0/9 negativos (`.pipelines/history/2027-01-01-video-production/notes/router-eval-16.json`). Hipótese não confirmada: o `run_loop` só conta o disparo quando a primeira ferramenta é `Skill` ou `Read`, e roda numa pasta sem os vídeos citados.
 
 ## Versão escolhida
 

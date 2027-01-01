@@ -1,6 +1,6 @@
 # video-production Plugin — Contexto Local
 
-Plugin do Claude Code para editar vídeos com o FFmpeg da máquina do usuário, voltado a quem não é editor. Copia a arquitetura do `fullstack-development` (um router registrado, skills lidas por caminho), não o conteúdo. Uso e instalação: `README.md`. Spec: `.claude/specs/video-production.md`, na raiz do repositório; histórico das decisões (`D<n>`) e pendências (`P-NNN`): `.pipelines/video-production/`.
+Plugin do Claude Code para editar vídeos com o FFmpeg da máquina do usuário, voltado a quem não é editor. Copia a arquitetura do `fullstack-development` (um router registrado, skills lidas por caminho), não o conteúdo. Uso e instalação: `README.md`. Spec: `.claude/specs/video-production.md`, na raiz do repositório; histórico das decisões (`D<n>`) e pendências (`P-NNN`): `.pipelines/history/2027-01-01-video-production/`.
 
 ## Estrutura
 
@@ -118,7 +118,7 @@ Taxa de `expectations` aprovadas pelo grader, com o plugin (iteração `homolog`
 - Cada release ganha uma entrada no `CHANGELOG.md` (Keep a Changelog) com a data e o link da tag no rodapé.
 - Tag no formato `video-production--v<versão>`, o que `claude plugin tag video-production` cria (D-20). Rodar antes com `--dry-run`.
 - O plugin também aparece no `marketplace.json` e no `README.md` da raiz do repositório.
-- Pendências do repositório são issues do GitHub; as do pipeline em andamento ficam em `.pipelines/video-production/PENDING.md` até o fechamento.
+- Pendências do repositório são issues do GitHub; as do pipeline que criou o plugin estão em `.pipelines/history/2027-01-01-video-production/PENDING.md`, com o destino de cada uma.
 
 ## Autores
 

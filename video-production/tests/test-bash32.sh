@@ -38,7 +38,7 @@ bash32_clean() {
 
 # Every shell script of the plugin and of the pipeline tools, except this file (it lists the patterns)
 scripts() {
-  find "$VP_DIR" "$REPO_ROOT/.pipelines/video-production/tools" -name '*.sh' -type f 2>/dev/null \
+  find "$VP_DIR" "$REPO_ROOT/.pipelines/history/2027-01-01-video-production/tools" -name '*.sh' -type f 2>/dev/null \
     | grep -v '/tests/test-bash32\.sh$' | LC_ALL=C sort
 }
 

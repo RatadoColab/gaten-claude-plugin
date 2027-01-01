@@ -1,7 +1,7 @@
 # Plugin video-production — skills de edição de vídeo para o Claude Code
 
 > Spec de feature no formato de `fullstack-development/skills/domains/spec-writing/references/spec-template.md`.
-> Estado: **revisada** (revisão independente pelo `spec-dev` em modo revisão, 2026-12-22; alterações aceitas aplicadas — ver "Histórico da revisão"). Emendada no portão do pipeline PTP `.pipelines/video-production/` em 2026-12-22 — ver "Emendas do pipeline PTP".
+> Estado: **revisada** (revisão independente pelo `spec-dev` em modo revisão, 2026-12-22; alterações aceitas aplicadas — ver "Histórico da revisão"). Emendada no portão do pipeline PTP `.pipelines/history/2027-01-01-video-production/` em 2026-12-22 — ver "Emendas do pipeline PTP".
 > Autor da demanda: André Proto · Data: 2026-12-22 · Branch: `feature/video-production` (a partir de `develop`).
 > Esta spec não implementa nada: descreve o que o plugin deve conter e como verificar que ficou pronto.
 
@@ -51,7 +51,7 @@ Consultas feitas em 2026-12-22.
 - D-7: Idioma das skills: **português** no corpo, exemplos e mensagens; `description` em inglês nas skills base/domínio e em português no router, como no `fullstack-development` — origem: premissa com default.
 - D-8: Público-alvo de conteúdo: gravações de tela e tutoriais, vídeos institucionais com fala e cortes verticais para redes sociais. Cor de cinema e entrega broadcast ficam como referência curta — origem: premissa com default (confirmar com o usuário).
 - D-9: Versão inicial `0.1.0`, sem bump do `fullstack-development` — origem: premissa com default.
-- D-10: **Uma spec, três entregas** (cada uma em PR próprio para a `develop`, fechando com seus CTs): **A** esqueleto, router, hooks, scripts e `video-base`; **B** `cutting`, `transcription`, `captions`, `audio`, `quality`, `export`; **C** `color`, `effects`, `motion-graphics`, comando `new-edit`, disparo do router e documentação final. Dividir em três specs ou usar o pipeline PTP fica como alternativa para o usuário decidir — origem: premissa com default, a partir da revisão (atomicidade, `spec-writing/SKILL.md:48`). **Emenda 2026-12-22 (D1 do pipeline):** o usuário escolheu o pipeline PTP (`.pipelines/video-production/`): branch única `feature/video-production`, as entregas A, B e C viram pontos de revisão, e um único PR para a `develop` no fim.
+- D-10: **Uma spec, três entregas** (cada uma em PR próprio para a `develop`, fechando com seus CTs): **A** esqueleto, router, hooks, scripts e `video-base`; **B** `cutting`, `transcription`, `captions`, `audio`, `quality`, `export`; **C** `color`, `effects`, `motion-graphics`, comando `new-edit`, disparo do router e documentação final. Dividir em três specs ou usar o pipeline PTP fica como alternativa para o usuário decidir — origem: premissa com default, a partir da revisão (atomicidade, `spec-writing/SKILL.md:48`). **Emenda 2026-12-22 (D1 do pipeline):** o usuário escolheu o pipeline PTP (`.pipelines/history/2027-01-01-video-production/`): branch única `feature/video-production`, as entregas A, B e C viram pontos de revisão, e um único PR para a `develop` no fim.
 - D-11: **Suporte ao FFmpeg por recurso, não só por versão.** Versão mínima suportada: **6.1** (a do `apt` no Ubuntu 24.04, para cortes, áudio, efeitos e exportação). Recomendada: **8.x ou 9.x**. Cada recurso que depende de biblioteca opcional na compilação é decidido pela presença do filtro ou encoder (`ffmpeg -hide_banner -filters` / `-encoders`), com alternativa declarada. A matriz fica em `skills/base/video-base/references/ffmpeg-capabilities.md`:
 
   | Recurso | Depende de | Como detectar | Alternativa |
@@ -416,7 +416,7 @@ Cenário CA-15 (D-13): montagem com muitos cortes sem estalos
 
 ## Emendas do pipeline PTP
 
-Aprovadas pelo usuário no portão de 2026-12-22 (detalhes e motivos em `.pipelines/video-production/PLAN.md`):
+Aprovadas pelo usuário no portão de 2026-12-22 (detalhes e motivos em `.pipelines/history/2027-01-01-video-production/PLAN.md`):
 - 2026-12-22 — D1: PTP no lugar de D-10 (branch única, PR único no fim).
 - 2026-12-22 — D3: CTs estáticos e de hooks em `video-production/tests/`.
 - 2026-12-22 — D5: CT-39 a CT-42 (recurso ausente por skill).
