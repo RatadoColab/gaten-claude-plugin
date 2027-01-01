@@ -24,8 +24,8 @@ Diretrizes para modelagem de dados, escrita de queries eficientes, gerenciamento
 
 ### 2.1 Convenções de nomenclatura
 
-- Chave primária: `id` — use `BIGINT UNSIGNED AUTO_INCREMENT` para tabelas de alta escrita; use `UUID` quando a geração de ID precisa ser distribuída ou quando o ID é exposto externamente.
-- Timestamps padrão: `date_creation`, `date_mod` com `DEFAULT CURRENT_TIMESTAMP` e `ON UPDATE CURRENT_TIMESTAMP`.
+- Chave primária: `id` — use inteiro sequencial para tabelas de alta escrita (`BIGINT UNSIGNED AUTO_INCREMENT` no MySQL; `BIGINT GENERATED ALWAYS AS IDENTITY` no PostgreSQL, em vez de `serial`); use `UUID` quando a geração de ID precisa ser distribuída ou quando o ID é exposto externamente — de preferência **UUIDv7**, ordenado por tempo (RFC 9562; `uuidv7()` nativo no PostgreSQL 18+), porque o v4 aleatório tem localidade ruim no índice.
+- Timestamps padrão: `date_creation`, `date_mod` com `DEFAULT CURRENT_TIMESTAMP`; `ON UPDATE CURRENT_TIMESTAMP` é do MySQL — no PostgreSQL, atualize `date_mod` por trigger `BEFORE UPDATE` ou na aplicação, e use `TIMESTAMPTZ`.
 - Soft delete: coluna `deleted_at DATETIME NULL DEFAULT NULL` — aplique apenas quando o histórico de exclusão é um requisito de negócio; evite em tabelas de alto volume onde o filtro `WHERE deleted_at IS NULL` degrada queries.
 
 ### 2.2 Normalização
@@ -57,10 +57,10 @@ Denormalize **somente quando houver evidência de gargalo de leitura**, não por
 | Tipo | Quando usar | Limitações |
 |---|---|---|
 | **B-Tree** (padrão) | Igualdade, intervalos, ordenação, prefixo de string | Não eficiente para dados com cardinalidade muito baixa (ex: booleanos) |
-| **Hash** | Igualdade exata com altíssima frequência | Não suporta range queries, ORDER BY ou LIKE |
+| **Hash** | Igualdade exata com altíssima frequência (PostgreSQL) | Sem range, ORDER BY, LIKE, unicidade ou multicoluna; o InnoDB (MySQL) só tem B-Tree |
 | **Composto** | Queries que filtram por múltiplas colunas juntas | A ordem das colunas importa; siga a regra do prefixo mais seletivo à esquerda |
-| **Parcial** | Subconjunto dos dados (ex: só registros ativos) | Só é usado quando a condição do índice é satisfeita |
-| **Covering** | Query busca todas as colunas pelo índice, sem acessar a tabela | Tamanho maior; custo de manutenção em writes |
+| **Parcial** | Subconjunto dos dados (ex: só registros ativos) | Só é usado quando a condição do índice é satisfeita; PostgreSQL sim, MySQL não tem `CREATE INDEX ... WHERE` |
+| **Covering** | Query busca todas as colunas pelo índice, sem acessar a tabela | Tamanho maior; custo de manutenção em writes. No PostgreSQL, colunas só lidas vão em `INCLUDE (...)`, fora da chave |
 
 ### 3.2 Regras práticas
 
@@ -72,12 +72,13 @@ Denormalize **somente quando houver evidência de gargalo de leitura**, não por
   - Em índices de cobertura (covering index), a coluna de maior cardinalidade à esquerda maximiza a eficiência de varredura
 
 - Prefira **partial indexes** para filtros com subconjunto previsível.
+- **Skip scan** (PostgreSQL 18+ e MySQL com `skip_scan` ligado por padrão) permite usar um índice composto sem filtro na primeira coluna quando ela tem poucos valores distintos; não dispensa a ordem certa das colunas.
 - Crie **covering indexes** quando uma query crítica precisa de poucas colunas (o planner satisfaz a query sem heap fetch).
 
 > Ver exemplos de partial index, covering index e índices compostos em [`references/indexing-patterns.sql`](references/indexing-patterns.sql).
 
 - Cada índice adicional degrada `INSERT`, `UPDATE` e `DELETE`. Em tabelas de alto volume de escrita, prefira poucos índices precisos a muitos genéricos.
-- Use `EXPLAIN`/`EXPLAIN ANALYZE` para verificar se o planner está usando o índice esperado e para detectar full table scans.
+- Use `EXPLAIN`/`EXPLAIN ANALYZE` para verificar se o planner está usando o índice esperado e para detectar full table scans (no PostgreSQL 18+, `EXPLAIN ANALYZE` já inclui `BUFFERS`).
 
 ### 3.3 Índices a evitar
 
@@ -94,6 +95,8 @@ Regras essenciais (detalhe completo, incluindo Expand-Contract e operações de 
 - Toda alteração de schema via migration versionada com `up`/`down` — nunca SQL manual em produção.
 - Migrations de schema e de dados em arquivos separados; teste em staging com volume equivalente ao de produção.
 - Breaking changes (renomear/remover coluna, `NOT NULL` em tabela grande): usar o padrão **Expand-Contract** (expand → migrate/backfill → contract em deploys separados).
+- Índice em tabela com tráfego: `CREATE INDEX CONCURRENTLY` no PostgreSQL (fora de transação; se falhar, deixa índice `INVALID` a remover) — o `CREATE INDEX` comum bloqueia escritas até terminar.
+- No PostgreSQL, defina `SET lock_timeout` na sessão da migration: DDL que não consegue o lock aborta em vez de esperar indefinidamente.
 - `DROP COLUMN`/`DROP TABLE` são irreversíveis — backup de ponto no tempo antes.
 
 ---
@@ -110,7 +113,7 @@ Regras essenciais (detalhe completo, incluindo Expand-Contract e operações de 
 
 - Selecione apenas as colunas necessárias: evite `SELECT *`.
 - Aplique `LIMIT` em todas as queries de listagem; nunca retorne conjuntos ilimitados ao usuário.
-- Prefira paginação por cursor (keyset pagination) a `OFFSET` em grandes datasets — OFFSET degrada linearmente; cursor mantém performance constante.
+- Prefira paginação por cursor (keyset pagination) a `OFFSET` em grandes datasets — OFFSET degrada linearmente; cursor mantém performance constante. A ordenação do cursor precisa ser determinística: se a coluna não for única, acrescente um desempate único (`ORDER BY created_at, id`).
 - Evite funções em colunas indexadas no `WHERE` — isso impede o uso do índice; prefira comparações em range.
 
 > Ver exemplos de paginação e funções em colunas indexadas em [`references/query-patterns.sql`](references/query-patterns.sql).
@@ -131,10 +134,11 @@ Regras essenciais (detalhe completo, incluindo Expand-Contract e operações de 
 
 | Nível | Protege contra | Overhead |
 |---|---|---|
-| `READ COMMITTED` | Dirty reads | Baixo — padrão seguro para a maioria dos casos |
-| `REPEATABLE READ` | Dirty + non-repeatable reads | Médio — padrão do MySQL/InnoDB |
+| `READ COMMITTED` | Dirty reads | Baixo — padrão do PostgreSQL e seguro para a maioria dos casos |
+| `REPEATABLE READ` | Dirty + non-repeatable reads (no PostgreSQL, também phantom reads) | Médio — padrão do MySQL/InnoDB |
 | `SERIALIZABLE` | Todas as anomalias | Alto — use apenas quando a correção é crítica |
 
+- No PostgreSQL, `REPEATABLE READ` e `SERIALIZABLE` podem falhar por serialização (SQLSTATE `40001`): a aplicação deve retentar a **transação inteira** desde o início.
 - Nunca faça chamadas HTTP, envio de e-mail ou operações de I/O dentro de uma transação aberta.
 - Trate rollbacks explicitamente em caso de erro — não deixe transações pendentes.
 
@@ -149,11 +153,17 @@ Regras essenciais (detalhe completo, incluindo Expand-Contract e operações de 
 
 > Ver padrão `FOR UPDATE` em ordem consistente em [`references/transaction-patterns.sql`](references/transaction-patterns.sql).
 
+### Pool de conexões
+
+- Pool pequeno e saturado rende mais que pool grande: comece em `(núcleos × 2) + discos efetivos` e ajuste com teste de carga.
+- Pooler em modo transação (ex.: PgBouncer `pool_mode = transaction`): não use estado de sessão (`SET`, tabelas temporárias, locks de sessão). Prepared statements do protocolo funcionam com `max_prepared_statements` > 0; `PREPARE` em SQL não.
+- No PostgreSQL, `idle_in_transaction_session_timeout` encerra sessões esquecidas com transação aberta, que seguram locks e impedem o vacuum.
+
 ---
 
 ## 7. Auditoria de Dados
 
-> Auditoria implementada via código da aplicação ou triggers no banco. Em plugins GLPI, todo acesso passa pelo `$DB` do framework (nunca configurar conexão própria) — ver `domains/glpi-10/SKILL.md` ou `domains/glpi-11/SKILL.md` (§Acesso ao Banco de Dados), conforme a versão-alvo.
+> Auditoria implementada via código da aplicação ou triggers no banco. Em plugins GLPI, todo acesso passa pelo `$DB` do framework (nunca configurar conexão própria) — ver `domains/glpi-10/SKILL.md` ou `domains/glpi-11/SKILL.md` (§Acesso ao Banco de Dados) ou `domains/glpi-12/SKILL.md` (§Controllers, Rotas Legadas e Banco de Dados), conforme a versão-alvo.
 
 Para rastrear quem alterou o quê e quando (além de `date_creation`/`date_mod`):
 
@@ -167,7 +177,7 @@ Para rastrear quem alterou o quê e quando (além de `date_creation`/`date_mod`)
 
 ## 8. Armadilhas de ORM
 
-- **N+1 queries:** ao iterar sobre uma coleção e carregar relacionamentos dentro do loop, o ORM dispara uma query por item. Use eager loading (`with()`, `include`, `joinedload`) para resolver.
+- **N+1 queries:** ao iterar sobre uma coleção e carregar relacionamentos dentro do loop, o ORM dispara uma query por item. Use eager loading (`with()`, `include`; no SQLAlchemy, `selectinload` para coleções e `joinedload` para many-to-one) e, onde o ORM permitir, faça o lazy load acidental falhar (`raiseload`/`lazy="raise"` no SQLAlchemy).
 
 > Ver comparação N+1 vs eager loading (SQLAlchemy) em [`references/orm-patterns.py`](references/orm-patterns.py).
 
@@ -191,5 +201,6 @@ Abordagem predominante: **persistência poliglota** — o banco certo para cada 
 - Habilite slow query log e defina threshold (ex: queries > 100ms).
 - Monitore: latência de queries (p50, p95, p99), conexões ativas vs pool size, taxa de cache hit (para queries com índice), crescimento de tabelas.
 - Use `EXPLAIN ANALYZE` regularmente nas queries mais frequentes, especialmente após mudanças de volume de dados.
-- Em produção, evite executar `EXPLAIN ANALYZE` em tabelas muito grandes sem `LIMIT` — o planner executa a query para análise.
+- Em produção, evite executar `EXPLAIN ANALYZE` em tabelas muito grandes sem `LIMIT` — o planner executa a query para análise. Em `INSERT`/`UPDATE`/`DELETE`, rode entre `BEGIN` e `ROLLBACK` para não alterar os dados.
+- Bloat no PostgreSQL: `VACUUM FULL` e `CLUSTER` bloqueiam a tabela; no PostgreSQL 19+, `REPACK (CONCURRENTLY)` faz o mesmo sem bloquear leituras e escritas.
 

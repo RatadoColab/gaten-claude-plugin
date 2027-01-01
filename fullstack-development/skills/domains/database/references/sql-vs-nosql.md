@@ -2,7 +2,7 @@
 
 Detalhamento da decisão entre relacional e NoSQL. Resumo no `SKILL.md`.
 
-Em 2025, a abordagem predominante é **persistência poliglota**: usar o banco certo para cada responsabilidade.
+A abordagem predominante é **persistência poliglota**: usar o banco certo para cada responsabilidade.
 
 | Use SQL (relacional) quando... | Use NoSQL quando... |
 |---|---|

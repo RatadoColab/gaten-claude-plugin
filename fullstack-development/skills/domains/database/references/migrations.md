@@ -33,7 +33,21 @@ ALTER TABLE users DROP COLUMN first_name, DROP COLUMN last_name;
 
 ## Operações de alto risco
 
-- `ADD COLUMN NOT NULL` sem `DEFAULT` em tabelas grandes pode causar lock; adicione com `DEFAULT NULL` primeiro, faça backfill, depois adicione o `NOT NULL`.
-- `ADD CONSTRAINT` pode varrer toda a tabela para validação; em PostgreSQL, use `ADD CONSTRAINT ... NOT VALID` seguido de `VALIDATE CONSTRAINT` em background.
+- **Lock de DDL:** no PostgreSQL, `ALTER TABLE` pega `ACCESS EXCLUSIVE` salvo onde a documentação indica outro nível. Rode a migration com `lock_timeout` na sessão (não no `postgresql.conf`, que afetaria todas as sessões), para a instrução abortar em vez de esperar o lock indefinidamente, e retente:
+  ```sql
+  SET lock_timeout = '5s';
+  ALTER TABLE users ADD COLUMN full_name VARCHAR(200);
+  ```
+- **`ADD COLUMN` com `DEFAULT`:** no PostgreSQL, um `DEFAULT` não volátil (constante, `now()`) fica nos metadados e não reescreve a tabela; no MySQL 8.4, `ADD COLUMN` usa `ALGORITHM=INSTANT` por padrão.
+- **`NOT NULL` em tabela grande:** `SET NOT NULL` varre a tabela inteira sob `ACCESS EXCLUSIVE`, a menos que uma constraint `CHECK` válida já prove que não há `NULL`. Sequência no PostgreSQL:
+  ```sql
+  ALTER TABLE users ADD CONSTRAINT users_full_name_nn CHECK (full_name IS NOT NULL) NOT VALID;
+  ALTER TABLE users VALIDATE CONSTRAINT users_full_name_nn;  -- SHARE UPDATE EXCLUSIVE: leituras e escritas seguem
+  ALTER TABLE users ALTER COLUMN full_name SET NOT NULL;      -- pula a varredura
+  ALTER TABLE users DROP CONSTRAINT users_full_name_nn;
+  ```
+  No PostgreSQL 18+, `ALTER TABLE` também aceita `NOT VALID` na própria constraint `NOT NULL`. No MySQL, `MODIFY COLUMN ... NOT NULL, ALGORITHM=INPLACE, LOCK=NONE` reconstrói a tabela no lugar com DML concorrente (exige `sql_mode` estrito e falha se houver `NULL`).
+- **`ADD CONSTRAINT`** (FK, `CHECK`) varre a tabela para validar; no PostgreSQL, use `ADD CONSTRAINT ... NOT VALID` e depois `VALIDATE CONSTRAINT`, que só pega `SHARE UPDATE EXCLUSIVE` (mais `ROW SHARE` na tabela referenciada, se for FK) e não bloqueia leituras nem escritas.
+- **Índices:** o `CREATE INDEX` comum do PostgreSQL bloqueia escritas (não leituras) até terminar. Use `CREATE INDEX CONCURRENTLY`, que não roda dentro de bloco de transação — a migration precisa desligar a transação automática da ferramenta. Se falhar, sobra um índice `INVALID` (ignorado nas consultas, mas com custo em writes): remova e recrie, ou use `REINDEX INDEX CONCURRENTLY`. No MySQL/InnoDB, criar índice secundário já é feito no lugar com DML concorrente.
 - `DROP COLUMN` / `DROP TABLE` são irreversíveis — mantenha um backup de ponto no tempo antes de executar.
 - Renomear colunas ou tabelas é uma breaking change — use o padrão Expand-Contract.
