@@ -1,6 +1,6 @@
-# Issues propostas no encerramento
+# Issues do encerramento
 
-Textos prontos para as pendências abertas (`PENDING.md`), no formato que o `fullstack-development/CLAUDE.md` pede. **Nenhuma issue foi criada**: criar depende do ok do André (tabela de autorização). O repositório é público, então os textos não trazem caminho nem dado pessoal. Conferido em 2027-01-01: nenhuma das issues abertas (#1 a #6) trata destes assuntos.
+Textos prontos para as pendências abertas (`PENDING.md`), no formato que o `fullstack-development/CLAUDE.md` pede. Criadas em 2027-01-01, com o ok do André (D92): P-001 na #20, P-015 na #21 e P-019 na #22. A P-002 fechou sem issue. O repositório é público, então os textos não trazem caminho nem dado pessoal. Conferido em 2027-01-01: nenhuma das issues abertas (#1 a #6) trata destes assuntos.
 
 | Pendência | Recomendação | Por quê |
 |---|---|---|
@@ -8,8 +8,8 @@ Textos prontos para as pendências abertas (`PENDING.md`), no formato que o `ful
 | P-002 | aceitar a cobertura atual e fechar sem issue | nenhuma falha de ordem foi registrada nas iterações nem nos vídeos reais; um check próprio custaria mais do que o risco pede. O texto abaixo serve se o André preferir o check |
 | P-015 | criar a issue e deixar para depois do 0.1.0 | só aparece com um tamanho máximo muito apertado, o desvio foi dito ao usuário e o original ficou intacto; a prova do limite é manual e não há mais máquina prevista para ela |
 | P-019 | criar a issue e fazer depois do 0.1.0, com spec própria | é uma função nova, e o André já a colocou para depois da fase 20 |
-| P-021 | corrigir antes do PR, sem issue | trava a edição no FFmpeg 9.1, a versão que o README instala no macOS |
-| P-022 | corrigir junto com a P-021, sem issue | só muda um valor esperado de teste |
+| P-021 | corrigida (D92), sem issue | trava a edição no FFmpeg 9.1, a versão que o README instala no macOS |
+| P-022 | corrigida (D92), sem issue | só muda um valor esperado de teste |
 
 ## P-001
 

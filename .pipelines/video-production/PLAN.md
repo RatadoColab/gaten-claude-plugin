@@ -10,7 +10,8 @@ Git: repositório
 Ambiente da Etapa 2: nuvem (Claude Duet) nas fases 01 a 15, 17 e 18, sem instalar nada; computador do André nas fases 16, 19 e 20 (D10, D11, D27)
 Branch de trabalho: feature/video-production (principal: develop; nada é feito na develop nem na main)
 Base: 6e995f98bc402c707f1e8f869d060a35ddfdd5c0
-Portão: aprovado em 2026-12-22
+Portão: concluído em 2027-01-01
+Arquivado em 2027-01-01
 
 > Portão aprovado pelo André em 2026-12-22, com as propostas deste arquivo (D1 a D28), a tabela de autorização, o `RUNBOOK.md`, as specs das fases e os comandos de `Prova:`. Ficam em aberto, sem bloquear a fase 01: o público-alvo (D-8 da spec), o formato da tag (P-003, antes da fase 17) e os vídeos reais (D26, antes da fase 05).
 
@@ -44,7 +45,7 @@ Portão: aprovado em 2026-12-22
 | PR, merge, bump de versão, tag, issues no GitHub | Não autorizados: só a pedido do André |
 | Gasto externo | Nenhum. Tokens: não medido |
 | Enfraquecer oráculo | — motivo: nenhum caminho autorizado |
-| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83); no mesmo arquivo, `ass=` como palavra inteira no check do `ct-41` (emenda de 2026-12-31, D85); `video-production/tests/test-screen-recording.sh` — motivo: `30` e `30/1` são o mesmo fps (emenda de 2027-01-01, D88); `video-production/tests/test-sources.sh` — motivo: no FFmpeg 6.1, a faixa cheia vira limitada na conversão de formato (emenda de 2027-01-01, D91) |
+| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83); no mesmo arquivo, `ass=` como palavra inteira no check do `ct-41` (emenda de 2026-12-31, D85); `video-production/tests/test-screen-recording.sh` — motivo: `30` e `30/1` são o mesmo fps (emenda de 2027-01-01, D88); `video-production/tests/test-sources.sh` — motivo: no FFmpeg 6.1, a faixa cheia vira limitada na conversão de formato (emenda de 2027-01-01, D91); `video-production/tests/test-screen-recording.sh` — motivo: o FFmpeg 9 desconta o enchimento do AAC (emenda de 2027-01-01, D92) |
 
 ## Fases em visão geral
 
@@ -900,3 +901,11 @@ Pontos a validar com o André no portão:
 - achado → teste: com o código anterior à D86, o teste corrigido reprova os 5 scripts no 8.1.2; com o anterior à D84, 11 verificações no 7.1.1 e no 8.1.2. No 6.1.1, os dois códigos antigos passam, porque o defeito de cor não aparece nessa versão.
 - Aberto: P-021 (defeito no FFmpeg 9.1) e P-022, só registradas.
 - Arquivos afetados: `video-production/tests/test-sources.sh`, `PLAN.md`, `PROGRESS.md`, `PENDING.md`, `REPORT.md`, `notes/closing-issues.md`.
+
+## D92 — Som mono a 160 kbps e fim do pipeline
+- Data: 2027-01-01
+- Origem: André (resposta "1", "Fazer tudo", à pergunta com três opções)
+- Descrição: o FFmpeg 9.1 trava ao gravar AAC mono a 192 kbps depois de silêncio (P-021), e um teste esperava 50 ms a mais de som no 9.x (P-022).
+- Decisão: do André: mono a 160 kbps nas 6 skills, sem mudar o estéreo, e o valor esperado do teste acertado; com os testes verdes, criar as issues da P-001, P-015 e P-019, arquivar a pasta e enviar à branch. Na `cutting`, a taxa segue os canais do primeiro trecho, porque é com eles que o som sai; na `audio`, os canais depois dos `--filtros`; com várias faixas, cada uma tem a sua taxa. A P-002 fica com a cobertura atual, como recomendado no `REPORT.md`, sem issue.
+- achado → teste: `tests/test-sources.sh mono`, 17 verificações; com as skills antigas, 13 reprovam no 6.1.1.
+- Arquivos afetados: `audio/references/loudness.md` e `denoise.md`, `color/references/lut.md`, `cutting/references/many-cuts.md`, `effects/references/privacy.md`, `reframe.md`, `speed.md` e `transitions.md`, `export/references/codecs.md`, `motion-graphics/references/drawtext.md`, `quality/references/stabilization.md`, `tests/test-sources.sh`, `tests/test-screen-recording.sh` e os registros.

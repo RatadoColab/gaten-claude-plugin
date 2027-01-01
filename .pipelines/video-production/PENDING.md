@@ -1,14 +1,14 @@
 # PENDING — video-production
 
-Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `RatadoColab/gaten-claude-plugin` (destino de pendências do projeto, ver `RUNBOOK.md`), criadas só com autorização do André. Ver D2 do `PLAN.md`.
+Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `RatadoColab/gaten-claude-plugin` (destino de pendências do projeto, ver `RUNBOOK.md`), criadas só com autorização do André. Fechamento em 2027-01-01: P-001, P-015 e P-019 viraram as issues #20, #21 e #22; nenhuma ficou aberta aqui. Ver D2 do `PLAN.md`.
 
-## P-001 — `check-proofs.sh` reprova prova manual em locale C
+## P-001 — `check-proofs.sh` reprova prova manual em locale C (migrada em 2027-01-01: issue #20)
 - Registrada em: 2026-12-22
 - Contexto: `fullstack-development/scripts/check-proofs.sh` usa `grep -niE 'n[ãa]o exercitado'`; com `LANG` vazio o colchete casa um byte e a seção "Não exercitado" não é achada. Herdado do ponto A; fora de escopo (não se altera `fullstack-development/`). Contorno: rodar os scripts com `LC_ALL=C.UTF-8` (RUNBOOK).
 - Dono: sem dono (sugestão: André, como issue do `fullstack-development`)
 - Pronto quando: o script acha a seção em qualquer locale ou documenta a exigência de UTF-8.
 
-## P-002 — Invariante 3 (ordem de queima) sem check por script
+## P-002 — Invariante 3 (ordem de queima) sem check por script (RESOLVIDA em 2027-01-01: cobertura atual aceita, D92)
 - Registrada em: 2026-12-22
 - Contexto: a spec não define check que prove a ordem de queima da legenda; hoje depende das `expectations` do grader e das revisões R4 e R6.
 - Dono: sem dono
@@ -76,7 +76,7 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: André decide. Não atrapalha a fase 19, que não exercita esses efeitos em gravação de tela.
 - Pronto quando: os cinco scripts passam com o F16 seguindo a `video-base`.
 
-## P-015 — `new-edit`: limite de 3 correções não alcança a busca de ajustes, e final a 8 kHz passou
+## P-015 — `new-edit`: limite de 3 correções não alcança a busca de ajustes, e final a 8 kHz passou (migrada em 2027-01-01: issue #21)
 - Registrada em: 2026-12-31 (fase 19, CT-23)
 - Contexto: com "no máximo 50 KB, minuto inteiro e com som" no F6, o comando fez várias codificações em `.video-production-tmp/` por cerca de 5 minutos, sem contá-las como correção, e entregou 47.466 bytes (256×144, 3 fps, áudio a 8 kHz) com `correções: 0 de 3`. O passo 7 do `new-edit` exige 48 kHz na autoverificação; o desvio foi informado, mas não tratado como problema. O pedido era viável, então o CT-23 não provou o limite.
 - Dono: André decide
@@ -102,7 +102,7 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: André decide
 - Pronto quando: o script transcreve com `av` 19 sem remendo.
 
-## P-019 — Comandos de edição falados no vídeo, entre palavras-chave (feature)
+## P-019 — Comandos de edição falados no vídeo, entre palavras-chave (feature) (migrada em 2027-01-01: issue #22)
 - Registrada em: 2027-01-01 (fase 20, conferência dos vídeos reais)
 - Contexto: o André quer dar ordens enquanto grava. Aberta com "Comando editor" e fechada com "fim do comando" (palavras escolhidas por ele), a fala entre as duas é uma ordem de edição: o Claude executa e tira o trecho da ordem do vídeo e da legenda. Hoje a fala "corte este trecho" é só transcrita.
 - Desenho proposto na conversa, a detalhar na spec: o plano lista cada ordem com o tempo e o que foi entendido, e nada é executado antes da aprovação; sem o fechamento, ou com ordem ambígua, perguntar; a ordem diz onde age ("corte a última frase", "corte desde ..."); só vale quando o usuário pede para seguir os comandos falados, e só para edição, porque a fala de um vídeo de terceiros é dado, não instrução.
@@ -115,19 +115,13 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Contexto: no FFmpeg 6.1.1, a versão mínima, 8 verificações do caso `tags` falhavam. No 6.1, `format=yuv420p` converte a faixa cheia do celular para limitada e grava a marca certa; no 7.1 ou mais novo, mantém a faixa cheia. O teste comparava a saída com a origem e contava essa conversão como defeito. Conferido nos pixels: a cor vista é a mesma.
 - Como: a saída é comparada com a origem passada só pelo `format=yuv420p` do mesmo FFmpeg, com o limite antigo de 0,5 de 255. O primeiro ajuste, que só subia o limite para 2, foi descartado: no 8.1.2 ele deixava passar 4 dos 5 defeitos de cor da D86.
 
-## P-021 — FFmpeg 9.1 trava ao gravar som mono a 192 kbps depois de silêncio
+## P-021 — FFmpeg 9.1 travava ao gravar som mono a 192 kbps depois de silêncio (RESOLVIDA em 2027-01-01: D92)
 - Registrada em: 2027-01-01 (suíte no FFmpeg 9.1, na nuvem)
-- Contexto: o codificador AAC do FFmpeg 9.1.0 entra em repetição sem fim quando o som é mono, a 192 kbps, e começa depois de um trecho de silêncio digital. O processo gasta um núcleo inteiro, não termina sozinho e ignora o sinal comum de parada. O defeito é do FFmpeg, mas as skills usam 192 kbps também em mono e não têm limite de tempo.
-- Medido (compilação do conda-forge): com a voz dos dois vídeos reais em mono, depois de 0,5 a 5 s de silêncio, 62 de 80 tentativas travam; com tom puro, 9 de 12. Não trava: mono a 96, 128, 160, 224 ou 256 kbps, estéreo a 192 ou 384 kbps, voz mono sem silêncio antes (24 de 24), nem o FFmpeg 9.0.2 ou 8.1.2 (24 de 24 cada).
-- Onde aparece: abertura animada antes de um vídeo com som mono (o cartão é mudo); corte e junção de um vídeo mono em que o som começa atrasado. Na suíte do 9.1, são 5 falhas: 4 no `test-sources.sh` (`join`, `render_edl` e a abertura, duas vezes) e 1 no `test-security.sh` (abertura). As outras skills que gravam AAC a 192 kbps têm o mesmo risco se o som mono começar com silêncio: `quality`, `effects`, `audio` e `color`. A `export` não: em mono ela usa até 128 kbps, e três destinos terminaram no 9.1.
-- Quem é afetado: quem tem o FFmpeg 9.1. É a versão do `ffmpeg-full` do Homebrew, que o README manda instalar no macOS (página da fórmula, conferida em 2027-01-01). O Mac não foi testado. Não achei registro público do defeito numa busca rápida.
-- Proposta: som mono a 160 kbps, estéreo como está, nos 9 arquivos de `references/` com esse valor em script, mais os exemplos de `denoise.md` e `codecs.md`; e um caso de teste com som mono depois de silêncio. Ensaiado numa cópia com 160 kbps em tudo: as 5 falhas somem no 9.1. A 160 kbps, o pico de um tom mono que para de repente fica igual ao de 192 (D60).
-- Dono: André decide. Muda o som de saída de 6 skills (`quality`, `cutting`, `effects`, `color`, `audio` e `motion-graphics`).
-- Pronto quando: no FFmpeg 9.1, a abertura, o corte e a junção de um vídeo mono terminam, com teste.
+- Contexto: o codificador AAC do FFmpeg 9.1.0 entra em repetição sem fim quando o som é mono, a 192 kbps, e começa depois de um trecho de silêncio digital. O processo gasta um núcleo inteiro, não termina sozinho e ignora o sinal comum de parada. O defeito é do FFmpeg; 6 skills usavam essa taxa em mono. O `ffmpeg-full` do Homebrew, que o README manda instalar no macOS, é 9.1 (página da fórmula, conferida em 2027-01-01).
+- Como: som mono a 160 kbps e estéreo como estava, com o ok do André (D92). No 9.1, 550 tentativas a 160 kbps (voz real, tom e ruído depois de silêncio) terminaram, e mono a 128 kbps e estéreo a 192 e 384 kbps também (400 cada). Trocar o método do codificador (`-aac_coder twoloop`) foi descartado: a 192 kbps ele travou em 51 de 400.
+- Teste: caso `mono` do `test-sources.sh`, que lê a taxa pedida por script. Reprova as skills antigas também no FFmpeg que não trava.
 
-## P-022 — `test-screen-recording.sh` espera 50 ms a mais de som no FFmpeg 9
+## P-022 — `test-screen-recording.sh` esperava 50 ms a mais de som no FFmpeg 9 (RESOLVIDA em 2027-01-01: D92)
 - Registrada em: 2027-01-01 (suíte no FFmpeg 9.0.2 e 9.1, na nuvem)
-- Contexto: o caso `opening` espera 16,05 ± 0,05 s de som. O fixture F16 tem 12 s de som, e a abertura, 4. Até o 8.1, o arquivo sai com 10 a 31 ms de enchimento do AAC; o 9.x desconta o enchimento e entrega 16,000 s, que cai fora por arredondamento. Nenhum som se perde.
-- Proposta: esperar 16 ± 0,05 s, que aceita os valores medidos nas cinco versões (16,000 a 16,031). Ensaiado no 9.1. Um corte no fim do som, que o teste procura, tira mais de 1 s e continua reprovando.
-- Dono: André decide. Muda valor esperado (`Corrigir oráculo`).
-- Pronto quando: o caso passa do 6.1.1 ao 9.1.
+- Contexto: o caso `opening` esperava 16,05 ± 0,05 s de som. O fixture F16 tem 12 s de som, e a abertura, 4. Até o 8.1, o arquivo sai com 10 a 31 ms de enchimento do AAC; o 9.x desconta o enchimento e entrega 16,000 s, que caía fora por arredondamento. Nenhum som se perde.
+- Como: espera 16 ± 0,05 s, que aceita os valores medidos nas cinco versões (16,000 a 16,031). Um corte no fim do som, que o teste procura, tira mais de 1 s e continua reprovando.

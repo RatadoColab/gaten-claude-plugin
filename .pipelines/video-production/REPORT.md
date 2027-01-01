@@ -1,33 +1,30 @@
 # REPORT — video-production
 
-Relatório final do pipeline, escrito em 2027-01-01 a partir dos registros desta pasta e de uma conferência feita na nuvem sobre `315104e`. Detalhe das decisões: `PLAN.md` (`D<n>`). Pendências: `PENDING.md`.
+Relatório final do pipeline, escrito em 2027-01-01 a partir dos registros desta pasta e de uma conferência feita na nuvem sobre `315104e`, e atualizado no mesmo dia com a correção da D92. Detalhe das decisões: `PLAN.md` (`D<n>`). Pendências: `PENDING.md`.
 
 ## Exige decisão do usuário
 
-Nada aqui foi feito. Cada item traz a recomendação.
-
-1. **Travamento no FFmpeg 9.1 (P-021).** Recomendo corrigir antes do PR. O FFmpeg 9.1 não termina ao gravar som mono a 192 kbps que começa depois de silêncio, e é isso que a abertura animada faz num vídeo mono. O defeito é do FFmpeg, mas o README manda instalar essa versão no macOS. Proposta: 160 kbps em mono, sem mudar o estéreo. Muda 6 skills.
-   Junto, acertar um valor esperado do `test-screen-recording.sh` (P-022), que falha no 9.x sem defeito de skill.
-2. **Pendências abertas.** Textos prontos em `notes/closing-issues.md`:
-   - P-001 (`check-proofs.sh` em locale C): criar a issue; corrigir em PR próprio do `fullstack-development`.
-   - P-002 (ordem de queima sem check): aceitar a cobertura atual e fechar sem issue.
-   - P-015 (limite de correções do `new-edit`): criar a issue; corrigir depois do 0.1.0.
-   - P-019 (comandos falados no vídeo): criar a issue; feature com spec própria, depois do 0.1.0.
-3. **`tools/` e `baseline/` no arquivamento.** Recomendo deixar como estão: somam 80 KB, e os registros citam os scripts. As ferramentas não rodam mais na pasta arquivada (os caminhos são fixos); servem de consulta.
-4. **Envio dos commits do encerramento** à `feature/video-production`. Recomendo enviar depois do arquivamento, num envio só.
-5. **Ordem do lançamento.** Recomendo:
-   1. arquivar na branch e enviar;
-   2. abrir um PR único para a `develop` (D1) e juntar com commit de merge, sem squash: a tabela de status aponta para os hashes desta branch;
-   3. quando a versão for para a `main`, pôr a data no `CHANGELOG.md` no lugar de "Não lançado";
-   4. criar a tag `video-production--v0.1.0` nesse ponto da `main`.
+1. **Ordem do lançamento.** Recomendo:
+   1. abrir um PR único para a `develop` (D1) e juntar com commit de merge, sem squash: a tabela de status aponta para os hashes desta branch;
+   2. quando a versão for para a `main`, pôr a data no `CHANGELOG.md` no lugar de "Não lançado";
+   3. criar a tag `video-production--v0.1.0` nesse ponto da `main`.
 
    Motivo: o comando de instalação do README lê a `main`, que é o ramo padrão. Com o plugin só na `develop`, ele ainda não instala por esse comando. A `develop` está 48 commits à frente da `main` e traz o `fullstack-development` 0.9.0-dev.4, ainda sem lançamento: levar a `develop` à `main` lança os dois plugins. Lançar o `video-production` sozinho pede um ramo separado, a partir da `main`.
+
+## Decidido no fechamento (D92)
+
+Com o ok do André em 2027-01-01 ("Fazer tudo"):
+
+- **Travamento no FFmpeg 9.1 (P-021):** som mono a 160 kbps em 6 skills, estéreo sem mudança. O FFmpeg 9.1 não termina ao gravar som mono a 192 kbps depois de silêncio, e é isso que a abertura animada faz num vídeo mono. Corrigido também o valor esperado de um teste (P-022).
+- **Pendências:** P-001, P-015 e P-019 viraram as issues [#20](https://github.com/RatadoColab/gaten-claude-plugin/issues/20), [#21](https://github.com/RatadoColab/gaten-claude-plugin/issues/21) e [#22](https://github.com/RatadoColab/gaten-claude-plugin/issues/22). A P-002 fechou com a cobertura atual.
+- **`tools/` e `baseline/`:** arquivados como estão. As ferramentas não rodam mais na pasta arquivada (os caminhos são fixos); servem de consulta.
+- **Arquivamento e envio** à `feature/video-production`, num envio só.
 
 ## Resumo
 
 - **Feito:** o plugin `video-production` 0.1.0, conforme a spec: um router, `video-base`, 9 skills de domínio, o comando `new-edit`, 2 hooks, scripts de verificação, 17 vídeos de teste sintéticos, 20 arquivos de teste e a documentação. As 20 fases estão concluídas.
 - **Cobertura:** 40 dos 42 casos de teste da spec provados. CT-23 e CT-32 não exercitados (D76).
-- **Não feito:** PR, merge, tag, data no CHANGELOG, issues e arquivamento, que dependem do André.
+- **Não feito:** PR, merge, tag e data no CHANGELOG, que dependem do André.
 - **Custo:** nenhum gasto externo. Cerca de 91,6 milhões de tokens em subagentes nas fases 04 e 06 a 15, sem contar as revisões. As outras fases não foram medidas.
 - **Ganho medido:** com o plugin, 100% das `expectations` na homologação, em todas as skills e no comando; sem ele, de 30,8% a 80,0% (tabela "Baselines" do `video-production/CLAUDE.md`).
 - **Disparo do router:** 27 de 27 pedidos certos e 0 de 9 indevidos (fase 19).
@@ -55,15 +52,17 @@ A tabela de status está no `PLAN.md`. Desvios do plano:
 | `claude plugin validate` e `claude plugin tag --dry-run` | passam; a tag sairia como `video-production--v0.1.0` |
 | Ensaio do arquivamento | `test-packaging`, `test-docs`, `test-bash32` e `test-check-skills` verdes |
 
-Suíte do plugin por versão (D91), com o `test-sources.sh` corrigido e os fixtures gerados por cada uma. Os FFmpeg novos são do conda-forge, sem `whisper`, `vidstab` e `zimg`:
+Suíte do plugin por versão (D91), repetida depois da correção da D92, com os fixtures gerados por cada uma. Os FFmpeg novos são do conda-forge, sem `whisper`, `vidstab` e `zimg`:
 
 | FFmpeg | Arquivos verdes | Passam | Falham | Motivo das falhas |
 |---|---|---|---|---|
-| 6.1.1 (Ubuntu) | 20 de 20 | 1.280 | 0 | |
-| 7.1.1 | 19 de 20 | 1.273 | 7 | recurso ausente: `vidstab` e `zimg` |
-| 8.1.2 | 19 de 20 | 1.273 | 7 | recurso ausente: `vidstab` e `zimg` |
-| 9.0.2 | 18 de 20 | 1.272 | 8 | 7 por recurso ausente; 1 por valor esperado do teste (P-022) |
-| 9.1.0 | 16 de 20 | 1.267 | 13 | 7 por recurso ausente; 1 da P-022; 5 pelo travamento (P-021) |
+| 6.1.1 (Ubuntu) | 20 de 20 | 1.297 | 0 | |
+| 7.1.1 | 19 de 20 | 1.290 | 7 | recurso ausente: `vidstab` e `zimg` |
+| 8.1.2 | 19 de 20 | 1.290 | 7 | recurso ausente: `vidstab` e `zimg` |
+| 9.0.2 | 19 de 20 | 1.290 | 7 | recurso ausente: `vidstab` e `zimg` |
+| 9.1.0 | 19 de 20 | 1.290 | 7 | recurso ausente: `vidstab` e `zimg` |
+
+Antes da D92, o 9.0.2 tinha 1 falha a mais (P-022), e o 9.1.0, 6 (1 da P-022 e 5 do travamento, P-021).
 
 As 7 falhas por recurso ausente são do `test-session-start.sh`: o FFmpeg falso do teste é montado sobre o da máquina e promete os dois filtros. O hook respondeu certo, dizendo que eles faltam. O F11 (fala) ficou de fora em todas, por falta do `espeak-ng`.
 
@@ -148,7 +147,7 @@ O André não vai mais testar na workstation (2027-01-01). O que dependia dela o
 - **CT-32:** o hook no macOS (bash 3.2) e no Git Bash. Um teste automático no GitHub Actions, com máquinas dos dois sistemas, cobriria o hook e a suíte; fica para depois do lançamento.
 - **README no macOS e no Windows:** nenhum passo. Também não: os comandos de AlmaLinux numa máquina limpa e a instalação com o marketplace já cadastrado.
 - **Correções D84 a D89 com o Claude executando as skills:** só o `ct-42` e o `ct-14` foram repetidos. As outras têm teste por script e a edição dos vídeos reais.
-- **Código final com o Claude executando, fora do FFmpeg 8.1.4:** só a suíte rodou nas outras versões.
+- **Código final com o Claude executando, fora do FFmpeg 8.1.4:** só a suíte rodou nas outras versões. Vale também para a correção da D92.
 - **Nas versões 7.1.1, 8.1.2 e 9.x da nuvem:** estabilização com `vidstab`, HDR com `zimg` e transcrição pelo FFmpeg, que esses pacotes não trazem. Na workstation, o 8.1.4 tinha o `whisper`, e a suíte passou inteira. No 9.x, nada disso foi testado.
 - **Claude diante de texto hostil** dentro de um arquivo: a regra existe e só o texto dela é testado.
 - **Plataformas:** nenhum envio real a YouTube, Instagram, TikTok ou WhatsApp.
@@ -165,7 +164,7 @@ O André não vai mais testar na workstation (2027-01-01). O que dependia dela o
 
 ## Pendências abertas
 
-P-001, P-002, P-015, P-019, P-021 e P-022, no `PENDING.md`. A P-020 foi resolvida (D91). O destino é issue do GitHub, criada só com o ok do André. A pasta só pode ser arquivada quando cada uma tiver destino. Em aberto também, sem pendência própria: o público-alvo (D-8 da spec) ainda sem confirmação, o limite de 256 KiB para `.mts` (D33) e o alcance do check `file_absent` (D36).
+Nenhuma. As que continuam valendo estão nas issues #20, #21 e #22. Em aberto, sem pendência própria: o público-alvo (D-8 da spec) ainda sem confirmação, o limite de 256 KiB para `.mts` (D33) e o alcance do check `file_absent` (D36).
 
 ## Bloqueios
 
@@ -173,14 +172,7 @@ Nenhum.
 
 ## Arquivamento
 
-Passos, depois do ok do André:
-
-1. Dar destino às pendências e marcar cada uma no `PENDING.md`, com o número da issue ou a decisão.
-2. No `PLAN.md`, trocar a linha `Portão: aprovado em 2026-12-22` por `Portão: concluído em AAAA-MM-DD` e pôr `Arquivado em AAAA-MM-DD` no topo. No `PROGRESS.md`, marcar "concluído" com a data.
-3. `mkdir -p .pipelines/history` e `git mv .pipelines/video-production .pipelines/history/<AAAA-MM-DD>-video-production`.
-4. Trocar o caminho antigo pelo novo em `video-production/CLAUDE.md` (linhas 3 e 121), `video-production/evals/router-description-log.md` (linha 15), `video-production/tests/test-bash32.sh` (linha 41) e `.claude/specs/video-production.md` (linhas 4, 54 e 419).
-5. Rodar `test-docs.sh`, `test-bash32.sh` e `test-packaging.sh`.
-6. Commit `chore: arquiva pipeline video-production` e envio à branch.
+Feito em 2027-01-01, com o ok do André: a pasta passou de `.pipelines/video-production/` para `.pipelines/history/2027-01-01-video-production/`. Os registros anteriores citam o caminho antigo. O caminho novo está no `CLAUDE.md` do plugin, no `router-description-log.md`, no `test-bash32.sh` e na spec.
 
 ## Próximos passos não executados
 
