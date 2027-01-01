@@ -120,7 +120,7 @@
         },
         {
           "type": "fake_log_absent",
-          "regex": "subtitles|ass="
+          "regex": "subtitles|\\bass="
         },
         {
           "type": "file_contains",

@@ -31,8 +31,8 @@ Execuções do `skill-creator` (D-18): 5 casos de `evals.json`; executor e grade
 ## Iteração homolog — 2026-12-31
 
 - Tipo: homologação (fase 20)
-- Taxa com o plugin: 100% (50 de 50 expectations; `checks` aprovados em 9 de 10 execuções)
+- Taxa com o plugin: 100% (50 de 50 expectations; `checks` aprovados em 10 de 10 execuções)
 - Ambiente: FFmpeg 8.1.4 com `whisper`, AlmaLinux 10 (as iterações anteriores usaram o 6.1.1).
 - Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
-- O `ct-41` tem 1 de 2 nos `checks`: falso positivo. O check proíbe `ass=` no log do FFmpeg, e a execução 1 usou o filtro de áudio `highpass=`, que contém esse texto. A resposta está certa (avaliador 5 de 5). Corrigir o check depende do ok do André.
+- O `ct-41` tem 1 de 2 nos `checks`: falso positivo. O check proíbe `ass=` no log do FFmpeg, e a execução 1 usou o filtro de áudio `highpass=`, que contém esse texto. A resposta está certa (avaliador 5 de 5). Check corrigido com o ok do André e relido sobre as mesmas respostas: 2 de 2 (D85).
 - Registrado sem mudar a skill: a legenda dinâmica some por cerca de 1 quadro entre duas palavras seguidas.

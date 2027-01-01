@@ -72,6 +72,11 @@ def main():
         sys.exit(2)
     info = json.loads(out)
     v = next(s for s in info['streams'] if s.get('codec_type') == 'video')
+    # Valem as marcas do quadro, que os filtros usam; num celular, as do MP4 podem ser outras (o FFmpeg 8 mostra estas)
+    out = run(['ffprobe', '-v', 'error', '-select_streams', str(v['index']), '-read_intervals', '%+#1', '-show_entries',
+               'frame=color_range,color_space,color_primaries,color_transfer', '-of', 'json', a.video])[1]
+    for q in (json.loads(out or '{}').get('frames') or [])[:1]:
+        v.update({k: x for k, x in q.items() if k.startswith('color_') and x != 'unknown'})
     dur = float(info['format'].get('duration') or 0)
     tags = '/'.join(v.get(k) or 'sem marca' for k in ('color_space', 'color_primaries', 'color_transfer'))
     print('marcas de cor: %s; faixa: %s; pix_fmt: %s' % (tags, v.get('color_range') or 'não informada', v.get('pix_fmt')))

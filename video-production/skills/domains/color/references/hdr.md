@@ -2,7 +2,9 @@
 
 ## Ler as marcas
 
-`ffprobe -v error -select_streams v:0 -show_entries stream=color_space,color_primaries,color_transfer,color_range,pix_fmt -of compact "videos/aula.mp4"`
+`ffprobe -v error -select_streams v:0 -read_intervals "%+#1" -show_entries frame=color_space,color_primaries,color_transfer,color_range,pix_fmt -of compact "videos/aula.mp4"`
+
+Ler do quadro (`frame`), não da faixa (`stream`): num vídeo de celular, o MP4 pode dizer `bt709`/`tv` e os quadros serem `bt470bg`/`pc`. O FFmpeg 8 mostra na faixa a marca do MP4, mas processa pela do quadro.
 
 | Marcas | O que é |
 |---|---|

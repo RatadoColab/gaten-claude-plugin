@@ -194,6 +194,24 @@ sys.exit(worst > 1.5)
 PY
 }
 
+# Succeeds when one frame of files $1 and $2 looks the same, decoded with the tags of its own
+# frame: mean difference up to $3 of 255
+same_rgb() {
+  python3 -I - "$P/$1" "$P/$2" "$3" <<'PY'
+import subprocess, sys
+def rgb(f):
+    """Returns a small RGB copy of the top of the frame at 1 s."""
+    return subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-ss', '1', '-i', f, '-frames:v', '1', '-vf',
+                           'scale=160:90:flags=area,format=rgb24,crop=160:20:0:0', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE).stdout
+a, b = rgb(sys.argv[1]), rgb(sys.argv[2])
+if not len(a) == len(b) == 160 * 20 * 3:
+    sys.exit('quadro ausente')
+diff = sum(abs(p - q) for p, q in zip(a, b)) / len(a)
+print('diferença média %.1f de 255' % diff)
+sys.exit(diff > float(sys.argv[3]))
+PY
+}
+
 # Video without colour tags (common in screen recordings) and full range: the title and the SSIM keep the colours
 case_tags() {
   local src range matrix
@@ -225,6 +243,28 @@ case_tags() {
   mk -f lavfi -i "testsrc2=s=1280x720:r=10:d=5" -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=unknown:colorspace=unknown" \
     -c:v libx264 -crf 10 "$P/d-none.mp4"
   mk -i "$P/d-none.mp4" -c copy -bsf:v "h264_metadata=matrix_coefficients=1:colour_primaries=1:transfer_characteristics=1" "$P/d-tv-1.mp4"
+  { echo "LUT_3D_SIZE 2"; for range in 0 1; do for matrix in 0 1; do for src in 0 1; do echo "$src $matrix $range"; done; done; done; } > "$P/same.cube"
+  # Phone video whose MP4 says limited BT.709 while the frames are full range BT.601: FFmpeg 8 shows the MP4 tags
+  mk -f lavfi -i "smptebars=s=1280x720:r=10:d=5" \
+    -vf "scale=out_color_matrix=bt601:out_range=pc,format=yuvj420p,setparams=colorspace=bt470bg:color_primaries=bt470bg:color_trc=smpte170m:range=pc" \
+    -c:v libx264 -crf 10 -bsf:v h264_metadata=matrix_coefficients=5:colour_primaries=5:transfer_characteristics=6:video_full_range_flag=1 "$P/k.mkv"
+  mk -i "$P/k.mkv" -f lavfi -i "sine=f=440:d=5:r=48000" -c:v copy -c:a aac -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags write_colr "$P/k.mp4"
+  assert "marca contraditória: export" py export k.mp4 edit/k-export.mp4 --destino mp4
+  assert "marca contraditória: lut" py lut k.mp4 same.cube edit/k-lut.mp4
+  assert "marca contraditória: hide" py hide k.mp4 edit/k-hide.mp4 --area 0,600,100,100
+  assert "marca contraditória: speed" py speed k.mp4 edit/k-speed.mp4 0.5
+  assert "marca contraditória: join" py join edit/k-join.mp4 k.mp4 k.mp4
+  assert "marca contraditória: reframe" py reframe k.mp4 edit/k-reframe.mp4 --formato 16:9
+  assert "marca contraditória: título" py titulo k.mp4 edit/k-titulo.mp4 --texto Oi --motor pillow
+  for src in hide speed join reframe titulo; do
+    assert "marca contraditória: $src mantém a cor vista" same_rgb k.mp4 edit/k-$src.mp4 0.5
+  done
+  # These two convert to BT.709, and the transfer curve moves the values a little
+  for src in export lut; do
+    assert "marca contraditória: $src mantém a cor vista" same_rgb k.mp4 edit/k-$src.mp4 3
+  done
+  block "$skills/color/references/basic.md" > "$S/medir.py"
+  assert "marca contraditória: a medida de cor lê a marca do quadro" contains "$(py medir k.mp4 2>&1)" "marcas de cor: bt470bg/bt470bg/smpte170m; faixa: pc"
   # The same samples, with and without tags, must give the same SSIM
   for src in d-none d-tv-1; do
     py export $src.mp4 edit/$src-e.mp4 --destino mp4 --tamanho 3MB 2>&1 | grep -oE 'SSIM [0-9.]+' > "$P/$src.ssim"

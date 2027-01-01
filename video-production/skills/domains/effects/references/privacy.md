@@ -67,7 +67,15 @@ def probe(f):
     rc, out, err = run(['ffprobe', '-v', 'error', '-show_format', '-show_streams', '-of', 'json', f])
     if rc != 0:
         die('ffprobe falhou em %s: %s' % (f, err.strip()[-300:]))
-    return json.loads(out)
+    info = json.loads(out)
+    # Cor: valem as marcas do quadro, que os filtros usam; num celular, as do MP4 podem ser outras (o FFmpeg 8 mostra estas)
+    out = run(['ffprobe', '-v', 'error', '-select_streams', 'V:0', '-read_intervals', '%+#1', '-show_entries',
+               'frame=stream_index,color_range,color_space,color_primaries,color_transfer', '-of', 'json', f])[1]
+    for q in (json.loads(out or '{}').get('frames') or [])[:1]:
+        for s in info['streams']:
+            if s.get('index') == q.get('stream_index'):
+                s.update({k: x for k, x in q.items() if k.startswith('color_') and x != 'unknown'})
+    return info
 
 
 RGB709 = ('scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,'

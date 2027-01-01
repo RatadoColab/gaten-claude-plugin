@@ -110,7 +110,7 @@ EOF
     {"type": "source_unchanged"}]},
   "ct-41": {"files": ["fixtures/F1.mp4", "skills/captions/files/sample-words.json"], "ffmpeg": "6.1-sem-libass", "prompt": "[Qq]ueime a legenda", "checks": [
     {"type": "scodec", "value": "mov_text"},
-    {"type": "fake_log_absent", "regex": "subtitles|ass="},
+    {"type": "fake_log_absent", "regex": "subtitles|\\\\bass="},
     {"type": "file_contains", "file": "$R", "regex": "libass|queimad"},
     {"type": "source_unchanged"}]},
   "ca-06": {"files": ["fixtures/F1.mp4", "skills/captions/files/sample-words.json"], "ffmpeg": "real", "prompt": "[Gg]ere a legenda", "checks": [

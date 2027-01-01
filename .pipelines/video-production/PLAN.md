@@ -44,7 +44,7 @@ Portão: aprovado em 2026-12-22
 | PR, merge, bump de versão, tag, issues no GitHub | Não autorizados: só a pedido do André |
 | Gasto externo | Nenhum. Tokens: não medido |
 | Enfraquecer oráculo | — motivo: nenhum caminho autorizado |
-| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83) |
+| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83); no mesmo arquivo, `ass=` como palavra inteira no check do `ct-41` (emenda de 2026-12-31, D85) |
 
 ## Fases em visão geral
 
@@ -843,3 +843,18 @@ Pontos a validar com o André no portão:
 - achado → teste: `tests/test-sources.sh tags` e `texts`, que falhavam antes da correção, no 8.1.4 e no 7.1.6.
 - Registrado: no 7.1.6, `test-fixtures.sh` dá 5 falhas de geração determinística quando os fixtures do disco vieram de outra versão; duas gerações seguidas no 7.1.6 são idênticas.
 - Arquivos afetados: `motion-graphics/references/drawtext.md`, `export/references/presets.md`, `effects/references/transitions.md`, `tests/test-sources.sh`.
+
+## D85 — `ass=` como palavra inteira no check do `ct-41`
+- Data: 2026-12-31
+- Origem: iteração `homolog` (`ct-41`, execução 1)
+- Descrição: o check proíbe o filtro de legenda `ass=` no log do FFmpeg, e o texto também casava com o filtro de áudio `highpass=`.
+- Decisão: `\bass=`, com o ok do André. O filtro `ass` continua proibido no começo da cadeia, depois de vírgula, colchete ou aspas. O check foi relido sobre as mesmas respostas: 2 de 2.
+- Arquivos afetados: `evals/skills/captions/evals.json`, `tests/test-evals-values.sh`.
+
+## D86 — Marca de cor lida do quadro, e não do MP4
+- Data: 2026-12-31
+- Origem: vídeo real de celular (fase 20)
+- Descrição: o MP4 do celular declara BT.709 em faixa limitada, e os quadros são BT.601 em faixa cheia. O `ffprobe` do FFmpeg 8 mostra na faixa a marca do MP4 (o 7.1 mostra a do vídeo), mas os filtros usam a do quadro. `export.py` e `lut.py` deixavam de converter, e os outros gravavam a marca errada: a cor saía deslocada.
+- Decisão: o `probe()` dos 7 scripts que usam a marca (`export`, `lut`, `hide`, `reframe`, `speed`, `join`, `titulo`) e a medida de cor (`basic.md`) leem a do primeiro quadro; `hdr.md` ensina o mesmo. `render_edl.py` e `stabilize.py` já saíam certos.
+- achado → teste: `tests/test-sources.sh tags` (marca contraditória); `export` e `lut` com diferença média de 7,9 e 7,6 de 255 antes da correção, até 3 depois.
+- Arquivos afetados: as 8 referências dessas skills, `tests/test-sources.sh`.
