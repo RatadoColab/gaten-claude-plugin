@@ -212,6 +212,11 @@ sys.exit(diff > float(sys.argv[3]))
 PY
 }
 
+# Writes file $2 from file $1 with no edit at all, only the pixel format of the scripts. FFmpeg 6.1 turns
+# full range into limited there, and 7.1 or newer keeps it: the edited file is compared with this one, so
+# that only what the script did to the colours counts
+plain() { mk -i "$P/$1" -an -vf format=yuv420p -c:v libx264 -crf 10 "$P/$2"; }
+
 # Video without colour tags (common in screen recordings) and full range: the title and the SSIM keep the colours
 case_tags() {
   local src range matrix
@@ -228,12 +233,13 @@ case_tags() {
     -c:v libx264 -crf 10 "$P/c-none.mp4"
   assert "a origem sem marca não tem matriz nem faixa" equals "$(video c-none.mp4 color_range,color_space)" "unknown,unknown"
   for src in c-none c-tv-1 c-tv-2 c-tv-6 c-pc-1 c-pc-2 c-pc-6; do
+    plain $src.mp4 $src-ref.mp4
     assert "título com PNG em $src" py titulo $src.mp4 edit/$src-t.mp4 --texto Oi --motor pillow --destaque "#FF0000"
     assert "título com PNG em $src: as cores do vídeo não mudam" same_colour $src.mp4 edit/$src-t.mp4 0
     # x264 writes no range when the matrix is unknown and the range is limited, which means the same
     assert "título com PNG em $src: as marcas ficam como na origem" equals \
       "$(video edit/$src-t.mp4 color_range,color_space | sed 's/^tv,unknown/unknown,unknown/')" \
-      "$(video $src.mp4 color_range,color_space | sed 's/^tv,unknown/unknown,unknown/')"
+      "$(video $src-ref.mp4 color_range,color_space | sed 's/^tv,unknown/unknown,unknown/')"
   done
   for src in c-none c-pc-2; do
     assert "abertura com PNG em $src" py titulo $src.mp4 edit/$src-a.mp4 --texto Oi --motor pillow --modo abertura --duracao 3
@@ -256,8 +262,10 @@ case_tags() {
   assert "marca contraditória: join" py join edit/k-join.mp4 k.mp4 k.mp4
   assert "marca contraditória: reframe" py reframe k.mp4 edit/k-reframe.mp4 --formato 16:9
   assert "marca contraditória: título" py titulo k.mp4 edit/k-titulo.mp4 --texto Oi --motor pillow
+  plain k.mp4 k-ref.mp4
+  assert "controle: a origem sem edição mostra a mesma cor" same_rgb k.mp4 k-ref.mp4 2
   for src in hide speed join reframe titulo; do
-    assert "marca contraditória: $src mantém a cor vista" same_rgb k.mp4 edit/k-$src.mp4 0.5
+    assert "marca contraditória: $src mantém a cor vista" same_rgb k-ref.mp4 edit/k-$src.mp4 0.5
   done
   # These two convert to BT.709, and the transfer curve moves the values a little
   for src in export lut; do

@@ -110,10 +110,24 @@ Pendências do pipeline. No fechamento, as abertas viram issues do GitHub em `Ra
 - Dono: André (fazer depois da fase 20, como feature própria com spec)
 - Pronto quando: a feature tem spec aprovada e implementada, ou o André desiste dela.
 
-## P-020 — `test-sources.sh` reprova no FFmpeg 6.1, sem defeito de skill
+## P-020 — `test-sources.sh` reprovava no FFmpeg 6.1, sem defeito de skill (RESOLVIDA em 2027-01-01: D91)
 - Registrada em: 2027-01-01 (encerramento, suíte rodada na nuvem)
-- Contexto: no FFmpeg 6.1.1, a versão mínima da spec, a suíte dá 19 arquivos verdes e 1 vermelho: 8 das 150 verificações do `test-sources.sh` falham, todas no caso `tags`. A fase 20 só rodou esse arquivo no 8.1.4 e no 7.1.6. Causa: no 6.1, `format=yuv420p` converte a faixa cheia do celular para limitada e grava a marca certa; no 7.1 e no 8.1, mantém a faixa cheia. O teste exige a mesma marca da origem (3 falhas) e diferença de cor de até 0,5 de 255, e o arredondamento dá de 1,3 a 1,4 (5 falhas). Conferido nos pixels: as amostras seguem a conta da conversão (190 vira 179) e a marca acompanha, então a cor vista é a mesma.
-- Efeito: nenhum para quem usa o plugin. Quem roda a suíte no Ubuntu 24.04 vê vermelho.
-- Proposta, pronta e testada no 6.1 (50 de 50 no caso `tags`), sem commit: comparar a matriz pelo nome e a faixa pela cor vista, com limite de 2 de 255. Uma marca errada dá de 5,2 a 8,0, então o teste continua pegando o defeito. Falta rodar no 8.1.4 e no 7.1.6 da workstation.
-- Dono: André decide. Muda o valor esperado de um teste, o que pede a linha `Corrigir oráculo` da tabela de autorização.
-- Pronto quando: a suíte sai verde no 6.1.1, no 7.1.6 e no 8.1.4.
+- Contexto: no FFmpeg 6.1.1, a versão mínima, 8 verificações do caso `tags` falhavam. No 6.1, `format=yuv420p` converte a faixa cheia do celular para limitada e grava a marca certa; no 7.1 ou mais novo, mantém a faixa cheia. O teste comparava a saída com a origem e contava essa conversão como defeito. Conferido nos pixels: a cor vista é a mesma.
+- Como: a saída é comparada com a origem passada só pelo `format=yuv420p` do mesmo FFmpeg, com o limite antigo de 0,5 de 255. O primeiro ajuste, que só subia o limite para 2, foi descartado: no 8.1.2 ele deixava passar 4 dos 5 defeitos de cor da D86.
+
+## P-021 — FFmpeg 9.1 trava ao gravar som mono a 192 kbps depois de silêncio
+- Registrada em: 2027-01-01 (suíte no FFmpeg 9.1, na nuvem)
+- Contexto: o codificador AAC do FFmpeg 9.1.0 entra em repetição sem fim quando o som é mono, a 192 kbps, e começa depois de um trecho de silêncio digital. O processo gasta um núcleo inteiro, não termina sozinho e ignora o sinal comum de parada. O defeito é do FFmpeg, mas as skills usam 192 kbps também em mono e não têm limite de tempo.
+- Medido (compilação do conda-forge): com a voz dos dois vídeos reais em mono, depois de 0,5 a 5 s de silêncio, 62 de 80 tentativas travam; com tom puro, 9 de 12. Não trava: mono a 96, 128, 160, 224 ou 256 kbps, estéreo a 192 ou 384 kbps, voz mono sem silêncio antes (24 de 24), nem o FFmpeg 9.0.2 ou 8.1.2 (24 de 24 cada).
+- Onde aparece: abertura animada antes de um vídeo com som mono (o cartão é mudo); corte e junção de um vídeo mono em que o som começa atrasado. Na suíte do 9.1, são 5 falhas: 4 no `test-sources.sh` (`join`, `render_edl` e a abertura, duas vezes) e 1 no `test-security.sh` (abertura). As outras skills que gravam AAC a 192 kbps têm o mesmo risco se o som mono começar com silêncio: `quality`, `effects`, `audio` e `color`. A `export` não: em mono ela usa até 128 kbps, e três destinos terminaram no 9.1.
+- Quem é afetado: quem tem o FFmpeg 9.1. É a versão do `ffmpeg-full` do Homebrew, que o README manda instalar no macOS (página da fórmula, conferida em 2027-01-01). O Mac não foi testado. Não achei registro público do defeito numa busca rápida.
+- Proposta: som mono a 160 kbps, estéreo como está, nos 9 arquivos de `references/` com esse valor em script, mais os exemplos de `denoise.md` e `codecs.md`; e um caso de teste com som mono depois de silêncio. Ensaiado numa cópia com 160 kbps em tudo: as 5 falhas somem no 9.1. A 160 kbps, o pico de um tom mono que para de repente fica igual ao de 192 (D60).
+- Dono: André decide. Muda o som de saída de 6 skills (`quality`, `cutting`, `effects`, `color`, `audio` e `motion-graphics`).
+- Pronto quando: no FFmpeg 9.1, a abertura, o corte e a junção de um vídeo mono terminam, com teste.
+
+## P-022 — `test-screen-recording.sh` espera 50 ms a mais de som no FFmpeg 9
+- Registrada em: 2027-01-01 (suíte no FFmpeg 9.0.2 e 9.1, na nuvem)
+- Contexto: o caso `opening` espera 16,05 ± 0,05 s de som. O fixture F16 tem 12 s de som, e a abertura, 4. Até o 8.1, o arquivo sai com 10 a 31 ms de enchimento do AAC; o 9.x desconta o enchimento e entrega 16,000 s, que cai fora por arredondamento. Nenhum som se perde.
+- Proposta: esperar 16 ± 0,05 s, que aceita os valores medidos nas cinco versões (16,000 a 16,031). Ensaiado no 9.1. Um corte no fim do som, que o teste procura, tira mais de 1 s e continua reprovando.
+- Dono: André decide. Muda valor esperado (`Corrigir oráculo`).
+- Pronto quando: o caso passa do 6.1.1 ao 9.1.

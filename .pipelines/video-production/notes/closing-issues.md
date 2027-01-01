@@ -6,9 +6,10 @@ Textos prontos para as pendências abertas (`PENDING.md`), no formato que o `ful
 |---|---|---|
 | P-001 | criar a issue e corrigir depois, em PR próprio do `fullstack-development` | não afeta quem usa o `video-production`; a correção é de uma linha, e `fullstack-development/` não muda neste pipeline (D13) |
 | P-002 | aceitar a cobertura atual e fechar sem issue | nenhuma falha de ordem foi registrada nas iterações nem nos vídeos reais; um check próprio custaria mais do que o risco pede. O texto abaixo serve se o André preferir o check |
-| P-015 | criar a issue e deixar para depois do 0.1.0 | só aparece com um tamanho máximo muito apertado, o desvio foi dito ao usuário e o original ficou intacto; mudar o comando agora pede repetir a prova manual na workstation |
+| P-015 | criar a issue e deixar para depois do 0.1.0 | só aparece com um tamanho máximo muito apertado, o desvio foi dito ao usuário e o original ficou intacto; a prova do limite é manual e não há mais máquina prevista para ela |
 | P-019 | criar a issue e fazer depois do 0.1.0, com spec própria | é uma função nova, e o André já a colocou para depois da fase 20 |
-| P-020 | corrigir antes do PR, sem issue | só o teste muda, e o ajuste está pronto e testado no FFmpeg 6.1.1; falta o ok do André para mexer no valor esperado e uma rodada na workstation. Sem isso, criar a issue com o texto do `PENDING.md` e a label `bug` |
+| P-021 | corrigir antes do PR, sem issue | trava a edição no FFmpeg 9.1, a versão que o README instala no macOS |
+| P-022 | corrigir junto com a P-021, sem issue | só muda um valor esperado de teste |
 
 ## P-001
 

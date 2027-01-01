@@ -37,14 +37,14 @@ Portão: aprovado em 2026-12-22
 | Escrita em arquivos do repositório | Só em `video-production/`, `.pipelines/video-production/`, `.claude-plugin/marketplace.json` (acrescentar a entrada), `.gitignore` (acrescentar 3 linhas), `README.md` da raiz (fases 17 e 19, só acréscimos) e `.claude/specs/video-production.md` (só as emendas aprovadas no portão: D1, D3, D5, D6, D7, D14, D25) |
 | Escrita fora do repositório, na nuvem | Diretórios temporários (`mktemp -d`) e `/mnt/project-files/video-production/` (workspaces, revisões estáticas, vídeos reais; D12, D14) |
 | Escrita fora do repositório, no computador do André | Diretórios temporários, `~/.cache/video-production/` (modelos, fase 20) e o comando temporário que o `run_loop` grava em `.claude/commands/` do projeto, removido ao fim (fase 16) |
-| Instalação de pacotes e download de modelos | Nenhuma por padrão; cada uma pedida ao André com nome, tamanho e destino (D-12 da spec). Na nuvem: nenhuma (D27). No computador do André: o que faltar para as fases 16 e 19 (FFmpeg, `python3`, `skill-creator`) e, na fase 20, FFmpeg 8.x/9.x com `whisper`, `espeak-ng`, `faster-whisper` e o modelo `small`, cada um pedido no pré-voo |
+| Instalação de pacotes e download de modelos | Nenhuma por padrão; cada uma pedida ao André com nome, tamanho e destino (D-12 da spec). Na nuvem: nenhuma (D27). No computador do André: o que faltar para as fases 16 e 19 (FFmpeg, `python3`, `skill-creator`) e, na fase 20, FFmpeg 8.x/9.x com `whisper`, `espeak-ng`, `faster-whisper` e o modelo `small`, cada um pedido no pré-voo. Emenda de 2027-01-01 (D91): FFmpeg 7.1, 8.1 e 9.x do conda-forge na nuvem, em pasta isolada, com o ok do André |
 | Configuração do Claude Code do André | Instalar o marketplace local da branch (fase 16) e desinstalar antes do passo do README (fase 19), cada vez com pedido explícito |
 | Remoções de código nomeadas | Nenhuma (o trabalho só cria arquivos) |
 | `fullstack-development/` | Vedado: nenhuma alteração (restrição da spec, CA-13, D13) |
 | PR, merge, bump de versão, tag, issues no GitHub | Não autorizados: só a pedido do André |
 | Gasto externo | Nenhum. Tokens: não medido |
 | Enfraquecer oráculo | — motivo: nenhum caminho autorizado |
-| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83); no mesmo arquivo, `ass=` como palavra inteira no check do `ct-41` (emenda de 2026-12-31, D85); `video-production/tests/test-screen-recording.sh` — motivo: `30` e `30/1` são o mesmo fps (emenda de 2027-01-01, D88) |
+| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83); no mesmo arquivo, `ass=` como palavra inteira no check do `ct-41` (emenda de 2026-12-31, D85); `video-production/tests/test-screen-recording.sh` — motivo: `30` e `30/1` são o mesmo fps (emenda de 2027-01-01, D88); `video-production/tests/test-sources.sh` — motivo: no FFmpeg 6.1, a faixa cheia vira limitada na conversão de formato (emenda de 2027-01-01, D91) |
 
 ## Fases em visão geral
 
@@ -891,3 +891,12 @@ Pontos a validar com o André no portão:
 - Descrição: a conferência dos registros contra a branch achou: a triagem da revisão final (`release-review-20.md`) e os dois relatórios de origem dela (`code-review-20.md` e `security-20-agent.md`) fora do git, só na workstation, e enviados pelo André no mesmo dia, depois do fechamento da fase (`2457148` e `315104e`); a suíte vermelha no FFmpeg 6.1.1 por causa de um teste (P-020); hashes de fechamento por extenso na tabela de status; o total da matriz em 39 de 42, com a tabela já em 40.
 - Decisão: preencher os hashes pelo `git log`, acertar o total da matriz, o checklist da fase 20 e a *Retomada*; acrescentar ao `CHANGELOG.md` o que as fases 19 e 20 mudaram para o usuário; registrar a P-020 sem mexer no teste, porque o valor esperado só muda com o ok do André. Nenhuma skill, script ou teste mudou.
 - Arquivos afetados: `PLAN.md`, `PROGRESS.md`, `PENDING.md`, `REPORT.md`, `notes/coverage-matrix.md`, `notes/closing-issues.md`, `video-production/CHANGELOG.md`, `video-production/CLAUDE.md`.
+
+## D91 — Testes finais na nuvem, com outras versões do FFmpeg
+- Data: 2027-01-01
+- Origem: André ("Não vou mais fazer testes na workstation. Veja o que dá pra fazer em nuvem." e "Pode instalar")
+- Descrição: sem a workstation, as versões novas do FFmpeg só podem ser testadas na nuvem, onde a D27 não deixava instalar nada.
+- Decisão: do André, mudando a D27 só para este trabalho. FFmpeg 7.1.1, 8.1.2, 9.0.2 e 9.1.0 do canal oficial do conda-forge (compilação `gpl`), em pastas isoladas fora do repositório, com o `micromamba` do mesmo canal; o FFmpeg 6.1.1 do sistema não mudou. Esses pacotes não trazem `whisper`, `vidstab` nem `zimg`. O `test-sources.sh` foi corrigido (P-020).
+- achado → teste: com o código anterior à D86, o teste corrigido reprova os 5 scripts no 8.1.2; com o anterior à D84, 11 verificações no 7.1.1 e no 8.1.2. No 6.1.1, os dois códigos antigos passam, porque o defeito de cor não aparece nessa versão.
+- Aberto: P-021 (defeito no FFmpeg 9.1) e P-022, só registradas.
+- Arquivos afetados: `video-production/tests/test-sources.sh`, `PLAN.md`, `PROGRESS.md`, `PENDING.md`, `REPORT.md`, `notes/closing-issues.md`.

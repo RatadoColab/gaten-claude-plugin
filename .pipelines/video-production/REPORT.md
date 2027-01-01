@@ -1,12 +1,13 @@
 # REPORT — video-production
 
-Relatório final do pipeline, escrito em 2027-01-01 a partir dos registros desta pasta e de uma conferência feita na nuvem (FFmpeg 6.1.1) sobre `315104e`. Detalhe das decisões: `PLAN.md` (`D<n>`). Pendências: `PENDING.md`.
+Relatório final do pipeline, escrito em 2027-01-01 a partir dos registros desta pasta e de uma conferência feita na nuvem sobre `315104e`. Detalhe das decisões: `PLAN.md` (`D<n>`). Pendências: `PENDING.md`.
 
 ## Exige decisão do usuário
 
 Nada aqui foi feito. Cada item traz a recomendação.
 
-1. **Teste vermelho no FFmpeg 6.1 (P-020).** Recomendo corrigir antes do PR. Só o teste muda, as skills estão certas; o ajuste está pronto e deixa o arquivo verde no 6.1.1 (157 de 157). Mexe em valor esperado, então pede a autorização `Corrigir oráculo` e uma rodada no 8.1.4 e no 7.1.6 da workstation.
+1. **Travamento no FFmpeg 9.1 (P-021).** Recomendo corrigir antes do PR. O FFmpeg 9.1 não termina ao gravar som mono a 192 kbps que começa depois de silêncio, e é isso que a abertura animada faz num vídeo mono. O defeito é do FFmpeg, mas o README manda instalar essa versão no macOS. Proposta: 160 kbps em mono, sem mudar o estéreo. Muda 6 skills.
+   Junto, acertar um valor esperado do `test-screen-recording.sh` (P-022), que falha no 9.x sem defeito de skill.
 2. **Pendências abertas.** Textos prontos em `notes/closing-issues.md`:
    - P-001 (`check-proofs.sh` em locale C): criar a issue; corrigir em PR próprio do `fullstack-development`.
    - P-002 (ordem de queima sem check): aceitar a cobertura atual e fechar sem issue.
@@ -41,23 +42,35 @@ A tabela de status está no `PLAN.md`. Desvios do plano:
 - As fases 19 e 20 corrigiram código fora do escopo escrito, com o ok do André (D74, D75, D80 a D88).
 - A fase 19 fechou com 2 provas manuais em aberto (D76).
 
-## Conferência do encerramento (nuvem, FFmpeg 6.1.1)
+## Conferência do encerramento (nuvem)
 
 | Conferência | Resultado |
 |---|---|
-| Suíte do plugin (`tests/run.sh`) | 19 de 20 arquivos verdes; 1.271 verificações passam e 8 falham, todas no caso `tags` do `test-sources.sh` (P-020) |
+| Suíte do plugin, em cinco versões do FFmpeg | tabela abaixo |
 | Ferramentas do pipeline (`test-tools.sh`) | 102 de 102 |
 | `check-assertions.sh`, `check-proofs.sh` (forma) e `check-premises.sh` nas 20 specs | sem falha |
 | Provas da fase 20 que a nuvem roda | 5 de 11 passam: matriz, triagem, assertivas, mídia e `fullstack-development/` |
-| Provas da fase 20 que a nuvem não roda | filtro `whisper`, suíte no FFmpeg 8, F11, iterações `homolog` e `homolog-repeat` (as saídas ficaram na workstation) e a prova manual |
+| Provas da fase 20 que a nuvem não roda | filtro `whisper`, F11, iterações `homolog` e `homolog-repeat` (as saídas ficaram na workstation) e a prova manual |
 | Junção com a `develop` (`278e597`, 20 commits que a branch não tem) | sem conflito, em clone descartável; `test-packaging`, `test-docs`, `test-router-limits`, `test-validate-router` e `test-bash32` verdes na árvore junta |
 | `claude plugin validate` e `claude plugin tag --dry-run` | passam; a tag sairia como `video-production--v0.1.0` |
 | Ensaio do arquivamento | `test-packaging`, `test-docs`, `test-bash32` e `test-check-skills` verdes |
 
+Suíte do plugin por versão (D91), com o `test-sources.sh` corrigido e os fixtures gerados por cada uma. Os FFmpeg novos são do conda-forge, sem `whisper`, `vidstab` e `zimg`:
+
+| FFmpeg | Arquivos verdes | Passam | Falham | Motivo das falhas |
+|---|---|---|---|---|
+| 6.1.1 (Ubuntu) | 20 de 20 | 1.280 | 0 | |
+| 7.1.1 | 19 de 20 | 1.273 | 7 | recurso ausente: `vidstab` e `zimg` |
+| 8.1.2 | 19 de 20 | 1.273 | 7 | recurso ausente: `vidstab` e `zimg` |
+| 9.0.2 | 18 de 20 | 1.272 | 8 | 7 por recurso ausente; 1 por valor esperado do teste (P-022) |
+| 9.1.0 | 16 de 20 | 1.267 | 13 | 7 por recurso ausente; 1 da P-022; 5 pelo travamento (P-021) |
+
+As 7 falhas por recurso ausente são do `test-session-start.sh`: o FFmpeg falso do teste é montado sobre o da máquina e promete os dois filtros. O hook respondeu certo, dizendo que eles faltam. O F11 (fala) ficou de fora em todas, por falta do `espeak-ng`.
+
 Divergências entre os registros e a branch:
 
 - `release-review-20.md`, `code-review-20.md` e `security-20-agent.md` só estavam na workstation quando a fase fechou. O André os enviou em 2027-01-01 (`2457148`, `315104e`), e o `check-triage.sh` passa.
-- "Suíte verde" vale para o FFmpeg 8.1.4. No 6.1.1, a versão mínima, o arquivo de teste novo da fase 20 não tinha sido rodado; a própria triagem avisa.
+- "Suíte verde" valia para o FFmpeg 8.1.4. No 6.1.1, a versão mínima, o arquivo de teste novo da fase 20 não tinha sido rodado e reprovava por causa do próprio teste (P-020, resolvida).
 - A D82 diz que 6 dos 10 achados da segunda rodada vieram das correções da D80; a triagem marca 7 (N1 a N6 e N8).
 - Acertados agora (D90): hashes de fechamento, total da matriz, checklist da fase 20, *Retomada*, `CHANGELOG.md` e data do disparo no `CLAUDE.md` do plugin. O `README.md` do plugin já estava de acordo com as fases 19 e 20.
 
@@ -129,12 +142,14 @@ As mudanças na spec do plugin tiveram o ok do André: as do portão, D63, D67, 
 
 ### Não exercitado
 
+O André não vai mais testar na workstation (2027-01-01). O que dependia dela ou de outra máquina fica assim:
+
 - **CT-23:** o `new-edit` parar depois de 3 correções. O pedido de teste se mostrou viável, e o limite nunca foi provocado (P-015). O README e o CHANGELOG prometem esse limite.
-- **CT-32:** o hook no macOS (bash 3.2) e no Git Bash.
+- **CT-32:** o hook no macOS (bash 3.2) e no Git Bash. Um teste automático no GitHub Actions, com máquinas dos dois sistemas, cobriria o hook e a suíte; fica para depois do lançamento.
 - **README no macOS e no Windows:** nenhum passo. Também não: os comandos de AlmaLinux numa máquina limpa e a instalação com o marketplace já cadastrado.
 - **Correções D84 a D89 com o Claude executando as skills:** só o `ct-42` e o `ct-14` foram repetidos. As outras têm teste por script e a edição dos vídeos reais.
-- **Código final no FFmpeg 6.1 com o Claude executando:** só a suíte rodou.
-- **FFmpeg 9.x:** não instalado em nenhuma máquina.
+- **Código final com o Claude executando, fora do FFmpeg 8.1.4:** só a suíte rodou nas outras versões.
+- **Nas versões 7.1.1, 8.1.2 e 9.x da nuvem:** estabilização com `vidstab`, HDR com `zimg` e transcrição pelo FFmpeg, que esses pacotes não trazem. Na workstation, o 8.1.4 tinha o `whisper`, e a suíte passou inteira. No 9.x, nada disso foi testado.
 - **Claude diante de texto hostil** dentro de um arquivo: a regra existe e só o texto dela é testado.
 - **Plataformas:** nenhum envio real a YouTube, Instagram, TikTok ou WhatsApp.
 - **Material:** HDR de câmera, LUT de log de câmera, fundo verde gravado e rosto ou placa em movimento.
@@ -150,7 +165,7 @@ As mudanças na spec do plugin tiveram o ok do André: as do portão, D63, D67, 
 
 ## Pendências abertas
 
-P-001, P-002, P-015, P-019 e P-020, no `PENDING.md`. O destino é issue do GitHub, criada só com o ok do André. A pasta só pode ser arquivada quando cada uma tiver destino. Em aberto também, sem pendência própria: o público-alvo (D-8 da spec) ainda sem confirmação, o limite de 256 KiB para `.mts` (D33) e o alcance do check `file_absent` (D36).
+P-001, P-002, P-015, P-019, P-021 e P-022, no `PENDING.md`. A P-020 foi resolvida (D91). O destino é issue do GitHub, criada só com o ok do André. A pasta só pode ser arquivada quando cada uma tiver destino. Em aberto também, sem pendência própria: o público-alvo (D-8 da spec) ainda sem confirmação, o limite de 256 KiB para `.mts` (D33) e o alcance do check `file_absent` (D36).
 
 ## Bloqueios
 
