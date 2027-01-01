@@ -89,7 +89,7 @@ Os dois foram copiados do computador dele; os originais não mudaram (SHA-256 ig
 | Resolução gravada → exibida | 1920×864 com rotação de 90° → 864×1920 | 1412×683, sem rotação (altura ímpar) |
 | Quadros e fps medido | 1.329; 29,65 | 320; 9,45 |
 | fps declarado (`r_frame_rate`) | 30 | 30 |
-| CFR ou VFR | VFR leve (99,2% em 33 ms), destino 30 | VFR forte (15 a 1.008 ms), destino 23,976 |
+| CFR ou VFR | VFR leve (99,2% em 33 ms), destino 30 | VFR forte (15 a 1.008 ms), destino 23,976 (30 depois da D88) |
 | Cor no MP4 ou MKV | BT.709, faixa limitada | BT.709, faixa limitada |
 | Cor nos quadros | **BT.601, faixa cheia** (D86) | igual |
 | Áudio | −22,1 LUFS, pico de +0,2 dBFS, começa 0,24 s depois da imagem | −14,5 LUFS, pico de +0,4 dBFS |
@@ -100,7 +100,7 @@ Edição completa, com os scripts das skills: normalização, corte de pausas, t
 
 - Defeitos corrigidos: marca de cor do MP4 diferente da dos quadros (D86); a receita de normalização falhava com altura ímpar (texto em `inventory.md`).
 - Volume do celular: com batidas fortes perto da fala, o `loudnorm` para em −15,9 LUFS com alvo −14; o script reprova e diz o número, como a skill documenta. Com alvo −16, saiu em −16,9. Baixar o limite de pico ou usar um limitador também não chegou a −14.
-- Destino de 23,976 fps na gravação de tela: a regra usa a média medida (9,45 fps) e guarda 208 dos 320 quadros; 30 fps guardaria 249 e 60, os 320. A edição usou 30. Mudar a regra contraria a D70: decisão do André.
+- Destino de 23,976 fps na gravação de tela: a regra usa a média medida (9,45 fps) e guarda 208 dos 320 quadros; 30 fps guardaria 249 e 60, os 320. A edição usou 30. O André mudou a regra: mínimo de 30 (D88).
 - O `check_edl.py` aponta bordas dentro de palavras no corte por silêncio, porque o `faster-whisper` estica a palavra sobre a pausa; as bordas vêm do silêncio medido.
 - Primeira conferência do André (2027-01-01): título da tela certo; no celular, imagem piscando perto de 0:09 e dois erros do modelo `small` na legenda; na tela, pausas não cortadas. Os defeitos do corte viraram a D87.
-- Segunda versão: celular com 37,1 s (cena mostrada em silêncio mantida, legenda corrigida, −17,4 LUFS); tela com 15,7 s (limiar medido de −21 dB; 6 pausas). Falta o André conferir esta versão e o inventário.
+- Segunda versão: celular com 37,1 s (cena mostrada em silêncio mantida, legenda corrigida, −17,4 LUFS); tela com 15,7 s (limiar medido de −21 dB; 6 pausas). Aprovada pelo André em 2027-01-01 (prova manual: viu e ouviu os dois resultados e recebeu o inventário sem reparos).

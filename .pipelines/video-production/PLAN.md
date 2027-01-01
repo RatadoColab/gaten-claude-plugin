@@ -44,7 +44,7 @@ Portão: aprovado em 2026-12-22
 | PR, merge, bump de versão, tag, issues no GitHub | Não autorizados: só a pedido do André |
 | Gasto externo | Nenhum. Tokens: não medido |
 | Enfraquecer oráculo | — motivo: nenhum caminho autorizado |
-| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83); no mesmo arquivo, `ass=` como palavra inteira no check do `ct-41` (emenda de 2026-12-31, D85) |
+| Corrigir oráculo | `video-production/tests/test-fake-ffmpeg.sh` — motivo: o FFmpeg 8.1 acrescenta uma linha à resposta de filtro inexistente (emenda de 2026-12-31, D77); `video-production/tests/test-new-edit-frontmatter.sh` — motivo: D-17 sem `Write` e `Edit`, por escolha do André (emenda de 2026-12-31, D79); `video-production/tests/test-evals-values.sh` — motivo: `dnf` no check do `ca-09` (emenda de 2026-12-31, D83); no mesmo arquivo, `ass=` como palavra inteira no check do `ct-41` (emenda de 2026-12-31, D85); `video-production/tests/test-screen-recording.sh` — motivo: `30` e `30/1` são o mesmo fps (emenda de 2027-01-01, D88) |
 
 ## Fases em visão geral
 
@@ -864,6 +864,15 @@ Pontos a validar com o André no portão:
 - Origem: conferência do André nos vídeos reais (fase 20)
 - Descrição: no celular, um ruído de 0,23 s entre duas pausas cortadas ficava sozinho e a imagem piscava. Na gravação de tela, o ruído de fundo escondia quase todas as pausas; como o script achou 2, não avisou, e o vídeo saiu praticamente sem cortes.
 - Decisão: nenhum trecho com menos de 0,5 s fica entre dois cortes (a pausa vizinha mais curta fica inteira); resto de menos de 0,2 s no começo ou no fim sai com a pausa; o script compara com a medida sem os graves e avisa quando mais de 1 s de pausa está escondido. O texto manda medir o limiar e perguntar sobre cena mostrada em silêncio. Os fixtures dão o mesmo resultado de antes.
-- Pendente: emenda de D-14 na spec (exceção do trecho curto), que depende do ok do André.
+- Emenda de D-14 na spec (exceção do trecho curto), com o ok do André em 2027-01-01.
 - achado → teste: `tests/test-sources.sh pauses`, que falhava antes da correção.
 - Arquivos afetados: `cutting/SKILL.md`, `cutting/references/silence.md`, `tests/test-sources.sh`.
+
+## D88 — Destino mínimo de 30 fps em gravação irregular
+- Data: 2027-01-01
+- Origem: vídeo real de gravação de tela (fase 20)
+- Descrição: a D70 usa a média medida. Com a tela parada na maior parte do tempo (9,45 fps), o destino caía em 23,976 e guardava 208 dos 320 quadros.
+- Decisão: do André, mudando a D70: intervalos irregulares têm destino mínimo de 30 fps (249 dos 320 quadros). Intervalos regulares (câmera, celular) seguem a regra antiga.
+- achado → teste: `tests/test-screen-recording.sh`, gravação irregular de média baixa.
+- O check "F16 exportado sai no fps de destino" comparava `30` com `30/1`: passou a comparar o valor, com o ok do André.
+- Arquivos afetados: `video-base/references/inventory.md`, `tests/test-screen-recording.sh`.

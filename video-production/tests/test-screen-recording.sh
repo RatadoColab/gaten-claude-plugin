@@ -43,6 +43,11 @@ case_fps() {
   assert "F10 é CFR" contains "$(measure "$fx/F10.mp4")" "; CFR"
   assert "F9 é VFR com destino 30" contains "$(measure "$fx/F9.mp4")" "VFR, destino 30 fps"
   assert "F16, que declara 60 nos dois campos, é VFR" contains "$(measure "$fx/F16.mkv")" "; VFR, destino "
+  # D88: still screens pull the average down, so an irregular recording never goes below 30
+  ffmpeg -nostdin -v error -y -f lavfi -i "testsrc=s=320x240:r=50:d=12" -vf "select='lt(mod(t,4),0.6)+not(mod(n,40))'" -fps_mode vfr \
+    -c:v libx264 -pix_fmt yuv420p "$T_TMP/still.mkv"
+  assert "gravação irregular de média baixa: destino 30" equals \
+    "$(measure "$T_TMP/still.mkv" | sed -E 's/.*medida: ([0-9])[0-9]?\.[0-9]+ .*(VFR.*)/\2/')" "VFR, destino 30 fps"
   assert "F16: destino não é o declarado" must_fail contains "$(measure "$fx/F16.mkv")" "destino 60"
   # MKV keeps milliseconds: 29.97 fps comes out as 33 and 34 ms and is still constant
   ffmpeg -nostdin -v error -y -f lavfi -i "testsrc=size=64x64:rate=30000/1001:duration=6" -c:v libx264 -preset ultrafast "$T_TMP/ms.mkv"
@@ -209,7 +214,8 @@ case_export() {
   fps=$(measure "$fx/F16.mkv" | sed -nE 's/.*destino ([0-9/]+) fps$/\1/p')
   out=$(cd "$T_TMP" && python3 -I export.py "$fx/F16.mkv" yt.mp4 --destino youtube --fps "$fps")
   assert "F16 exportado com o destino do inventário" contains "$out" "(taxa medida no inventário)"
-  assert "F16 exportado sai no fps de destino" equals "$(rate_of "$T_TMP/yt.mp4")" "$fps"
+  # ffprobe writes a whole rate as 30/1
+  assert "F16 exportado sai no fps de destino" equals "$(rate_of "$T_TMP/yt.mp4" | sed 's#/1$##')" "$fps"
   assert "F16 exportado é CFR" contains "$(measure "$T_TMP/yt.mp4")" "; CFR"
   assert "F16 exportado: a troca de cor continua em 4,0 s" near "$(turns_green "$T_TMP/yt.mp4")" 4.0 0.15
   assert "F16 exportado: imagem e som acabam juntos (40 ms)" near "$(ends_apart "$T_TMP/yt.mp4")" 0 0.04

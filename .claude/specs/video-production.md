@@ -66,7 +66,7 @@ Consultas feitas em 2026-12-22.
   | Encoder de hardware | `h264_nvenc`, `h264_qsv`, `h264_videotoolbox`, `h264_vaapi` | `-encoders` **e** teste de 1 quadro codificado | `libx264` |
 - D-12: **Modelos de transcrição são tratados como instalação:** nada é baixado sem aprovação do usuário, que vê nome, tamanho aproximado e destino. Padrões: `faster-whisper` modelo `small` em CPU e `large-v3-turbo` com GPU, `vad_filter` ligado; filtro `whisper` com modelo ggml `small`. Destino dos modelos ggml: `~/.cache/video-production/models/`; os do `faster-whisper` ficam no cache padrão do Hugging Face — origem: premissa com default, a partir da revisão.
 - D-13: **Montagem com muitos cortes** (remoção de silêncio, edição por transcrição) usa um único filtergraph (`trim`/`atrim` + `afade` + `concat`) ou intermediários com áudio PCM. É proibido renderizar segmentos em AAC e juntá-los com `-c copy`, porque gera estalos e deriva de sincronia. `-c copy` só vale para corte simples sem fades (corte em keyframe, avisando a imprecisão) — origem: revisão (contradição `-c copy` × fades).
-- D-14: **Remoção de silêncio, valores padrão:** `silencedetect=noise=-35dB:d=0.5`; pausas com 0,50 s ou mais são encurtadas para **0,15 s** de respiro (0,05 s antes da fala que volta e 0,10 s depois da fala que termina); pausas menores que 0,50 s ficam intactas; fade de áudio de 30 ms em cada junção. O usuário pode pedir outros valores — origem: premissa com default (método do `video-use`; valores ajustados para fala).
+- D-14: **Remoção de silêncio, valores padrão:** `silencedetect=noise=-35dB:d=0.5`; pausas com 0,50 s ou mais são encurtadas para **0,15 s** de respiro (0,05 s antes da fala que volta e 0,10 s depois da fala que termina); pausas menores que 0,50 s ficam intactas; fade de áudio de 30 ms em cada junção. Exceção: nenhum trecho com menos de 0,5 s fica entre dois cortes (a imagem piscaria); a pausa vizinha mais curta fica inteira (emenda de 2027-01-01, D87). O usuário pode pedir outros valores — origem: premissa com default (método do `video-use`; valores ajustados para fala).
 - D-15: **Arquivos de trabalho:**
   - saídas em `<pasta-do-vídeo>/edit/` com nome `<base>-<operação>.<ext>`; se o nome já existir, acrescentar `-2`, `-3`… (nunca sobrescrever execução anterior sem o usuário pedir);
   - se a pasta do vídeo não permitir escrita, usar `./edit/` na pasta do projeto e avisar;
@@ -428,6 +428,7 @@ Aprovadas pelo usuário no portão de 2026-12-22 (detalhes e motivos em `.pipeli
 - 2026-12-30 — D63: tag `video-production--v<versão>` em D-20 e no CT-29 (escolha do usuário na fase 17).
 - 2026-12-31 — D79: `Write` e `Edit` saem do `allowed-tools` de D-17 (escolha do usuário na fase 20): gravar arquivo segue o modo de permissão dele.
 - 2026-12-31 — D67: `Bash(ffprobe:*)` sai do `allowed-tools` de D-17 (escolha do usuário depois da fase 18): o `ffprobe` também grava arquivo e acessa a rede.
+- 2027-01-01 — D87: exceção de D-14 (trecho com menos de 0,5 s entre dois cortes), depois da conferência do usuário nos vídeos reais.
 
 ## Histórico da revisão
 

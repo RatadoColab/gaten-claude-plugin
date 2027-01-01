@@ -46,7 +46,7 @@ ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "
     if (n < 3 || p <= a) { print "quadros: " n + 0 " (poucos para medir)"; exit }
     for (k in c) if (c[k] > c[m] || (c[k] == c[m] && k + 0 < m + 0)) m = k
     for (k in c) if (k - m <= 2 && m - k <= 2) { r += c[k]; t += s[k] }
-    med = (n - 1) / (p - a); alvo = (r >= 0.9 * (n - 1)) ? r / t : med
+    med = (n - 1) / (p - a); regular = (r >= 0.9 * (n - 1)); alvo = regular ? r / t : (med < 30 ? 30 : med)
     q = split("24000/1001 24 25 30000/1001 30 50 60000/1001 60", std, " ")
     for (i = 1; i <= q; i++) { split(std[i], f, "/"); e = f[1] / (f[2] ? f[2] : 1) - alvo; if (e < 0) e = -e
                                if (i == 1 || e < best) { best = e; dest = std[i] } }
@@ -57,7 +57,7 @@ ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "
 
 - **CFR**: todos os intervalos iguais (até 2 ms de diferença, porque MKV e WebM guardam o tempo em milissegundos).
 - **VFR**: algum intervalo diferente. Poucos saltos (99% em 33 ms) são quadros perdidos, comuns em celular; intervalos espalhados são de gravação de tela, que só grava quando a tela muda. Nos dois casos, normalizar.
-- **Destino**: com 90% ou mais dos intervalos iguais, é o fps desse intervalo (30 para 33,3 ms, mesmo com média de 29,6); senão, a média medida. Nos dois casos, arredondado para o padrão mais próximo.
+- **Destino**: com 90% ou mais dos intervalos iguais, é o fps desse intervalo (30 para 33,3 ms, mesmo com média de 29,6); senão, a média medida, com mínimo de 30 (a média conta os trechos parados; a rolagem e o cursor ficariam aos saltos em 24). Nos dois casos, arredondado para o padrão mais próximo.
 - "quadros sem tempo": comum em AVI, que não guarda o tempo de todos os pacotes. Repetir com `frame=best_effort_timestamp_time` no lugar de `packet=pts_time` (decodifica, é mais lento); sem isso, a conta sairia errada. Se o aviso continuar, vale o cabeçalho, e o inventário diz que a taxa não foi medida.
 - **Tela parada no fim**: se a duração do arquivo passa do último quadro em mais de 0,1 s, a imagem acaba antes do som. Na passada para CFR, repetir o último quadro pelo tempo que falta: `-vf "fps=<fps>,tpad=stop_mode=clone:stop_duration=<duração menos o último quadro>"` no lugar de `-fps_mode cfr -r <fps>`.
 - **Largura ou altura ímpar** (comum em gravação de tela, como 1412×683): a passada em H.264 `yuv420p` para com `height not divisible by 2`. Acrescentar o corte de 1 px: `-vf "crop=trunc(iw/2)*2:trunc(ih/2)*2"`, ou o mesmo `crop` no fim da cadeia do item anterior.
