@@ -18,6 +18,9 @@ O filtro escreve no log (saída de erro), uma linha por evento:
 - Zumbido grave constante (60 Hz da rede elétrica) acima de −35 dB esconde todas as pausas. Quando não acha nenhuma, o script mede de novo com dois `highpass=f=120` e, se ainda não achar, com dois `highpass=f=200` (zumbido de 120 Hz), só na detecção: o som do vídeo não muda. Ele avisa na última linha e grava na EDL a frequência usada (`medida_sem_graves`: 120 ou 200; 0 é o som inteiro). Zumbido agudo (180 Hz ou mais forte que o normal) e chiado continuam escondendo as pausas.
 - O script não distingue zumbido de **música**: um trecho só com baixo ou bumbo também passa por pausa, e cortar ali faz a música pular. Com o aviso, dizer no plano os tempos das pausas e que o som grave pode ser zumbido ou música; com música no vídeo, só cortar se o usuário confirmar esses tempos.
 - **Ruído de fundo alto** (ventilador, sala cheia): o ruído passa de −35 dB e nenhuma pausa aparece, ou só algumas. O `silencedetect` compara cada amostra, então o limiar vem do **pico** das pausas, não do nível médio (seção "Ruído de fundo alto", abaixo).
+- **Ruído que esconde só parte das pausas**: o script acha algumas, mede de novo sem os graves e, se assim aparecer mais de 1 s de pausa além, imprime `AVISO: ruído de fundo esconde...`. Essa EDL não serve: medir o limiar ("Ruído de fundo alto", abaixo) e refazer. Dizer ao usuário o que foi achado.
+- **Trecho curto entre duas pausas** (uma batida, um clique): com as duas cortadas, a imagem do trecho aparece por alguns quadros e pisca. Nenhum trecho com menos de 0,5 s fica entre dois cortes: a pausa vizinha mais curta fica inteira, e o script diz quantas na linha `nota:`. Resto de menos de 0,2 s no começo ou no fim do arquivo sai com a pausa.
+- **Cena mostrada em silêncio** (o apresentador mostra um objeto sem falar): para o script, é pausa. Com a transcrição ou os quadros indicando isso, dizer no plano quais pausas têm ação na imagem e oferecer mantê-las.
 - O nível é medido na faixa de áudio escolhida (`-map 0:a:0`); com mais de uma faixa, perguntar qual é a da fala.
 
 ## Ruído de fundo alto
@@ -74,6 +77,10 @@ for hz in (120, 200):                             # som grave contínuo esconde 
     log = detectar(filtro)
     if re.search(inicio, log): graves = hz
 num = r'([-+]?[\d.]+(?:[eE][-+]?\d+)?)'
+def soma(x):                                      # segundos de pausa num log
+    a, b = ([float(v) for v in re.findall(p + num, x)] for p in (inicio, fim_de))
+    return sum(e - max(0.0, i) for i, e in zip(a, b + [dur]))
+oculto = 0.0 if graves else soma(detectar('highpass=f=120,highpass=f=120,')) - soma(log)
 ini = [max(0.0, float(x)) for x in re.findall(inicio + num, log)]
 fim = [float(x) for x in re.findall(fim_de + num, log)] + [dur]
 cortes = []                                       # trechos em quadros inteiros
@@ -88,6 +95,15 @@ for s, e in zip(ini, fim):
     fa = max(fa, math.ceil((s + ANTES) * fps - 1e-6))        # e pelo menos 0,05 s depois da fala
     if fa < fb:
         cortes.append((fa / fps, fb / fps))
+if cortes and dur - cortes[-1][1] < 0.2: cortes[-1] = (cortes[-1][0], dur)   # resto na borda em que não cabe palavra
+if cortes and cortes[0][0] < 0.2: cortes[0] = (0.0, cortes[0][1])
+desfeitos = 0                                     # trecho de menos de 0,5 s entre cortes faz a imagem piscar
+while cortes:
+    bordas = [(0.0, 0.0)] + cortes + [(dur, dur)]
+    i = next((i for i in range(len(bordas) - 1) if 0.001 < bordas[i + 1][0] - bordas[i][1] < 0.5 - 1e-6), None)
+    if i is None: break
+    lados = [k for k in (i - 1, i) if 0 <= k < len(cortes)]
+    cortes.pop(min(lados, key=lambda k: cortes[k][1] - cortes[k][0])); desfeitos += 1   # a pausa vizinha mais curta fica inteira
 ranges, t = [], 0.0
 for a, b in cortes:
     if a - t > 0.001:
@@ -106,6 +122,8 @@ with open(out, 'w', encoding='utf-8') as fh:
                'pausas_encurtadas': len(cortes), 'medida_sem_graves': graves, 'fps': round(fps, 3)}, fh, ensure_ascii=False, indent=1)
 print('%d trechos, %d pausas encurtadas, %.3f s%s' % (len(ranges), len(cortes), total,
       '; AVISO: som grave contínuo (zumbido ou música), pausas medidas sem os graves (%d Hz)' % graves if graves else ''))
+if desfeitos: print('nota: %d pausa(s) ficaram inteiras: cortadas, deixariam um trecho de menos de 0,5 s e a imagem piscaria' % desfeitos)
+if oculto > 1.0: print('AVISO: ruído de fundo esconde cerca de %.1f s de pausas: medir o limiar (seção "Ruído de fundo alto") e refazer a EDL antes de propor o corte' % oculto)
 ```
 
 Sem Python: ler as linhas do `silencedetect` (nenhuma pausa: medir de novo com `highpass=f=120,highpass=f=120,` antes dele e, se preciso, com 200), fazer a mesma conta à mão (para cada pausa, cortar até o quadro que fica pelo menos 0,05 s antes de `silence_end` e começar o corte o número de quadros antes que deixa o respiro total mais perto de 0,15 s, sem chegar a menos de 0,05 s de `silence_start`) e escrever a EDL e o filtergraph diretamente.

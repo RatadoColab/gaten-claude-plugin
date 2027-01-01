@@ -97,7 +97,7 @@ Taxa de `expectations` aprovadas pelo grader, com o plugin (iteração `homolog`
 | Skill ou comando | Com o plugin | Sem o plugin | Data | Palavras |
 |---|---|---|---|---|
 | `video-base` | 100% | 58,5% | 2026-12-31 | 1.997 |
-| `cutting` | 100% | 55,0% | 2026-12-31 | 1.894 |
+| `cutting` | 100% | 55,0% | 2026-12-31 | 1.932 |
 | `transcription` | 100% | 73,9% | 2026-12-31 | 1.471 |
 | `captions` | 100% | 60,0% | 2026-12-31 | 1.538 |
 | `audio` | 100% | 40,0% | 2026-12-31 | 1.051 |

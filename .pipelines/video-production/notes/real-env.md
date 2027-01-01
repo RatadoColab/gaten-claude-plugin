@@ -102,4 +102,5 @@ Edição completa, com os scripts das skills: normalização, corte de pausas, t
 - Volume do celular: com batidas fortes perto da fala, o `loudnorm` para em −15,9 LUFS com alvo −14; o script reprova e diz o número, como a skill documenta. Com alvo −16, saiu em −16,9. Baixar o limite de pico ou usar um limitador também não chegou a −14.
 - Destino de 23,976 fps na gravação de tela: a regra usa a média medida (9,45 fps) e guarda 208 dos 320 quadros; 30 fps guardaria 249 e 60, os 320. A edição usou 30. Mudar a regra contraria a D70: decisão do André.
 - O `check_edl.py` aponta bordas dentro de palavras no corte por silêncio, porque o `faster-whisper` estica a palavra sobre a pausa; as bordas vêm do silêncio medido.
-- Falta a prova manual: o André ver e ouvir os dois resultados e conferir o inventário.
+- Primeira conferência do André (2027-01-01): título da tela certo; no celular, imagem piscando perto de 0:09 e dois erros do modelo `small` na legenda; na tela, pausas não cortadas. Os defeitos do corte viraram a D87.
+- Segunda versão: celular com 37,1 s (cena mostrada em silêncio mantida, legenda corrigida, −17,4 LUFS); tela com 15,7 s (limiar medido de −21 dB; 6 pausas). Falta o André conferir esta versão e o inventário.

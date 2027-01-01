@@ -858,3 +858,12 @@ Pontos a validar com o André no portão:
 - Decisão: o `probe()` dos 7 scripts que usam a marca (`export`, `lut`, `hide`, `reframe`, `speed`, `join`, `titulo`) e a medida de cor (`basic.md`) leem a do primeiro quadro; `hdr.md` ensina o mesmo. `render_edl.py` e `stabilize.py` já saíam certos.
 - achado → teste: `tests/test-sources.sh tags` (marca contraditória); `export` e `lut` com diferença média de 7,9 e 7,6 de 255 antes da correção, até 3 depois.
 - Arquivos afetados: as 8 referências dessas skills, `tests/test-sources.sh`.
+
+## D87 — Remoção de pausas: imagem que pisca e pausas escondidas por ruído
+- Data: 2027-01-01
+- Origem: conferência do André nos vídeos reais (fase 20)
+- Descrição: no celular, um ruído de 0,23 s entre duas pausas cortadas ficava sozinho e a imagem piscava. Na gravação de tela, o ruído de fundo escondia quase todas as pausas; como o script achou 2, não avisou, e o vídeo saiu praticamente sem cortes.
+- Decisão: nenhum trecho com menos de 0,5 s fica entre dois cortes (a pausa vizinha mais curta fica inteira); resto de menos de 0,2 s no começo ou no fim sai com a pausa; o script compara com a medida sem os graves e avisa quando mais de 1 s de pausa está escondido. O texto manda medir o limiar e perguntar sobre cena mostrada em silêncio. Os fixtures dão o mesmo resultado de antes.
+- Pendente: emenda de D-14 na spec (exceção do trecho curto), que depende do ok do André.
+- achado → teste: `tests/test-sources.sh pauses`, que falhava antes da correção.
+- Arquivos afetados: `cutting/SKILL.md`, `cutting/references/silence.md`, `tests/test-sources.sh`.

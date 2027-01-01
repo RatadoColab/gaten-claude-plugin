@@ -3,7 +3,7 @@
 # picture that starts late, full range phone video, HDR, RGB, embedded subtitles, false duration in
 # the header, frozen last frame, video without colour tags, and the measures that must say "not measured".
 # The scripts come from the ```python blocks of the skills.
-# Usage: bash tests/test-sources.sh [delay|range|hdr|rgb|tags|audio|quality|captions|engine|header|hook|texts ...]
+# Usage: bash tests/test-sources.sh [delay|range|hdr|rgb|tags|audio|pauses|quality|captions|engine|header|hook|texts ...]
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
@@ -312,6 +312,23 @@ case_audio() {
 }
 
 # R8, R9, R13: measures and temporary names of the quality scripts
+# Prints the kept ranges of the EDL $1, rounded to 0.1 s
+ranges() { python3 -I -c 'import json, sys; print(" ".join("%.1f-%.1f" % (r["start"], r["end"]) for r in json.load(open(sys.argv[1]))["ranges"]))' "$P/$1"; }
+
+# Pauses: a knock between two pauses must not leave a flash of picture, and noise must not hide pauses silently
+case_pauses() {
+  local out voice="0.4*sin(2*PI*440*t)"
+  mk -f lavfi -i "testsrc=s=320x240:r=10:d=10" \
+    -f lavfi -i "aevalsrc='$voice*(lt(t,2)+between(t,3.5,3.7)+between(t,5,8)+gte(t,9.95))':d=10:s=48000" -c:v libx264 -pix_fmt yuv420p -c:a pcm_s16le "$P/knock.mov"
+  out=$(py silence_edl knock.mov knock.edl.json 2>&1)
+  assert "batida entre pausas: nenhum trecho com menos de 0,5 s, e o resto do fim sai" equals "$(ranges knock.edl.json)" "0.0-2.1 3.4-8.1"
+  assert "batida entre pausas: o script diz que uma pausa ficou inteira" contains "$out" "nota: 1 pausa(s) ficaram inteiras"
+  assert "sem ruído não há aviso" must_fail contains "$out" "AVISO"
+  mk -f lavfi -i "testsrc=s=320x240:r=10:d=10" \
+    -f lavfi -i "aevalsrc='$voice*(lt(t,2)+between(t,4,6)+gte(t,8))+0.03*sin(2*PI*60*t)*lt(t,6.5)':d=10:s=48000" -c:v libx264 -pix_fmt yuv420p -c:a pcm_s16le "$P/hidden.mov"
+  assert "ruído que esconde parte das pausas gera aviso" contains "$(py silence_edl hidden.mov hidden.edl.json 2>&1)" "AVISO: ruído de fundo esconde"
+}
+
 case_quality() {
   local out
   mk -f lavfi -i "testsrc2=s=320x240:r=10:d=2" -c:v libx264 -pix_fmt yuv420p "$P/.video-production-tmp/tremido.mp4"
@@ -458,4 +475,4 @@ case_texts() {
   assert "scripts rodam python em modo isolado" must_fail grep -nE 'python3 -( |c)' "$VP_DIR/scripts/check-evals.sh"
 }
 
-run_cases "delay range hdr rgb tags audio quality captions engine header hook texts" "$@"
+run_cases "delay range hdr rgb tags audio pauses quality captions engine header hook texts" "$@"

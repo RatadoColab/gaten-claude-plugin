@@ -38,6 +38,7 @@ Valores padrão (o usuário pode pedir outros):
 - detecção com `silencedetect=noise=-35dB:d=0.5`: só pausas de **0,50 s ou mais** contam;
 - cada pausa detectada é encurtada para **0,15 s** de respiro: cerca de 0,10 s depois da fala que termina e **pelo menos 0,05 s** antes da fala que volta;
 - pausas menores que 0,50 s ficam **intactas** (0,49 s não é tocada);
+- nenhum trecho com menos de 0,5 s entre dois cortes (a imagem piscaria): a pausa vizinha mais curta fica inteira;
 - pausa no começo ou no fim do arquivo: removida, mantendo 0,05 s antes da primeira fala e 0,10 s depois da última;
 - fade de áudio de **30 ms** (`afade`) em cada junção.
 
@@ -54,6 +55,8 @@ Passo a passo (scripts prontos em `references/silence.md`):
 4. Conferir na saída: duração igual a `total_duration_s` (± 1 quadro) e pausas medidas com `silencedetect=noise=-35dB:d=0.1` (as encurtadas com 0,15 s ± 0,02 s a 25 fps ou mais, as menores que 0,50 s com a duração original), com os mesmos `highpass` se a detecção precisou deles.
 
 **Quando não sobra conteúdo.** Se a detecção cobre o arquivo inteiro (nenhum trecho mantido, ou menos de 0,5 s de som), o vídeo é só silêncio: dizer ao usuário que o vídeo não tem fala nem som acima de −35 dB e que remover os silêncios não deixaria conteúdo. Não gerar prévia nem arquivo de vídeo. Olhar o pico (`volumedetect`): `-inf` ou perto de −90 dB é silêncio digital (amostras zeradas), e baixar o limiar não adianta; com pico entre −60 e −35 dB, oferecer um limiar mais baixo, porque pode haver fala baixa.
+
+**Aviso de ruído de fundo** no script: a EDL não serve; medir o limiar (`references/silence.md`) e refazer.
 
 **Nenhuma pausa achada.** Um zumbido grave (rede elétrica, comum em gravação de tela) pode esconder as pausas. O script de `references/silence.md` mede de novo sem os graves e avisa; o som entregue não muda. Achou: dizer no plano os tempos das pausas e que foram medidas sem o som grave, que pode ser zumbido **ou música** (com música, só cortar se o usuário confirmar), e oferecer a limpeza da skill `audio`. Ainda nenhuma: com ruído de fundo alto, medir com outro limiar (mesma página); senão, dizer que não há o que remover, sem gerar arquivo.
 
