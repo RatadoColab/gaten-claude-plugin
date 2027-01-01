@@ -19,7 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
-| 2026-12-31 | 20 | Iteração `homolog` (82 execuções, 2 por caso) avaliada; cor do título em PNG e SSIM sem marca corrigidos (D84) | 41 de 42 casos nos checks (`ct-41`: falso positivo); suíte verde no 8.1.4 | Ok do check do `ct-41`; dados adversariais |
+| 2026-12-31 | 20 | Iteração `homolog` (82 execuções, 2 por caso) avaliada; cor do título em PNG e SSIM sem marca corrigidos (D84) | 40 de 41 casos nos checks (`ct-41`: falso positivo); suíte verde no 8.1.4 | Ok do check do `ct-41`; dados adversariais |
 | 2026-12-31 | 20 | `release-review` (pronta com ressalvas) e segunda rodada do `/code-review` (10 achados, 6 das próprias correções), corrigidos (D82) | suíte verde no 8.1.4; testes de vídeo verdes no 7.1.6 | Iteração `homolog` |
 | 2026-12-31 | 20 | `/security-review`: 1 alto (etiqueta do vídeo injetava filtros no `loudnorm`), reproduzido e corrigido, com varredura (D81) | suíte verde | `release-review` (confirmar o escopo com o André) |
 | 2026-12-31 | 20 | R1 a R19, S1 a S8, P-014, P-016 e P-017 corrigidos (D79, D80); `test-sources.sh` novo, que falha em `065bc2c` | 20 suítes verdes no 8.1.4; `test-sources.sh` também no 7.1.6 | `/security-review` e `release-review` |
