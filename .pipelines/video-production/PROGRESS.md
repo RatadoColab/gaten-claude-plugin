@@ -4,7 +4,7 @@
 
 - Etapa: 2 — Execução. Fases 01 a 19 concluídas (a 19 em 2026-12-31, com CT-23 e CT-32 não exercitados, D76).
 - Fase em andamento: 20 (assistida), aberta em 2026-12-31. Pré-voo e decisões do André feitos (D77, D78).
-- Próximo passo exato: iteração `homolog` concluída (11 skills, 388 de 388 expectations; defeitos corrigidos na D84; `ct-42` e `ct-14` refeitos; nome repetido conferido). Depende do André: ok para o check do `ct-41` (`ass=` casa com `highpass=`). Faltam: dados adversariais, vídeos reais de `/tmp/video-edit` (com o André), matriz sem `pendente`, provas da fase e fechamento. A cada lote, medir o limite de 5 horas com `claude -p "/usage"`; em 98%, parar e esperar a renovação (pedido do André). FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`.
+- Próximo passo exato: vídeos reais editados de ponta a ponta (`notes/real-env.md`); espera do André a prova manual (ver e ouvir os dois resultados, conferir o inventário) e a decisão sobre o fps de destino de gravação de tela com poucos quadros. Iteração `homolog` concluída (41 de 41 casos, D84, D85). Faltam: dados adversariais, matriz sem `pendente`, provas da fase e fechamento. A cada lote, medir o limite de 5 horas com `claude -p "/usage"`; em 98%, parar e esperar a renovação (pedido do André). FFmpeg 8.1.4 (`~/.local/ffmpeg8`) no `PATH`.
 - Arquivos não commitados: nenhum.
 - Consumo do limite de 5 horas na primeira sessão da fase 16 (informado pelo André por outra sessão): `check-router-eval.sh` (12 casos x 3) com fumaça e convivência, de 3% a 30%; `run_loop`, de 30% a 99% em 3 rodadas. A prova do disparo usa `--read` enquanto a `description` não mudar.
 - Não provado: os passos do README no macOS e no Windows (fase 19); as correções da fase 18 com o Claude executando as skills (sem rodada de confirmação; a fase 20 roda todos os casos); o comportamento do Claude diante de texto hostil num arquivo; o hook no bash 3.2 real.
@@ -19,6 +19,7 @@
 
 | Data | Fase | Feito | Resultado | Próximo passo |
 |---|---|---|---|---|
+| 2026-12-31 | 20 | Check do `ct-41` corrigido (D85); vídeos reais do André editados de ponta a ponta; cor contraditória do celular (D86) e altura ímpar corrigidas | suíte verde no 8.1.4; testes de vídeo verdes no 7.1.6 | Conferência do André; dados adversariais |
 | 2026-12-31 | 20 | Iteração `homolog` (82 execuções, 2 por caso) avaliada; cor do título em PNG e SSIM sem marca corrigidos (D84) | 40 de 41 casos nos checks (`ct-41`: falso positivo); suíte verde no 8.1.4 | Ok do check do `ct-41`; dados adversariais |
 | 2026-12-31 | 20 | `release-review` (pronta com ressalvas) e segunda rodada do `/code-review` (10 achados, 6 das próprias correções), corrigidos (D82) | suíte verde no 8.1.4; testes de vídeo verdes no 7.1.6 | Iteração `homolog` |
 | 2026-12-31 | 20 | `/security-review`: 1 alto (etiqueta do vídeo injetava filtros no `loudnorm`), reproduzido e corrigido, com varredura (D81) | suíte verde | `release-review` (confirmar o escopo com o André) |

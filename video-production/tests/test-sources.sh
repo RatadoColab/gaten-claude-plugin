@@ -444,6 +444,7 @@ case_hook() {
 # Rules that live only in the text of the skills
 case_texts() {
   assert "video-base: CFR antes de velocidade, zoom e estabilização" grep -q 'VFR para CFR antes de .*velocidade, zoom e estabilização' "$VP_DIR/skills/base/video-base/SKILL.md"
+  assert "video-base: a passada CFR trata altura ímpar" grep -q 'ímpar.*crop=trunc(iw/2)\*2:trunc(ih/2)\*2' "$VP_DIR/skills/base/video-base/references/inventory.md"
   assert "cutting: outro corte pede novo sim" grep -q 'nenhuma segunda versão sem um novo sim' "$skills/cutting/SKILL.md"
   assert "cutting: ruído de fundo alto tem limiar medido" grep -q 'Ruído de fundo alto' "$skills/cutting/references/silence.md"
   assert "video-base: o inventário pede color_transfer" grep -q '^  format=duration:stream=.*color_transfer' "$VP_DIR/skills/base/video-base/SKILL.md"

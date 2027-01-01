@@ -79,3 +79,27 @@ FFmpeg 8.1.4 compilado com whisper.cpp; `faster-whisper` 1.2.1 no ambiente do pl
 - O SRT do filtro no 8.1.4 numera as legendas 0, 1, 1; o `srt_to_json.py` lê certo.
 - O fim da palavra antes da pausa vem esticado ("teste." até 2,40 s, com o silêncio começando em 1,73 s): confirma a regra de conferir o corte com `silencedetect`.
 - Voz sintética: o erro de texto não mede a precisão com fala humana.
+
+## Vídeos reais do André (fase 20, FFmpeg 8.1.4)
+
+Os dois foram copiados do computador dele; os originais não mudaram (SHA-256 igual no fim). O do celular é o arquivo da câmera, com marca do aparelho e do Android.
+
+| Medida | Celular | Gravação de tela |
+|---|---|---|
+| Resolução gravada → exibida | 1920×864 com rotação de 90° → 864×1920 | 1412×683, sem rotação (altura ímpar) |
+| Quadros e fps medido | 1.329; 29,65 | 320; 9,45 |
+| fps declarado (`r_frame_rate`) | 30 | 30 |
+| CFR ou VFR | VFR leve (99,2% em 33 ms), destino 30 | VFR forte (15 a 1.008 ms), destino 23,976 |
+| Cor no MP4 ou MKV | BT.709, faixa limitada | BT.709, faixa limitada |
+| Cor nos quadros | **BT.601, faixa cheia** (D86) | igual |
+| Áudio | −22,1 LUFS, pico de +0,2 dBFS, começa 0,24 s depois da imagem | −14,5 LUFS, pico de +0,4 dBFS |
+| Pausas | 13 | 2 |
+| Transcrição (`faster-whisper` `small`) | 77 palavras em 5,5 s | 39 palavras em 5,3 s |
+
+Edição completa, com os scripts das skills: normalização, corte de pausas, transcrição, legenda dinâmica (celular), título, volume e exportação. Celular: 44,8 → 33,8 s, Shorts 1080×1920. Tela: 33,9 → 33,0 s, YouTube 1412×682.
+
+- Defeitos corrigidos: marca de cor do MP4 diferente da dos quadros (D86); a receita de normalização falhava com altura ímpar (texto em `inventory.md`).
+- Volume do celular: com batidas fortes perto da fala, o `loudnorm` para em −15,9 LUFS com alvo −14; o script reprova e diz o número, como a skill documenta. Com alvo −16, saiu em −16,9. Baixar o limite de pico ou usar um limitador também não chegou a −14.
+- Destino de 23,976 fps na gravação de tela: a regra usa a média medida (9,45 fps) e guarda 208 dos 320 quadros; 30 fps guardaria 249 e 60, os 320. A edição usou 30. Mudar a regra contraria a D70: decisão do André.
+- O `check_edl.py` aponta bordas dentro de palavras no corte por silêncio, porque o `faster-whisper` estica a palavra sobre a pausa; as bordas vêm do silêncio medido.
+- Falta a prova manual: o André ver e ouvir os dois resultados e conferir o inventário.
