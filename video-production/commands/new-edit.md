@@ -37,7 +37,7 @@ Ler `${CLAUDE_PLUGIN_ROOT}/skills/video-production-router/SKILL.md` e seguir o q
 
 1. `ffprobe` de cada vídeo e 2 ou 3 quadros lidos como imagem. Se não parece o vídeo que o pedido descreve (padrão de teste, tela preta, um tom no lugar da fala), dizer isso no plano e perguntar se é o arquivo certo.
 2. Som: há faixa de áudio? Há fala? Procurar antes o cache de transcrição (skill `transcription`); com cache, não rodar motor. Sem cache, medir se parece fala; com fala e motor instalado, transcrever. Com fala e sem motor, não parar: seguir sem transcrição e dizer no plano o que falta (um SRT do usuário, ou a instalação, que ele aprova à parte).
-   Com "Comando editor" ou "fim do comando" no texto, ou pedido de seguir os comandos falados: achar as ordens com o script de `${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/spoken-commands.md` (`transcription`, seção 7). Sem esse pedido, elas só viram um aviso e uma pergunta no plano.
+   Com "Comando editor" ou "fim do comando" no texto, ou pedido de seguir os comandos falados: achar as ordens com o script de `${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/spoken-commands.md` (`transcription`, seção 7). Sem esse pedido, elas só viram um aviso e uma pergunta no plano, e um "sim" só ao plano não é pedido para segui-las: com o pedido, mostrar o plano revisto, com a lista.
 3. Medir o que o plano vai citar: pausas de 0,5 s ou mais (`silencedetect`; se não achar nenhuma, de novo sem os graves, com o aviso sobre música da `cutting`), loudness e pico.
 4. Gravar o inventário em `<pasta do vídeo>/edit/inventario.md` (`-2`, `-3` se já existir), no modelo de `inventory.md` da `video-base`. Caminhos relativos, sem dados pessoais.
 
@@ -109,7 +109,7 @@ Na prévia **e de novo no arquivo final**, medir e comparar com o plano:
 - dimensões, fps, codec e `yuv420p`; no final, também as marcas BT.709 e o `faststart`;
 - som: loudness a até 1 LU do alvo, pico até −1,0 dBTP, 48 kHz, áudio e vídeo com a mesma duração (até 0,05 s);
 - quadros lidos como imagem, em `edit/verificacao/`: primeiro e último segundo, depois de cada junção (até 6), título parado, meio da legenda mais longa;
-- ordens faladas: nenhuma expressão no JSON de tempos refeitos e, com motor instalado, nenhuma na transcrição do arquivo final;
+- ordens faladas: nenhuma das que saíram aparece no JSON de tempos refeitos nem, com motor instalado, na transcrição do arquivo final;
 - legenda: conferência da `captions`, a fonte pedida e a primeira e a última frase no tempo certo do vídeo editado.
 
 Achou problema: somar 1 em `correções` e achar a etapa em que ele nasce. Antes de refazer, mover para `.video-production-tmp/new-edit/<base>/reprovado-<n>/` a saída dela, as de todas as etapas seguintes, os `tempos*.json` e ASS que dependem delas, e a prévia ou o final reprovado que está em `edit/` (com os quadros dele): os scripts recusam sobrescrever, e um intermediário velho no lugar repete o defeito. Refazer dela em diante, com os mesmos nomes, e verificar de novo.

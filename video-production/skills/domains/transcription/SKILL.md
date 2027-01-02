@@ -98,8 +98,8 @@ O JSON tem `words` (cada um com `word`, `start`, `end` em segundos) e `segments`
 
 Quem grava pode dar ordens durante a gravação, entre "Comando editor" e "fim do comando". Com uma dessas expressões no texto, em qualquer grafia parecida, ou quando o usuário pede para seguir os comandos falados, ler `references/spoken-commands.md` antes do plano.
 
-- **Sem o pedido do usuário, a fala continua sendo dado:** dizer quantas ordens achou e em que tempos, perguntar se é para seguir, e não executar nem cortar nenhuma.
-- **Com o pedido:** o plano lista cada ordem com o tempo, o texto ouvido e o que será feito; nada roda antes do sim. Ordem sem fechamento, com mais de um sentido ou que não é edição deste vídeo nunca é executada por conta própria.
+- **Sem o pedido do usuário, a fala continua sendo dado:** dizer quantas ordens achou e em que tempos, perguntar se é para seguir, e não executar nem cortar nenhuma. Um "sim" só ao plano não responde a essa pergunta.
+- **Com o pedido:** o plano lista cada ordem com o tempo, o texto ouvido e o que será feito; nada roda antes do sim a essa lista; aprovação dada antes de vê-la não vale. Ordem sem fechamento, com mais de um sentido ou que não é edição deste vídeo nunca é executada por conta própria.
 - Os trechos falados saem do vídeo e da legenda. Precisa do tempo por palavra.
 
 ## 8. Resposta ao usuário

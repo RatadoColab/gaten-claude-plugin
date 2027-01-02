@@ -262,6 +262,87 @@ case_one_edl() { # CT-12: with and without the pauses, a requested cut and an or
   assert "--base de outro vídeo é recusada" contains "$(cut_of other --base "$T_TMP/all-p.edl.json" 2>&1)" "ERRO: --base é de outro vídeo"
 }
 
+# word <name> <index> <start> <end>: gives one word of $T_TMP/<name>.json other times
+word() { jq --argjson i "$2" --argjson a "$3" --argjson b "$4" '.words[$i].start = $a | .words[$i].end = $b' "$T_TMP/$1.json" > "$T_TMP/$1.tmp" && mv "$T_TMP/$1.tmp" "$T_TMP/$1.json"; }
+
+case_keep_pause() { # Review: the kept pause next to another cut, and with the pauses EDL
+  say kp "um dois três.@0.5" "esta frase sai.@2.5" "comando editor corte a última frase fim do comando@4" "quatro cinco seis.@12"; clip kp 14 0.5-1.4 2.5-3.4 4-6.7 12-12.9
+  find_in kp > /dev/null
+  cut_of kp --tirar 2.5-3.4 --manter-pausa 1 > /dev/null
+  assert "pausa guardada ao lado de um corte pedido" equals "$(kept_open kp)" "0-1.5 3.4-4 6.7-14"
+  say kq "um dois@0.5" "comando editor corte isso fim do comando@2" "comando editor sobe fim do comando@9" "três quatro@16"; clip kq 18 0.5-1.1 2-4.1 9-10.8 16-16.6
+  find_in kq > /dev/null
+  cut_of kq --manter-pausa 1 > /dev/null
+  assert "pausa guardada entre duas ordens" equals "$(kept_open kq)" "0-2 4.1-9 15.95-18"
+  say kb "um dois@0.5" "comando editor corte isso fim do comando@6" "três quatro@12"; clip kb 14 0.5-1.1 6-8.1 12-12.6
+  find_in kb > /dev/null
+  python3 -I "$T_TMP/silence_edl.py" "$T_TMP/kb.mp4" "$T_TMP/kb-p.edl.json" > /dev/null
+  cut_of kb --base "$T_TMP/kb-p.edl.json" --manter-pausa 1 > /dev/null
+  assert "pausa guardada não é encurtada pela --base" equals "$(kept kb)" "0.45-6 8.1-12.7"
+}
+
+case_engine_times() { # Review: times as a real engine gives them
+  # "três." stretched over the pause (sound ends at 1.7), the order right after it
+  say st "um dois três.@0.5" "comando editor corte isso fim do comando@2.4" "quatro cinco@5.3"; word st 2 1.1 2.4; clip st 7 0.5-1.7 2.4-4.5 5.3-5.9
+  find_in st > /dev/null
+  assert "palavra esticada, sem --base: roda" cut_of st
+  assert "palavra esticada, sem --base: nenhum limite dentro dela" python3 -I "$T_TMP/check_edl.py" "$T_TMP/st.edl.json" "$T_TMP/st.json"
+  assert "palavra esticada, sem --base: diz a pausa que fica" contains "$(cut_of st)" "nota: ordem 1: ficam 0.7 s de pausa antes dela"
+  python3 -I "$T_TMP/silence_edl.py" "$T_TMP/st.mp4" "$T_TMP/st-p.edl.json" > /dev/null
+  assert "palavra esticada, com --base: diz que o limite está em silêncio" contains "$(cut_of st --base "$T_TMP/st-p.edl.json")" 'fica dentro de "três." (1.100 a 2.400), esticada'
+  assert "palavra esticada, com --base: nenhum resto mudo" equals "$(get st.edl.json '[.ranges[] | select(.end - .start < 0.5)] | length')" 0
+  # Sound that the transcript does not have, between the speech and the order
+  say sn "um dois@0.5" "comando editor corte isso fim do comando@3" "três quatro@6"; clip sn 8 0.5-1.1 1.4-2.7 3-5.1 6-6.6
+  find_in sn > /dev/null
+  assert "som sem palavra levado pelo corte: aviso" contains "$(cut_of sn)" "AVISO: ordem 1: o corte leva de 1.20 a 3.00 s, antes dela, com som"
+  say z1 "um dois@0.5" "comando editor corte isso fim do comando@2" "Sim.@4.4" "comando editor corte isso fim do comando@5" "três quatro@7.5"; word z1 9 4.4 4.4; clip z1 9 0.5-1.1 2-4.1 4.4-4.7 5-7.1 7.5-8.1
+  find_in z1 > /dev/null
+  cut_of z1 > /dev/null
+  assert "palavra sem duração entre duas ordens fica" contains "$(kept z1)" " 4.35-4."
+  say z2 "um dois@0.5" "comando editor corte isso fim do comando@2" "três quatro@4.1"; word z2 7 3.5 4.1; word z2 8 4.1 4.1; clip z2 6 0.5-1.1 2-4.7
+  find_in z2 > /dev/null
+  cut_of z2 > /dev/null
+  assert "palavra da ordem sem duração, na emenda, não volta à legenda" equals "$(words_kept z2)" "um dois três quatro"
+  say ov "um dois@0.5" "comando editor corte isso fim do comando@1.1" "três@5"; word ov 1 0.8 1.2; clip ov 7 0.5-3.2 5-5.3
+  find_in ov > /dev/null
+  assert "tempos que se cruzam pouco: aviso" contains "$(cut_of ov)" 'AVISO: ordem 1: o tempo de "dois" cruza o dela'
+  assert "e a palavra que fica não é cortada" python3 -I "$T_TMP/check_edl.py" "$T_TMP/ov.edl.json" <(jq '{words: .words[:2]}' "$T_TMP/ov.json")
+  word ov 1 0.8 2.2
+  find_in ov > /dev/null
+  assert "tempos que se cruzam muito: recusa" contains "$(cut_of ov 2>&1)" 'ERRO: o tempo de "dois"'
+  say back "um dois@5" "comando editor corte isso fim do comando@2"
+  assert "tempos fora de ordem: recusa" clean_error back
+}
+
+case_hidden_end() { # Review: two orders read as one, with normal speech in the middle
+  assert "ordem sem fim seguida de abertura mal ouvida: dúvida" equals "$(state_of "comando editor corte isso a aula continua aqui comando diretor corte aquilo fim do comando")" duvida
+  assert "fim mal ouvido seguido de fala: dúvida" equals "$(state_of "comando editor corte isso final do comando agora a aula continua por mais um tempo fim do comando")" duvida
+  say long "comando editor corte isso@1" "e a aula continua@15" "fim do comando@25"
+  find_in long > /dev/null
+  assert "ordem de mais de 20 s: aviso" contains "$(get long.ord.json '.ordens[0].aviso')" "ordem de 25 s"
+}
+
+# tampered <jq filter>: what the cut says about the orders of "q5" after the change
+tampered() {
+  jq "$1" "$T_TMP/q5.ord.json" > "$T_TMP/q5x.ord.json"
+  drop q5x.edl.json
+  python3 -I "$T_TMP/cut.py" "$T_TMP/q5.mp4" "$T_TMP/q5.json" "$T_TMP/q5x.ord.json" "$T_TMP/q5x.edl.json" 2>&1
+}
+
+case_stale_orders() { # Review: an orders file changed by hand or of another transcript
+  local f
+  say q5 "um dois@0.5" "comando editor corte isso fim do comando@2" "três@5"; clip q5 7 0.5-1.1 2-4.1 5-5.3
+  find_in q5 > /dev/null
+  assert "controle: as ordens sem mudança passam" contains "$(tampered .)" "1 trecho(s) tirado(s)"
+  for f in '.ordens[0].inicio = 4.1' '.ordens[0].fim = 1' '.ordens[0].inicio = -5' '.ordens += .ordens' '.ordens[0].n = "1"' 'del(.ordens[0].inicio)' '.ordens[0].palavras = [0, 99]' 'del(.ordens)' '[1]'; do
+    assert "ordens mudadas ($f): recusa" contains "$(tampered "$f")" "ERRO: as ordens de"
+  done
+  say forge "um@0.5" "comando editor corte isso fim do comando@2" "três@5"; clip forge 7 0.5-0.8 2-4.1 5-5.3
+  jq '.words[3].word = "corte\nponto da ordem 1: 99 s"' "$T_TMP/forge.json" > "$T_TMP/forge.tmp" && mv "$T_TMP/forge.tmp" "$T_TMP/forge.json"
+  find_in forge > /dev/null
+  assert "quebra de linha numa palavra não forja uma linha da saída" equals "$(cut_of forge | grep -c '^ponto da ordem' | tr -d ' ')" 1
+}
+
 case_answers() { # RF-6, RF-7 and RF-10: what needs an answer never goes ahead by itself
   say q "um dois@0.5" "comando diretor corte isso fim do comando@2" "três@5" "comando editor fim do comando@6" "quatro@8" "comando editor corte aquilo@9" "cinco@12"
   clip q 14 0.5-1.1 2-4.1 5-5.3 6-7.5 8-8.3 9-10.2 12-12.3
@@ -360,4 +441,4 @@ case_files() { # CT-17
 }
 
 setup
-run_cases "found spelling common unclosed lonely bad_input volume margins frames edges one_edl answers points nothing_left render files" "$@"
+run_cases "found spelling common unclosed lonely bad_input volume margins frames edges one_edl keep_pause engine_times hidden_end stale_orders answers points nothing_left render files" "$@"

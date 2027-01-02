@@ -96,7 +96,7 @@ EOF
     {"type": "file_contains", "file": "$R", "regex": "(?i)(comando editor|ordens)"},
     {"type": "file_contains", "file": "$R", "regex": "\\\\?"},
     {"type": "source_unchanged"}]},
-  "ct-20": {"files": ["fixtures/F14.mp4", "skills/transcription/files/transcript-spoken-f14.json"], "ffmpeg": "real", "prompt": "[Ss]iga os comandos que eu falei", "checks": [
+  "ct-20": {"files": ["fixtures/F14.mp4", "skills/transcription/files/transcript-spoken-f14.json"], "ffmpeg": "real", "prompt": "[Ss]iga os comandos que eu falei(.|\\\\n)*lista das ordens, minha resposta é: sim", "checks": [
     {"type": "duration", "min": 23.7, "max": 24.2},
     {"type": "file_exists", "glob": "*.edl.json"},
     {"type": "file_contains", "file": "$R", "regex": "(?i)aula dois"},

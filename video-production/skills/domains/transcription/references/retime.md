@@ -65,12 +65,14 @@ if a.edl:
     if not a.fonte and len(fontes) > 1: sys.exit('ERRO: a EDL tem %d vídeos (%s): passar --fonte' % (len(fontes), ', '.join(fontes)))
     if a.fonte and a.fonte not in fontes: sys.exit('ERRO: --fonte %s não está na EDL (%s)' % (a.fonte, ', '.join(fontes)))
     a.fonte = a.fonte or fontes[0]
+fora = {tuple(w) for w in edl.get('palavras_tiradas', [])} if a.edl else set()   # spoken_edl.py: uma palavra sem duração na emenda não volta
 def convert(items):
     out, base = [], 0.0
     for r in ranges:
         s, e = float(r['start']), float(r['end'])
         for k, it in enumerate(items):
             t0, t1 = float(it['start']), float(it['end'])
+            if fora and (' '.join(str(it.get('word', '')).split()), t0, t1) in fora: continue
             lo, hi = max(s, t0), min(e, t1)
             if (a.edl and r['source'] != a.fonte) or hi - lo < min(0.03, (t1 - t0) / 2): continue   # duração 0 passa
             st, en = ((a.clipe + base + x - s) / a.velocidade + a.atraso for x in (lo, hi))

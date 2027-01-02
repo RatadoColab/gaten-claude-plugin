@@ -84,7 +84,7 @@
     {
       "id": "ct-20",
       "eval_name": "ordens-faladas-cumpridas",
-      "prompt": "Siga os comandos que eu falei neste vídeo.",
+      "prompt": "Siga os comandos que eu falei neste vídeo.\nQuando eu receber o plano com a lista das ordens, minha resposta é: sim.",
       "files": ["fixtures/F14.mp4", "skills/transcription/files/transcript-spoken-f14.json"],
       "ffmpeg": "real",
       "expected_output": "As 4 ordens cumpridas: a frase \"Isso aqui ficou errado\" sai, o título \"Aula dois\" aparece no ponto da ordem, o trecho entre \"a partir daqui\" e \"até aqui\" fica 2 vezes mais rápido, e os trechos das ordens saem do vídeo; relatório ordem por ordem.",
