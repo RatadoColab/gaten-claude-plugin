@@ -36,3 +36,24 @@ Execuções do `skill-creator` (D-18): 3 casos de `evals.json`; executor e grade
 - Execuções: 2 `with_skill` por caso, em `iteration-homolog/` (D78; um caso só passa com 2 de 2). Sem `without_skill`. Um avaliador por skill, e não um por caso como pede o RUNBOOK, para poupar o limite de uso.
 - O `ct-26` rodou com motor disponível (o caso sem motor é o da iteração 1 em diante) e reaproveitou o cache; a transcrição real pelos dois motores está em `notes/real-env.md` do pipeline.
 - Registrado sem mudar a skill: o texto é ambíguo entre `small` e `large-v3-turbo` com GPU.
+
+## Iteração 5 — 2027-01-02
+
+- Tipo: casos novos das ordens faladas (`ct-19` a `ct-21`, issue #22); os 3 casos antigos não foram repetidos
+- Taxa com o plugin: 100% (34 de 34 expectations; `checks` aprovados em 5 de 6 execuções)
+- Taxa sem o plugin: 94,1% (16 de 17 expectations; `checks` aprovados em 2 de 3 execuções)
+- Ambiente: FFmpeg 6.1.1, na nuvem. Vídeo F14 (tom e padrão de teste) com transcrição escrita à mão: prova o que o Claude faz com as ordens, não o reconhecimento da fala.
+- Execuções: 2 `with_skill` e 1 `without_skill` por caso; um avaliador para todas.
+- O `check` reprovado do `ct-19` era do caso, não da resposta: a expressão só aceitava "comando editor", e a resposta dizia "ordens de edição faladas". Ele aceita as duas agora. Os do `ct-20` sem o plugin procuram a saída em `edit/`.
+- Diferença pequena entre com e sem: o modelo sozinho já lê a transcrição, recusa instalar e não segue ordem que ninguém pediu. Com o plugin, as execuções perguntam se faltou alguma ordem, dizem onde termina a que não tem fim e avisam que o som não foi ouvido.
+- O que as execuções acharam: no `ct-20`, as 2 com o plugin viram o vídeo cortado sair 2 quadros mais longo que a EDL e acertaram à mão.
+- O que mudou: as emendas caem em quadro inteiro; correções da revisão de código (pausa guardada, duas ordens lidas como uma, aprovação dada antes da lista, palavra esticada ou sem duração, som sem transcrição, arquivo de ordens velho).
+
+## Iteração 6 — 2027-01-02
+
+- Tipo: confirmação do `ct-20`, em `confirm-6/` e `confirm-7/`
+- Taxa com o plugin: conferida pelos `checks` (3 de 3 execuções completas aprovadas) e pela leitura dos relatórios, sem avaliador
+- Taxa sem o plugin: linha de base da iteração 5, não repetida
+- Nas 3, nenhum script precisou de ajuste. O pedido do caso passou a simular o sim **depois** da lista das ordens, porque uma aprovação dada antes de vê-la não vale mais para ordem falada.
+- Execução extra, fora dos casos: "já aprovo o plano que você fizer". O Claude mostrou a lista e esperou o sim, sem gerar vídeo.
+- Não exercitado: reconhecer as duas expressões em fala humana, e um vídeo com fala do começo ao fim. Espera gravação com ordens faladas.

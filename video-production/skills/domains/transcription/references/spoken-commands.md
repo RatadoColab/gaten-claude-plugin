@@ -361,7 +361,7 @@ Ordem de começo e fim ("acelere a partir daqui" e "até aqui"): os dois pontos 
 
 ## Conferir
 
-- Refazer os tempos com `retime.py` (`retime.md`), que já tira da legenda as palavras cortadas, e rodar o `spoken_commands.py` sobre o JSON novo: tem de dizer `NENHUMA`, ou achar só as que ficaram no vídeo por escolha da pessoa (`--sem`).
+- Refazer os tempos com `retime.py` (`retime.md`), no vídeo cortado e antes de acelerar um trecho, que já tira da legenda as palavras cortadas, e rodar o `spoken_commands.py` sobre o JSON novo: tem de dizer `NENHUMA`, ou achar só as que ficaram no vídeo por escolha da pessoa (`--sem`).
 - Com motor instalado, transcrever o arquivo final (WAV e script de `engines.md`, sobre uma cópia em `.video-production-tmp/`, para o cache não ir parar em `edit/edit/`) e procurar de novo. É a prova que vale para o som: a conta acima só prova que os tempos batem.
 - Olhar um quadro logo depois de cada emenda e um de cada título ou efeito pedido por ordem.
 - Ordem com `AVISO:`: dizer o tempo da emenda no vídeo final para a pessoa ouvir.

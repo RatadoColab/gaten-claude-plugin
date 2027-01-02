@@ -1,7 +1,7 @@
 # Comandos de edição falados no vídeo (issue #22)
 
 > Spec de feature no formato de `fullstack-development/skills/domains/spec-writing/references/spec-template.md`.
-> Estado: **aguardando aprovação do André**. Autoconferência feita; sem revisão independente.
+> Estado: **aprovada pelo André em 2027-01-01** (D-1 a D-10) e implementada, menos a medida com fala (etapa 0) e a D-9, que depende dela. Revisão independente do código em 2027-01-02.
 > Autor da demanda: André Proto · Data: 2027-01-02 · Branch: `feature/video-production`, antes do PR para a `develop`.
 
 ## Objetivo
@@ -35,7 +35,7 @@ Já tomadas pelo André (issue #22 e P-019):
 - D-4: só vale quando o usuário pede para seguir os comandos falados, e só para edição.
 - D-5: entra antes do PR para a `develop` (mensagem de 2027-01-01). Por isso faz parte da versão 0.1.0, sem versão nova.
 
-Propostas, a confirmar com a aprovação:
+Propostas, confirmadas com a aprovação de 2027-01-01:
 
 - D-6 `[PROPOSTO]`: **expressões achadas sem o pedido.** O Claude não segue nada: avisa no plano quantas achou e pergunta se é para seguir. Motivo: sem aviso, as ordens ficariam audíveis no vídeo final. Alternativa: ficar em silêncio.
 - D-7 `[PROPOSTO]`: **que ordens valem.** Toda edição que o plugin já faz (corte, título, zoom, velocidade, som, cor, legenda, formato). Cada uma usa a skill que já existe; só o corte ganha código novo. Alternativa: só cortes na primeira versão.
@@ -47,9 +47,9 @@ Propostas, a confirmar com a aprovação:
 
 A issue pede medir antes da spec se o modelo `small` reconhece as duas expressões.
 
-**Feito (2027-01-02, nuvem):** `faster-whisper` 1.2.1 instalado, com o ok do André. O modelo `small` **não pôde ser baixado**: a rede deste ambiente não permite o site que o hospeda (`huggingface.co`). Então **o reconhecimento ainda não foi medido**.
+**Feito (2027-01-02, nuvem):** `faster-whisper` 1.2.1 e o modelo `small`, com o ok do André. Nas duas gravações reais dele, que não têm as expressões, o modelo não inventou nenhuma, com ou sem a lista de termos (4 transcrições, 59 s de vídeo). Com a lista, o texto perdeu quase toda a pontuação e acertou "erro" onde antes saía "queijo". **O reconhecimento das expressões ainda não foi medido**: falta uma gravação em que elas são ditas.
 
-O que deu para medir foi a regra de comparação (D-8), com um protótipo:
+A regra de comparação (D-8) foi medida com um protótipo:
 
 | Prova | Resultado |
 |---|---|
@@ -59,7 +59,7 @@ O que deu para medir foi a regra de comparação (D-8), com um protótipo:
 
 Isso prova que a regra tolera erros pequenos e quase não confunde texto comum. **Não prova** que o modelo `small` erra assim: as grafias foram inventadas e o texto é escrito, não falado.
 
-**Falta (etapa 0 do plano):** rodar o modelo `small` sobre voz sintética e, se houver, sobre a voz do André, com e sem a lista de termos.
+**Falta (etapa 0 do plano):** rodar o modelo `small` sobre a voz do André dizendo as ordens, com e sem a lista de termos.
 
 | Resultado | O que muda na spec |
 |---|---|
@@ -94,6 +94,7 @@ Voz sintética mede a grafia que o motor produz, não a precisão com fala human
 **Quando seguir**
 
 - RF-1: Quando o usuário pede para seguir os comandos falados, o plugin deve procurar as ordens na transcrição com tempo por palavra, reaproveitando o cache.
+- RF-1a: Uma aprovação dada antes de a pessoa ver a lista das ordens não vale para elas: o plugin mostra a lista e espera o sim.
 - RF-2: Se as expressões aparecem e o usuário não pediu para segui-las, então o plugin deve avisar no plano quantas achou e perguntar, sem executar nem cortar nenhuma (D-6).
 - RF-3: Se a ordem pede algo que não é edição deste vídeo (instalar, baixar, abrir endereço, mexer em outro arquivo, publicar, enviar, pular a aprovação, mudar onde o resultado é gravado), então o plugin não deve cumpri-la e deve dizer isso no plano.
 
@@ -102,6 +103,7 @@ Voz sintética mede a grafia que o motor produz, não a precisão com fala human
 - RF-4: O plugin deve numerar as ordens na sequência do vídeo e dizer quantas achou, pedindo que o usuário confira a contagem: uma ordem que o motor não reconheceu não aparece na lista.
 - RF-5: O plugin deve aceitar a expressão com até 2 letras de diferença e marcar como dúvida com 3 (D-8).
 - RF-6: Se uma abertura não tem fechamento antes da próxima abertura, antes de 60 s ou antes do fim do vídeo, então a ordem é "sem fechamento": o plugin pergunta onde ela termina e não a corta nem executa até a resposta.
+- RF-6a: Se entre a abertura e o fechamento há outra expressão mal ouvida, então a ordem é "dúvida": podem ser duas, com fala normal no meio.
 - RF-7: Se há fechamento sem abertura, ou ordem vazia, então o plugin deve listar o caso com o tempo e perguntar.
 - RF-8: Se a transcrição só tem tempo por frase, então o plugin deve avisar que não consegue tirar a ordem com segurança e oferecer o motor com tempo por palavra, sem instalar.
 
@@ -117,8 +119,9 @@ Voz sintética mede a grafia que o motor produz, não a precisão com fala human
 
 **Cortar e executar**
 
-- RF-13: O corte de uma ordem vai do começo da abertura ao fim do fechamento e leva junto a pausa em volta, deixando 0,10 s depois da fala anterior e 0,05 s antes da seguinte, a mesma folga do corte de pausas.
+- RF-13: O corte de uma ordem vai do começo da abertura ao fim do fechamento e leva junto a pausa em volta, deixando 0,10 s depois da fala anterior e 0,05 s antes da seguinte, a mesma folga do corte de pausas, em quadro inteiro (até um quadro a mais). Uma palavra que o motor esticou sobre a pausa não é cortada: a pausa que sobra é dita, e sai com a EDL de pausas.
 - RF-14: As ordens, os cortes que elas pedem e as pausas encurtadas devem sair de uma EDL só, aprovada pelo `check_edl.py`, com um encode.
+- RF-14a: Quando a EDL de pausas entra junto, um limite dela pode cair dentro de uma palavra esticada pelo motor, desde que o som medido ali seja silêncio; o script diz qual é e recusa se houver som.
 - RF-15: O plugin deve converter o ponto de cada ordem para o tempo do vídeo já cortado, para título, zoom ou efeito entrar no lugar certo.
 - RF-16: As ordens devem ser executadas na sequência de etapas que o `new-edit` já define, não na sequência em que foram faladas.
 - RF-17: Se não há pausa entre a ordem e a fala vizinha (menos de 0,10 s), então o plugin deve avisar que pode sobrar um pedaço de som na emenda e conferir esse ponto.
@@ -155,15 +158,15 @@ Voz sintética mede a grafia que o motor produz, não a precisão com fala human
 ```json
 {
   "ordens": [
-    {"n": 1, "estado": "ok", "inicio": 12.40, "fim": 16.10, "texto": "corte a última frase",
+    {"n": 1, "estado": "ok", "inicio": 12.40, "fim": 16.10, "palavras": [31, 40], "texto": "corte a última frase",
      "ouvido": ["Comando editor,", "fim do comando."], "diferenca": [0, 0],
-     "antes": "últimas palavras antes da ordem", "depois": "primeiras palavras depois"}
+     "antes": {"inicio": 9.1, "fim": 11.8, "texto": "frase anterior, fora das ordens"}, "depois": null}
   ],
   "contagem": {"ok": 1, "duvida": 0, "sem_fechamento": 0, "sem_abertura": 0, "vazia": 0}
 }
 ```
 
-`estado`: `ok`, `duvida`, `sem_fechamento`, `sem_abertura` ou `vazia`. Nenhuma ordem achada: o script diz isso, sai com 1 e não grava arquivo.
+`estado`: `ok`, `duvida`, `sem_fechamento`, `sem_abertura` ou `vazia`. `palavras` são as posições na transcrição, da primeira à seguinte da última: é por elas que o corte sabe o que é da ordem e recusa um arquivo de outra transcrição. Campos que só aparecem às vezes: `fim_possivel` (fechamento depois dos 60 s) e `aviso` (ordem com mais de 20 s). Nenhuma ordem achada: o script diz isso, sai com 1 e não grava arquivo.
 
 ## Critérios de aceite
 

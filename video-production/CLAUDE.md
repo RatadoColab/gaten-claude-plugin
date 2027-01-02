@@ -93,13 +93,13 @@ claude plugin validate video-production
 
 ## Baselines
 
-Taxa de `expectations` aprovadas pelo grader, com o plugin (iteração `homolog` de 2026-12-31, no FFmpeg 8.1.4, 2 execuções por caso) e sem ele (medida entre 2026-12-22 e 2026-12-25, no FFmpeg 6.1.1, não repetida). A data da linha é a da medida com o plugin. As correções D84 a D89 são posteriores: só `motion-graphics` (`ct-42`) e `export` (`ct-14`) repetiram caso, depois da D84; as outras têm teste próprio e a edição dos vídeos reais. Palavras medidas com `wc -w` no arquivo inteiro.
+Taxa de `expectations` aprovadas pelo grader, com o plugin (iteração `homolog` de 2026-12-31, no FFmpeg 8.1.4, 2 execuções por caso) e sem ele (medida entre 2026-12-22 e 2026-12-25, no FFmpeg 6.1.1, não repetida). A data da linha é a da medida com o plugin. As correções D84 a D89 são posteriores: só `motion-graphics` (`ct-42`) e `export` (`ct-14`) repetiram caso, depois da D84; as outras têm teste próprio e a edição dos vídeos reais. Palavras medidas com `wc -w` no arquivo inteiro (UTF-8); as de `video-base`, `cutting`, `transcription` e `new-edit` são de 2027-01-02. As ordens faladas (issue #22) entraram depois dessas medidas e têm casos próprios na `transcription` (`ct-19` a `ct-21`), com as taxas no `iteration-log.md`; a linha da tabela é dos 3 casos antigos.
 
 | Skill ou comando | Com o plugin | Sem o plugin | Data | Palavras |
 |---|---|---|---|---|
-| `video-base` | 100% | 58,5% | 2026-12-31 | 1.997 |
-| `cutting` | 100% | 55,0% | 2026-12-31 | 1.930 |
-| `transcription` | 100% | 73,9% | 2026-12-31 | 1.471 |
+| `video-base` | 100% | 58,5% | 2026-12-31 | 1.999 |
+| `cutting` | 100% | 55,0% | 2026-12-31 | 1.955 |
+| `transcription` | 100% | 73,9% | 2026-12-31 | 1.628 |
 | `captions` | 100% | 60,0% | 2026-12-31 | 1.538 |
 | `audio` | 100% | 40,0% | 2026-12-31 | 1.051 |
 | `quality` | 100% | 48,4% | 2026-12-31 | 1.379 |
@@ -107,7 +107,7 @@ Taxa de `expectations` aprovadas pelo grader, com o plugin (iteração `homolog`
 | `effects` | 100% | 52,5% | 2026-12-31 | 1.818 |
 | `motion-graphics` | 100% | 30,8% | 2026-12-31 | 1.460 |
 | `export` | 100% | 50,0% | 2026-12-31 | 1.691 |
-| `new-edit` | 100% | 42,5% | 2026-12-31 | 2.139 |
+| `new-edit` | 100% | 42,5% | 2026-12-31 | 2.309 |
 
 - Disparo do router (2026-12-30 e, de novo, 2026-12-31, Claude Code 2.1.358): 27 de 27 pedidos positivos e 0 de 9 negativos.
 - Custo em todo turno: cerca de 130 tokens (`claude plugin details video-production`, 2026-12-30).
