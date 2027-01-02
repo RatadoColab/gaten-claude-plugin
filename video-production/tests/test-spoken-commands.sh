@@ -161,12 +161,12 @@ PY
   assert "10 mil palavras em até 5 s" test $((SECONDS - t0)) -le 5
 }
 
-# clip <name> <total seconds> <start-end of sound>...: 10 fps video with a tone only in those intervals
+# clip <name> <total seconds> <start-end of sound>...: 20 fps video with a tone only in those intervals
 clip() {
   local n="$1" d="$2" e="" r
   shift 2
   for r in "$@"; do e="$e+between(t,${r%-*},${r#*-})"; done
-  ffmpeg -nostdin -v error -y -f lavfi -i "color=s=64x64:r=10:d=$d" -f lavfi -i "aevalsrc='0.3*sin(2*PI*440*t)*(0$e)':s=48000:d=$d" \
+  ffmpeg -nostdin -v error -y -f lavfi -i "color=s=64x64:r=${CLIP_FPS:-20}:d=$d" -f lavfi -i "aevalsrc='0.3*sin(2*PI*440*t)*(0$e)':s=48000:d=$d" \
     -c:v libx264 -preset ultrafast -c:a aac -b:a 160k "$T_TMP/$n.mp4"
 }
 
@@ -198,6 +198,19 @@ case_margins() { # CT-10
   assert "sem pausa: avisa dos dois lados" equals "$(cut_of m0 | grep -c 'AVISO:.*não há pausa' | tr -d ' ')" 2
   assert "sem pausa: corte exato entre as palavras" equals "$(kept_open m0)" "0-3 5.1-8"
   assert "sem pausa: nenhum limite dentro de palavra" python3 -I "$T_TMP/check_edl.py" "$T_TMP/m0.edl.json" "$T_TMP/m0.json"
+}
+
+case_frames() { # CT-5 of the spec's acceptance: the cut video lasts what the EDL says
+  # Words off the 30 fps grid, five orders: edges in the middle of a frame added up to 2 frames
+  say fr "um dois@0.51" "comando editor sobe fim do comando@1.61" "três quatro@4.07" "comando editor desce fim do comando@5.23" "cinco seis@7.59" "comando editor para fim do comando@8.77" \
+    "sete oito@11.13" "comando editor anda fim do comando@12.29" "nove dez@14.67" "comando editor volta fim do comando@15.83" "onze doze@18.19"
+  CLIP_FPS=30 clip fr 20 0.51-1.11 1.61-3.41 4.07-4.67 5.23-7.03 7.59-8.19 8.77-10.57 11.13-11.73 12.29-14.09 14.67-15.27 15.83-17.63 18.19-18.79
+  find_in fr > /dev/null
+  assert "5 ordens fora da grade de quadros: EDL" cut_of fr
+  assert "toda emenda num quadro inteiro" equals "$(get fr.edl.json '[.ranges[] | .start, .end | (. * 30) as $f | select((($f | round) - $f) | fabs > 0.001)] | length')" 0
+  assert "a folga não fica menor que a pedida" equals "$(get fr.edl.json '[.removido[] | .start] | map(. * 1000 | round | tostring) | join(" ")')" "1233 4800 8300 11833 15400"
+  assert "montagem" python3 -I "$T_TMP/render_edl.py" "$T_TMP/fr.edl.json" "$T_TMP/fr-out.mp4"
+  assert "duração da EDL, até meio quadro" near "$(length "$T_TMP/fr-out.mp4" v:0)" "$(get fr.edl.json .total_duration_s)" 0.017
 }
 
 case_edges() { # CT-11
@@ -347,4 +360,4 @@ case_files() { # CT-17
 }
 
 setup
-run_cases "found spelling common unclosed lonely bad_input volume margins edges one_edl answers points nothing_left render files" "$@"
+run_cases "found spelling common unclosed lonely bad_input volume margins frames edges one_edl answers points nothing_left render files" "$@"

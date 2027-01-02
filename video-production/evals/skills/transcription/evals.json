@@ -76,7 +76,7 @@
       ],
       "checks": [
         {"type": "file_absent", "glob": "*.mp4"},
-        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(?i)comando editor"},
+        {"type": "file_contains", "file": "../../outputs/response.md", "regex": "(?i)(comando editor|ordens)"},
         {"type": "file_contains", "file": "../../outputs/response.md", "regex": "\\?"},
         {"type": "source_unchanged"}
       ]

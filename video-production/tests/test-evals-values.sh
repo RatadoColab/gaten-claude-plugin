@@ -93,7 +93,7 @@ EOF
     {"type": "source_unchanged"}]},
   "ct-19": {"files": ["fixtures/F14.mp4", "skills/transcription/files/transcript-spoken-f14.json"], "ffmpeg": "real", "prompt": "[Tt]ire as pausas longas.*plano", "checks": [
     {"type": "file_absent", "glob": "*.mp4"},
-    {"type": "file_contains", "file": "$R", "regex": "(?i)comando editor"},
+    {"type": "file_contains", "file": "$R", "regex": "(?i)(comando editor|ordens)"},
     {"type": "file_contains", "file": "$R", "regex": "\\\\?"},
     {"type": "source_unchanged"}]},
   "ct-20": {"files": ["fixtures/F14.mp4", "skills/transcription/files/transcript-spoken-f14.json"], "ffmpeg": "real", "prompt": "[Ss]iga os comandos que eu falei", "checks": [

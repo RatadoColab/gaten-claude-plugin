@@ -194,12 +194,12 @@ python3 -I .video-production-tmp/spoken_edl.py "aula.mp4" "edit/transcripts/<arq
 - `--com N`: inclui uma ordem `duvida` ou `vazia` **depois** que a pessoa confirmou. `--sem N`: deixa no vídeo o trecho de uma ordem que ela disse não ser ordem. Ordem que não é `ok` sem nenhum dos dois para o script: falta perguntar. Uma `sem_fechamento` ou `sem_abertura` leva `--sem N` e, com a resposta da pessoa, `--tirar`.
 - `--ponto T`: converte outro tempo da origem para o vídeo cortado.
 
-O corte vai da abertura ao fechamento e leva a pausa em volta, deixando 0,10 s depois da fala anterior e 0,05 s antes da seguinte. `nota:` de pausa longa levada junto: olhar os quadros do trecho; se a imagem mostra algo (um objeto, a tela), repetir com `--manter-pausa N`. `AVISO:` de ordem colada na fala vizinha: pode sobrar um pedaço de som na emenda; dizer à pessoa e dar o tempo para ela ouvir.
+O corte vai da abertura ao fechamento e leva a pausa em volta, deixando 0,10 s depois da fala anterior e 0,05 s antes da seguinte, em quadros inteiros (até um quadro a mais), para o vídeo sair com a duração da EDL. `nota:` de pausa longa levada junto: olhar os quadros do trecho; se a imagem mostra algo (um objeto, a tela), repetir com `--manter-pausa N`. `AVISO:` de ordem colada na fala vizinha: pode sobrar um pedaço de som na emenda; dizer à pessoa e dar o tempo para ela ouvir.
 
 ```python
 # Uso: python3 -I spoken_edl.py <vídeo> <transcrição.json> <ordens.json> <saída.edl.json> [--base <pausas.edl.json>]
 #        [--com N] [--sem N] [--manter-pausa N] [--tirar A-B] [--ponto T]   (as opções podem repetir)
-import argparse, json, os, re, subprocess, sys
+import argparse, json, math, os, re, subprocess, sys
 ap = argparse.ArgumentParser()
 for x in ('video', 'transcricao', 'ordens', 'saida'): ap.add_argument(x)
 ap.add_argument('--base')
@@ -239,9 +239,11 @@ for t in a.tirar:
             if s + E < v < e - E: sys.exit('ERRO: --tirar %s: %.3f cai dentro de "%s" (%.3f a %.3f); usar um desses dois tempos' % (t, v, w, s, e))
     tira.append([x, y, 'pedido', False])
 if not tira: sys.exit('ERRO: nada para tirar')
-info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries', 'format=duration:stream=codec_type', src],
+info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-of', 'json', '-show_entries', 'format=duration:stream=codec_type,avg_frame_rate,r_frame_rate:stream_disposition=attached_pic', src],
                                  stdout=subprocess.PIPE).stdout.decode() or '{}')
-if not {'video', 'audio'} <= {s['codec_type'] for s in info.get('streams', [])}: sys.exit('ERRO: precisa de uma faixa de vídeo e uma de áudio: %s' % src)
+vids = [s for s in info.get('streams', []) if s['codec_type'] == 'video' and not s.get('disposition', {}).get('attached_pic')]
+if not vids or not any(s['codec_type'] == 'audio' for s in info['streams']): sys.exit('ERRO: precisa de uma faixa de vídeo e uma de áudio: %s' % src)
+n, k = (vids[0]['avg_frame_rate'] if vids[0]['avg_frame_rate'] != '0/0' else vids[0]['r_frame_rate']).split('/'); fps = int(n) / int(k)
 dur = float(info['format']['duration'])
 if max(t[1] for t in tira) > dur + 0.1: sys.exit('ERRO: o trecho a tirar passa do fim do vídeo (%.3f s): a transcrição é de outro arquivo?' % dur)
 def ficou(w): return not any(t[0] - E <= (w[1] + w[2]) / 2 <= t[1] + E for t in tira)
@@ -257,11 +259,15 @@ num = r'(?m)^\[[^\]\n]*silencedetect[^\]\n]*\] silence_%s: ([-+]?[\d.]+(?:[eE][-
 ini, fim = ([float(v) for v in re.findall(num % x, log)] for x in ('start', 'end'))
 quieto = list(zip(ini, fim + [dur]))
 def pausa_em(t): return any(i - 0.12 <= t <= f + 0.12 for i, f in quieto)
+def quadro(f, t): return f(t * fps - (E if f is math.ceil else -E)) / fps
+def borda(opcoes, ultimo):   # a primeira que cabe na pausa, em quadro inteiro; sem lugar, o limite exato da palavra
+    return next((t for t, de, ate in opcoes if de - E <= t <= ate + E), ultimo)
 avisos, cortes = [], []
 for s, e, motivo, guarda in juntos:
     ant = max((w[2] for w in fala if (w[1] + w[2]) / 2 < s), default=None); seg = min((w[1] for w in fala if (w[1] + w[2]) / 2 > e), default=None)
-    x = s if guarda else 0.0 if ant is None else min(s, ant + DEPOIS)
-    y = e if guarda else dur if seg is None else max(e, seg - ANTES)
+    lo, hi = 0.0 if ant is None else ant, dur if seg is None else seg   # a pausa vai de lo a s e de e a hi
+    x = 0.0 if ant is None and not guarda else borda(([] if guarda else [(quadro(math.ceil, lo + DEPOIS), lo, s)]) + [(quadro(math.floor, s), lo, s)], s)
+    y = dur if seg is None and not guarda else borda(([] if guarda else [(quadro(math.floor, hi - ANTES), e, hi)]) + [(quadro(math.ceil, e), e, hi)], e)
     for lado, k in (('antes', s - x), ('depois', y - e)):
         if k > 2: avisos.append('nota: %s: o corte leva %.1f s sem fala %s dela; se a imagem mostra algo ali, usar --manter-pausa' % (motivo, k, lado))
     for lado, v, viz in (('anterior', s, ant), ('seguinte', e, seg)):
@@ -315,7 +321,7 @@ Ordem de começo e fim ("acelere a partir daqui" e "até aqui"): os dois pontos 
 ## Conferir
 
 - Refazer os tempos com `retime.py` (`retime.md`), que já tira da legenda as palavras cortadas, e rodar o `spoken_commands.py` sobre o JSON novo: tem de dizer `NENHUMA`.
-- Com motor instalado, transcrever o arquivo final e procurar de novo. É a prova que vale para o som: a conta acima só prova que os tempos batem.
+- Com motor instalado, transcrever o arquivo final (WAV e script de `engines.md`) e procurar de novo. É a prova que vale para o som: a conta acima só prova que os tempos batem.
 - Olhar um quadro logo depois de cada emenda e um de cada título ou efeito pedido por ordem.
 - Ordem com `AVISO:`: dizer o tempo da emenda no vídeo final para a pessoa ouvir.
 
