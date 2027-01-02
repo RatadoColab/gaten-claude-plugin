@@ -33,7 +33,7 @@ Raiz: `${CLAUDE_PLUGIN_ROOT}/skills/` — todos os caminhos da tabela são relat
 |---|---|---|
 | video-base | todo pedido de edição de vídeo (sempre, antes das demais) | base/video-base/SKILL.md |
 | cutting | cortar trechos, juntar vídeos, tirar silêncios ou pausas, jump cut, cortar palavras pela transcrição (EDL), separar cenas, J-cut e L-cut | domains/cutting/SKILL.md |
-| transcription | transcrever a fala, gerar ou reaproveitar a transcrição com tempo por palavra (antes de cortar por palavra ou legendar), escolher motor e modelo do Whisper, usar um SRT que o usuário já tem | domains/transcription/SKILL.md |
+| transcription | transcrever a fala, gerar ou reaproveitar a transcrição com tempo por palavra (antes de cortar por palavra ou legendar), escolher motor e modelo do Whisper, usar um SRT que o usuário já tem, seguir ordens de edição faladas na gravação ("Comando editor ... fim do comando") | domains/transcription/SKILL.md |
 | captions | gerar legenda (SRT, VTT, ASS), legenda queimada ou como faixa, legenda animada estilo Reels ou TikTok, escapar texto com caracteres especiais, conferir limites de leitura | domains/captions/SKILL.md |
 | audio | normalizar o volume (loudness) para um destino, tirar ruído ou chiado da fala, ronco, compressor, colocar música de fundo com ducking, fades de áudio, medir LUFS e pico | domains/audio/SKILL.md |
 | quality | melhorar a qualidade da imagem, tirar ruído ou granulado do vídeo, nitidez, desentrelaçar, estabilizar vídeo tremido, aumentar a resolução (upscale), mudar o fps ou suavizar o movimento, diagnosticar defeitos da imagem | domains/quality/SKILL.md |

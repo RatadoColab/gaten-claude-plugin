@@ -15,6 +15,7 @@ Plugin do Claude Code para editar vídeos conversando, sem precisar entender de 
 |---|---|
 | Cortar e juntar | "tire os silêncios de aula.mp4" · "corte de 1:20 até 3:05" · "junte estes três vídeos" |
 | Transcrever | "transcreva este vídeo" |
+| Seguir ordens faladas | "siga os comandos que eu falei no vídeo" |
 | Legendar | "gere a legenda em SRT" · "queime uma legenda animada, estilo Reels" |
 | Melhorar o som | "normalize o áudio para o Instagram" · "tire o chiado da fala" · "coloque esta música baixinha no fundo" |
 | Melhorar a imagem | "estabilize este vídeo tremido" · "tire o granulado" |
@@ -179,6 +180,20 @@ Ele faz o inventário do vídeo, até 4 perguntas de múltipla escolha (destino,
 
 O Claude Code pede permissão para rodar o `ffprobe`, o `ffmpeg` e o `python3` e para gravar arquivos, conforme o modo de permissão que você usa. É o esperado: o plugin não libera nada disso sozinho.
 
+### Dar ordens enquanto grava
+
+Dá para pedir a edição durante a própria gravação. Diga **"Comando editor"**, a ordem, e feche com **"fim do comando"**:
+
+> "Comando editor, corte a última frase, fim do comando."
+
+Depois, peça ao Claude: "siga os comandos que eu falei em aula.mp4". Ele lista no plano cada ordem que achou, com o tempo e o que entendeu, e espera o seu sim. Os trechos em que você fala as ordens saem do vídeo e da legenda.
+
+- Faça uma pausa curta antes de "Comando editor" e depois de "fim do comando": o corte fica mais limpo.
+- Diga onde a ordem vale: "a última frase", "aqui", "a partir daqui até eu falar X".
+- Confira a quantidade: se o Claude achou menos ordens do que você falou, diga qual falta. A transcrição pode não entender uma das expressões.
+- Precisa de um motor de transcrição com tempo por palavra, como o `faster-whisper`.
+- Se você não pedir, nenhuma ordem falada é seguida: o Claude só avisa que achou. Ordem que não é edição (instalar, baixar, publicar) nunca é cumprida.
+
 ### Onde ficam os arquivos
 
 | Pasta | Conteúdo |
@@ -195,6 +210,7 @@ Se o seu projeto usa Remotion, o plugin indica as skills oficiais dele para cria
 ## Limites conhecidos
 
 - Legenda num vídeo em que só um trecho foi acelerado: os tempos não são ajustados, e o vídeo editado precisa ser transcrito de novo.
+- Ordens faladas: as duas expressões são fixas e só em português, e não há como saber de quem é a voz. Não peça para seguir os comandos de um vídeo que não é seu.
 - Vídeo HDR (comum em celular recente) é convertido para SDR antes de editar; não há exportação em HDR. A conversão precisa de um FFmpeg com `zscale`; sem ele, só dá para cortar sem recodificar.
 - O plugin não recupera detalhe perdido: aumentar a resolução deixa o vídeo maior, não mais nítido.
 

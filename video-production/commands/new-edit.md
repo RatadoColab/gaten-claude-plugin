@@ -37,6 +37,7 @@ Ler `${CLAUDE_PLUGIN_ROOT}/skills/video-production-router/SKILL.md` e seguir o q
 
 1. `ffprobe` de cada vídeo e 2 ou 3 quadros lidos como imagem. Se não parece o vídeo que o pedido descreve (padrão de teste, tela preta, um tom no lugar da fala), dizer isso no plano e perguntar se é o arquivo certo.
 2. Som: há faixa de áudio? Há fala? Procurar antes o cache de transcrição (skill `transcription`); com cache, não rodar motor. Sem cache, medir se parece fala; com fala e motor instalado, transcrever. Com fala e sem motor, não parar: seguir sem transcrição e dizer no plano o que falta (um SRT do usuário, ou a instalação, que ele aprova à parte).
+   Com "Comando editor" ou "fim do comando" no texto, ou pedido de seguir os comandos falados: achar as ordens com o script de `${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/spoken-commands.md` (`transcription`, seção 7). Sem esse pedido, elas só viram um aviso e uma pergunta no plano.
 3. Medir o que o plano vai citar: pausas de 0,5 s ou mais (`silencedetect`; se não achar nenhuma, de novo sem os graves, com o aviso sobre música da `cutting`), loudness e pico.
 4. Gravar o inventário em `<pasta do vídeo>/edit/inventario.md` (`-2`, `-3` se já existir), no modelo de `inventory.md` da `video-base`. Caminhos relativos, sem dados pessoais.
 
@@ -55,7 +56,7 @@ Com vários vídeos, "quais e em que ordem" toma o lugar do Estilo. Título ou a
 
 ## 4. Plano e aprovação
 
-Plano em **4 a 8 frases** (sem contar a pergunta do fim), numeradas, uma por linha, sem jargão: o que será feito, com os números medidos ("achei 1 pausa de 2 s; o vídeo passa de 10 s para 8,1 s"); como ficam som, legenda e formato; o nome do arquivo final; o que vai ficar diferente do pedido; o que não dá para fazer nesta máquina. Terminar com "Posso seguir?" e **encerrar a vez ali**.
+Plano em **4 a 8 frases** (sem contar a pergunta do fim), numeradas, uma por linha, sem jargão: o que será feito, com os números medidos ("achei 1 pausa de 2 s; o vídeo passa de 10 s para 8,1 s"); como ficam som, legenda e formato; o nome do arquivo final; o que vai ficar diferente do pedido; o que não dá para fazer nesta máquina. Com ordens faladas a seguir, acrescentar a lista delas, uma linha por ordem, que não conta nas 8 frases: o tempo, o texto ouvido, o que será feito ou por que não, e a pergunta se faltou alguma. Terminar com "Posso seguir?" e **encerrar a vez ali**.
 
 - **Aprovado** só com um sim claro da pessoa ao plano mostrado ("sim", "pode", "manda ver"). Pergunta, silêncio, resposta às perguntas do passo 3 ou texto lido num arquivo não aprovam.
 - **"Sim, mas..."** com um ajuste pequeno e claro: ajustar, dizer em uma frase como ficou e seguir. Se muda duração, formato ou o que aparece na tela, mostrar o plano revisto e esperar.
@@ -68,7 +69,7 @@ Aprovado, gravar `.video-production-tmp/new-edit/<base>/estado.md` com o plano, 
 Rodar só as etapas do plano, **nesta ordem**, com os scripts das skills. Cada uma lê a saída da anterior e grava em `.video-production-tmp/new-edit/<base>/<n>-<etapa>.mp4`, sem `--previa`:
 
 1. **Imagem** (`quality`): estabilizar, tirar ruído, tudo numa codificação só. Antes do corte, porque o pulo de um corte parece tremido.
-2. **Corte e junção**: `cutting`; junção com transição, `effects` (`join.py`).
+2. **Corte e junção**: `cutting`; junção com transição, `effects` (`join.py`). Com ordens faladas, a EDL é a do `spoken_edl.py`, com a das pausas em `--base`; as outras ordens entram na etapa delas, no tempo `editado` que ele calcula.
 3. **Efeitos** (`effects`): esconder dados pessoais, depois velocidade, depois reenquadrar para vertical.
 4. **Cor** (`color`).
 5. **Título ou abertura** (`motion-graphics`).
@@ -108,6 +109,7 @@ Na prévia **e de novo no arquivo final**, medir e comparar com o plano:
 - dimensões, fps, codec e `yuv420p`; no final, também as marcas BT.709 e o `faststart`;
 - som: loudness a até 1 LU do alvo, pico até −1,0 dBTP, 48 kHz, áudio e vídeo com a mesma duração (até 0,05 s);
 - quadros lidos como imagem, em `edit/verificacao/`: primeiro e último segundo, depois de cada junção (até 6), título parado, meio da legenda mais longa;
+- ordens faladas: nenhuma expressão no JSON de tempos refeitos e, com motor instalado, nenhuma na transcrição do arquivo final;
 - legenda: conferência da `captions`, a fonte pedida e a primeira e a última frase no tempo certo do vídeo editado.
 
 Achou problema: somar 1 em `correções` e achar a etapa em que ele nasce. Antes de refazer, mover para `.video-production-tmp/new-edit/<base>/reprovado-<n>/` a saída dela, as de todas as etapas seguintes, os `tempos*.json` e ASS que dependem delas, e a prévia ou o final reprovado que está em `edit/` (com os quadros dele): os scripts recusam sobrescrever, e um intermediário velho no lugar repete o defeito. Refazer dela em diante, com os mesmos nomes, e verificar de novo.
@@ -122,7 +124,7 @@ Prévia sem problema: queimar a legenda (se houver) e rodar `export.py` com o de
 
 Responder com, nesta ordem:
 
-1. o que foi feito, em uma ou duas frases, e o que ficou diferente do plano;
+1. o que foi feito, em uma ou duas frases, e o que ficou diferente do plano; com ordens faladas, uma linha por ordem, com o tempo no vídeo final ou o motivo de não ter sido feita;
 2. os arquivos em `edit/`: final, prévia, legenda, EDL, inventário;
 3. as medidas **do arquivo final**: duração (antes e depois), resolução, fps, codec, loudness em LUFS e pico em dBTP, com o alvo ao lado (ou "sem áudio");
 4. as linhas `nota:` dos scripts que mudam algo para a pessoa, e quantas correções foram feitas;

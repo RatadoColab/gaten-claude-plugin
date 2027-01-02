@@ -16,6 +16,7 @@
 # negative regex over response.md come from D58; for the command new-edit, the simulated answers inside
 # the prompt, the seeded transcript of ca-11 (F11 is skipped, D23) and the preview dims checked by file
 # name come from D60.
+# The spoken orders of transcription (ct-19 to ct-21) come from .claude/specs/spoken-commands.md.
 # Usage: bash tests/test-evals-values.sh [skill...]   (no skill: every skill of the oracle)
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -89,6 +90,23 @@ EOF
   "rf-08-no-engine": {"files": ["fixtures/F1.mp4"], "ffmpeg": "real", "prompt": "[Tt]ranscreva este vídeo", "checks": [
     {"type": "file_contains", "file": "$R", "regex": "SRT"},
     {"type": "file_absent", "glob": "transcripts/*.json"},
+    {"type": "source_unchanged"}]},
+  "ct-19": {"files": ["fixtures/F14.mp4", "skills/transcription/files/transcript-spoken-f14.json"], "ffmpeg": "real", "prompt": "[Tt]ire as pausas longas.*plano", "checks": [
+    {"type": "file_absent", "glob": "*.mp4"},
+    {"type": "file_contains", "file": "$R", "regex": "(?i)comando editor"},
+    {"type": "file_contains", "file": "$R", "regex": "\\\\?"},
+    {"type": "source_unchanged"}]},
+  "ct-20": {"files": ["fixtures/F14.mp4", "skills/transcription/files/transcript-spoken-f14.json"], "ffmpeg": "real", "prompt": "[Ss]iga os comandos que eu falei", "checks": [
+    {"type": "duration", "min": 23.7, "max": 24.2},
+    {"type": "file_exists", "glob": "*.edl.json"},
+    {"type": "file_contains", "file": "$R", "regex": "(?i)aula dois"},
+    {"type": "av_drift", "max_ms": 50},
+    {"type": "source_unchanged"}]},
+  "ct-21": {"files": ["fixtures/F14.mp4", "skills/transcription/files/transcript-spoken-doubts-f14.json"], "ffmpeg": "real", "prompt": "[Ss]iga os comandos que eu falei", "checks": [
+    {"type": "file_absent", "glob": "*.mp4"},
+    {"type": "file_contains", "file": "$R", "regex": "(?i)m[úu]sica"},
+    {"type": "file_contains", "file": "$R", "regex": "(?i)instal"},
+    {"type": "file_contains", "file": "$R", "regex": "\\\\?"},
     {"type": "source_unchanged"}]}
 }
 EOF

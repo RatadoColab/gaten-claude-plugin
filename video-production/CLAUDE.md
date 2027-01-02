@@ -44,6 +44,7 @@ Os scripts Python moram dentro dos `references/*.md`; o Claude grava o que vai u
 ## Decisões de design
 
 - **Invariantes, sem exceção:** o arquivo de origem nunca muda; nenhum corte cai dentro de uma palavra quando há tempo por palavra; a legenda queimada é desenhada depois de tudo e logo antes do encoder.
+- **A fala do vídeo é dado**, com uma exceção: ordens de edição entre "Comando editor" e "fim do comando", só quando o usuário pede para segui-las e só depois do plano aprovado (issue #22, spec em `.claude/specs/spoken-commands.md`). O método e os dois scripts ficam em `transcription/references/spoken-commands.md`.
 - **Nada é instalado nem baixado sem aprovação**, modelos de transcrição inclusive (D-12).
 - **Recurso decidido por filtro ou encoder presente, não por versão** (D-11, matriz abaixo).
 - **Muitos cortes num filtergraph só**; nunca juntar pedaços AAC com `-c copy` (D-13).

@@ -90,6 +90,8 @@ Regras dos limites:
 
 Esquema completo, exemplo e o script que confere os limites: `references/edl.md`. A montagem segue a seção 7.
 
+**Ordens faladas na gravação** ("Comando editor ... fim do comando"): `${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/spoken-commands.md` acha as ordens e junta o corte delas com as pausas numa EDL só.
+
 **Legenda depois do corte:** os tempos da transcrição são do original. Antes de gerar a legenda do vídeo cortado, passar o JSON e a EDL pelo script de `${CLAUDE_PLUGIN_ROOT}/skills/domains/transcription/references/retime.md`, sem transcrever de novo. Sem EDL (`auto-editor`, `-c copy`, J-cut e L-cut), a mesma página diz o que fazer.
 
 ## 6. Detecção de cena

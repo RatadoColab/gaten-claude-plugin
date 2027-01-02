@@ -26,6 +26,9 @@ Primeira versão.
   e som continuarem juntos. Gravação irregular sai com pelo menos 30 quadros por segundo.
 - **Transcrição:** feita no próprio computador, com tempo por palavra, e reaproveitada enquanto o vídeo não muda.
   Quem não tem um motor de transcrição pode usar uma legenda que já exista.
+- **Ordens faladas na gravação:** quem grava diz "Comando editor", a ordem e "fim do comando". Quando o usuário pede para
+  seguir esses comandos, o plano lista cada ordem com o tempo e o que foi entendido; depois do sim, o assistente edita e
+  tira do vídeo e da legenda os trechos em que elas foram faladas. Sem o pedido, ele só avisa que achou.
 - **Legendas:** arquivo separado, faixa dentro do vídeo ou queimada na imagem, nos limites de leitura da legenda
   tradicional ou no estilo animado das redes sociais. Os tempos acompanham cortes, junções, velocidade e abertura.
 - **Som:** volume ajustado para cada destino, redução de ruído, compressor e música de fundo que abaixa durante a fala.

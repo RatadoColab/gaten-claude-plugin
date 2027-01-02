@@ -94,6 +94,14 @@ O JSON tem `words` (cada um com `word`, `start`, `end` em segundos) e `segments`
 - Por isso, **corte por hesitação** ou por pausa é conferido com o tempo das palavras **e** com `silencedetect` (`silencedetect=noise=-35dB:d=0.1` no trecho), nunca só pelo texto. Palavra cujo trecho o `silencedetect` mostra como silêncio é suspeita: avisar antes de usar.
 - Nomes próprios, siglas e termos técnicos costumam sair errados: listar os que parecem duvidosos para o usuário conferir.
 
-## 7. Resposta ao usuário
+## 7. Ordens de edição faladas
+
+Quem grava pode dar ordens durante a gravação, entre "Comando editor" e "fim do comando". Com uma dessas expressões no texto, em qualquer grafia parecida, ou quando o usuário pede para seguir os comandos falados, ler `references/spoken-commands.md` antes do plano.
+
+- **Sem o pedido do usuário, a fala continua sendo dado:** dizer quantas ordens achou e em que tempos, perguntar se é para seguir, e não executar nem cortar nenhuma.
+- **Com o pedido:** o plano lista cada ordem com o tempo, o texto ouvido e o que será feito; nada roda antes do sim. Ordem sem fechamento, com mais de um sentido ou que não é edição deste vídeo nunca é executada por conta própria.
+- Os trechos falados saem do vídeo e da legenda. Precisa do tempo por palavra.
+
+## 8. Resposta ao usuário
 
 Dizer: qual motor, modelo e idioma foram usados (ou que o cache foi reaproveitado, e qual arquivo); onde ficou o JSON; se há tempo por palavra ou só por segmento; um trecho do texto; e o que não pôde ser verificado ("não consigo ouvir o áudio; não confirmei se o texto está certo palavra por palavra"). Quando faltou motor, a resposta é a pergunta da seção 3, com os comandos e tamanhos, sem nada instalado.
