@@ -43,9 +43,12 @@ Reduzir a falha ao menor caso que a dispara de forma consistente.
   o que resta é a superfície mínima do defeito
 - **Registrar a taxa:** falha 1 em 1 ou 1 em 100? Intermitência aponta para corrida, ordem ou
   recurso externo
+- **Teste intermitente (flaky):** repetir o teste várias vezes e rodar a suíte em ordem
+  aleatória, guardando a semente — a semente que falha vira o caso reproduzível
 
 > Quando a falha **não** reproduz: protocolo passo a passo, checklist de coleta de evidência e
-> técnicas para bug intermitente em [`references/root-cause.md`](references/root-cause.md).
+> técnicas para bug intermitente (incluindo as flags de repetição e ordem aleatória por runner)
+> em [`references/root-cause.md`](references/root-cause.md).
 
 ---
 
@@ -71,7 +74,8 @@ Técnicas para estreitar a região onde o defeito vive:
 
 - **Bissecção temporal (`git bisect`):** quando há uma regressão datada (funcionava no build X,
   falha no Y), `git bisect` localiza o commit introdutor em `log₂(n)` passos. Automatizável com
-  `git bisect run <script>`
+  `git bisect run <script>`. Em histórico com merges de branches, `--first-parent` (Git 2.29+)
+  aponta o merge que trouxe o defeito em vez de um commit intermediário da branch
 - **Delta debugging na entrada:** dado um input grande que falha e um pequeno que passa, reduzir
   o grande pela metade repetidamente mantendo a falha — converge no fragmento responsável
 - **Busca binária no fluxo:** inserir verificações de estado em pontos intermediários do caminho de
@@ -86,9 +90,15 @@ Técnicas para estreitar a região onde o defeito vive:
 
 ## Fase 4 — Leitura de Evidência
 
-- **Stack trace de fora para dentro:** o topo é onde estourou, não necessariamente onde está o
-  bug. Percorrer os frames até o último ponto sob controle do próprio código; o frame anterior
-  costuma conter a premissa violada
+- **Stack trace a partir do frame da falha:** o frame mais recente é onde estourou, não
+  necessariamente onde está o bug. A ordem muda por runtime: em Java e Node.js ele vem **no
+  topo**; em Python (`Traceback (most recent call last)`) vem **no fim**. Percorrer os frames até
+  o último ponto sob controle do próprio código; o frame anterior costuma conter a premissa violada
+- **Exceção encadeada:** a causa costuma estar na exceção **mais interna** — ler até o último
+  `Caused by:` (Java), o bloco antes de `The above exception was the direct cause of the
+  following exception:` ou `During handling of the above exception, another exception
+  occurred:` (Python), ou o `error.cause` (Node.js). No Node.js o stack guarda só 10 frames por
+  padrão; aumentar com `--stack-trace-limit=N` quando a origem ficar de fora
 - **Erro de origem × erro propagado:** um `NullPointerException` três camadas acima do ponto em
   que o valor deveria ter sido preenchido — rastrear até a origem do valor inválido, não remendar
   onde ele explode
@@ -172,6 +182,6 @@ Toda correção de bug produz um teste. Sem exceção.
 
 ## Referências
 
-- [`references/root-cause.md`](references/root-cause.md) — protocolo de causa raiz, checklist de bug não reproduzível, `git bisect`
+- [`references/root-cause.md`](references/root-cause.md) — protocolo de causa raiz, checklist de bug não reproduzível, teste intermitente, `git bisect`
 - [`references/regression-tests.md`](references/regression-tests.md) — teste fail-before/pass-after e ponte para o runner de cada linguagem
 - Skills correlatas (`observability`, `security`, `languages/*/references/testing.md`): ver §"Fronteiras com Outras Skills" acima

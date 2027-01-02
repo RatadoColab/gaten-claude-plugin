@@ -62,7 +62,8 @@ git bisect good                # ou: git bisect bad
 git bisect reset               # volta ao estado original
 ```
 
-Automatizado — o script deve sair com `0` para "good" e `1–124` (exceto 125) para "bad":
+Automatizado — o script deve sair com `0` para "good" e de `1` a `127` (exceto `125`) para "bad";
+qualquer outro código aborta a bissecção (um `exit(-1)` vira `255` e aborta):
 
 ```bash
 git bisect start HEAD v1.4.0
@@ -74,7 +75,40 @@ Boas práticas:
 - O script de `bisect run` deve ser determinístico e rápido; se um commit não compila, sair com
   `125` para que o `git` o pule
 - Reduzir o intervalo antes de começar: quanto mais próximo o "good" conhecido, menos passos
-- Em repositório com merges, `git bisect` já lida com o grafo — não é preciso linearizar
+- Em repositório com merges, `git bisect` já lida com o grafo — não é preciso linearizar. Se a
+  branch mergeada tinha commits quebrados ou que não compilam, `git bisect start --first-parent`
+  (Git 2.29+) segue só o primeiro pai e aponta o merge como introdutor
+- Commit que não dá para testar na mão: `git bisect skip` (aceita intervalo, ex.: `v2.5..v2.6`);
+  se o pulado for vizinho do culpado, o `git` não consegue apontar qual dos dois é o primeiro ruim
+- Classificou um commit errado: salvar `git bisect log` num arquivo, apagar a linha errada,
+  `git bisect reset` e `git bisect replay <arquivo>`
+- Mudança que não é defeito (ex.: ficou lento): `git bisect start --term-old rapido --term-new
+  lento` e classificar com `git bisect rapido` / `git bisect lento`
+
+## Teste intermitente (flaky)
+
+Teste que às vezes passa e às vezes falha quase sempre depende de ordem, estado compartilhado,
+tempo ou recurso externo. Antes de formular hipótese, transformar a intermitência num caso
+repetível:
+
+1. **Repetir o teste isolado** muitas vezes. Se falhar sozinho, a causa está nele (tempo, rede,
+   concorrência interna); se só falha com a suíte, a causa é ordem ou estado vazado de outro teste.
+2. **Rodar a suíte em ordem aleatória** e guardar a semente da execução que falhou — repetir com a
+   mesma semente reproduz a mesma ordem.
+3. **Reduzir a ordem:** com a semente que falha, cortar testes da execução até sobrar o par (ou
+   grupo) mínimo que dispara a falha — o teste que vaza estado é o que roda antes.
+
+| Runner | Repetir | Ordem aleatória (semente reportada) | Reusar a semente |
+|---|---|---|---|
+| Go | `go test -run TestX -count=100` | `go test -shuffle=on ./...` | `go test -shuffle=<semente> ./...` |
+| Node.js (26.1+) | — | `node --test --test-randomize` | `node --test --test-random-seed=<semente>` |
+| PHPUnit | — | `phpunit --order-by=random` | `phpunit --order-by=random --random-order-seed=<semente>` |
+
+No Go, a semente sai na linha `-test.shuffle <semente>` da saída com `-v` ou quando a execução
+falha. No Node.js, `--test-randomize` e `--test-random-seed` não combinam com `--watch`. No PHPUnit,
+`--order-by=defects,random` roda primeiro os testes que falharam na execução anterior. Em runners
+sem opção nativa, repetir em laço e variar a ordem por seleção de arquivos; sintaxe e plugins de
+cada linguagem ficam nos `references/testing.md` das skills de linguagem.
 
 ## Erros de diagnóstico a evitar
 
