@@ -210,7 +210,9 @@ case_frames() { # CT-5 of the spec's acceptance: the cut video lasts what the ED
   assert "toda emenda num quadro inteiro" equals "$(get fr.edl.json '[.ranges[] | .start, .end | (. * 30) as $f | select((($f | round) - $f) | fabs > 0.001)] | length')" 0
   assert "a folga não fica menor que a pedida" equals "$(get fr.edl.json '[.removido[] | .start] | map(. * 1000 | round | tostring) | join(" ")')" "1233 4800 8300 11833 15400"
   assert "montagem" python3 -I "$T_TMP/render_edl.py" "$T_TMP/fr.edl.json" "$T_TMP/fr-out.mp4"
-  assert "duração da EDL, até meio quadro" near "$(length "$T_TMP/fr-out.mp4" v:0)" "$(get fr.edl.json .total_duration_s)" 0.017
+  # Frames, not the stream duration: the FFmpeg 7.1 leaves the last frame of a concat without duration
+  assert "o vídeo cortado tem os quadros da EDL, nenhum a mais" equals "$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$T_TMP/fr-out.mp4")" \
+    "$(get fr.edl.json '.total_duration_s * 30 | round')"
 }
 
 case_edges() { # CT-11
